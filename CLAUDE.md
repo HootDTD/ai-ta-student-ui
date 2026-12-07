@@ -13,11 +13,15 @@ through `/api` proxy routes; auth via Supabase.
 ## Doc tree — navigate docs first, code second
 
 `docs/architecture/` describes this repo's code; each doc declares `owns:`
-globs in its frontmatter and is the authority on those files:
+globs in its frontmatter and is the authority on those files. Start at
+`docs/architecture/_overview.md`, then the domain index:
 
-- `docs/architecture/_overview.md` — config, entry layout, env vars, backend proxy pattern, Supabase client, lib utilities
-- `docs/architecture/pages.md` — all routes: chat home, join flow, Apollo session, report viewer, `/api` proxy layer
-- `docs/architecture/components.md` — `components/**` incl. the `components/apollo/` subtree
+- `docs/architecture/shell/_index.md` — build/CI config, root layout + design system (fonts, tokens, `app/styles/*`), theme + motion, top-bar chrome, auth client, session refresh, feature flags, SSE reader
+- `docs/architecture/shared-ui/_index.md` — UI primitives, owl, wait line, chat kit, entry chrome, `MathMarkdown` + `lib/text/*`
+- `docs/architecture/hoot/_index.md` — chat home, Hoot shell pieces, join flow, report viewer, Hoot `/api` proxies
+- `docs/architecture/apollo/_index.md` — Apollo session, browse, report, KG, progress, API client, Apollo `/api` proxies
+
+`docs/index.json` maps every owned file to its doc.
 
 Never read a source file to understand the *system* — that's what the docs are
 for. Read code only to make the change.
@@ -32,4 +36,10 @@ editing code, update the owner doc in the same commit and bump
 npm run dev   # port 3001
 ```
 
-Backend must be running on :8000 (see `../ai-ta-backend/CLAUDE.md`).
+Backend must be running on :8000 (see `../ai-ta-backend/CLAUDE.md`), or use
+the dependency-free mock backend instead: `scripts/dev/mock/README.md`.
+
+```bash
+node --test scripts/dev/tests/   # renderer tests (the only automated tests)
+python3 scripts/docs/check_owns_coverage.py --check-size   # docs lint (CI job `docs`)
+```

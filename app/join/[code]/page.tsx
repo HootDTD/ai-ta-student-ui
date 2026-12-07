@@ -11,7 +11,9 @@ import {
   signUpWithPassword,
   type StoredSession,
 } from "../../lib/auth";
+import Link from "next/link";
 import AuthBrand from "../../../components/AuthBrand";
+import SignInForm from "../../../components/hoot/SignInForm";
 import BootScreen from "../../../components/BootScreen";
 
 type ResolvedLink = {
@@ -157,120 +159,85 @@ export default function JoinPage() {
 
   if (!SUPABASE_AUTH_ENABLED) {
     return (
-      <div className="auth-screen">
-        <div className="auth-card">
-          <AuthBrand />
-          <div className="notice" data-tone="danger">Hoot isn&apos;t fully set up yet. Please contact your administrator.</div>
-        </div>
-      </div>
+      <main className="entry">
+        <AuthBrand />
+        <div className="notice" data-tone="danger" role="alert">Hoot isn&apos;t fully set up yet. Please contact your administrator.</div>
+      </main>
     );
   }
 
   if (loading) {
-    return (
-      <div className="auth-screen">
-        <BootScreen label="Checking your invite…" />
-      </div>
-    );
+    return <BootScreen label="Checking your invite…" />;
   }
 
   if (resolveError) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="module w-full max-w-sm">
-          <h1 className="section-title">Invalid Invite Link</h1>
-          <div className="notice" data-tone="danger">
+      <main className="entry">
+        <AuthBrand />
+        <div className="entry__form">
+          <h1 className="t-h2"><span className="fwn">Invalid </span>invite link</h1>
+          <div className="notice" data-tone="danger" role="alert">
             {resolveError}
           </div>
-          <p className="note mt-3">
-            Ask your instructor for a valid class code.
-          </p>
+          <p className="t-small">Ask your instructor for a valid class code.</p>
+          <Link href="/" className="link link--ui entry__signup">Go to sign in</Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   // Success screen
   if (redeemSuccess && resolved) {
     return (
-      <div className="auth-screen">
-        <div className="auth-card">
-          <AuthBrand />
-          <h1 className="section-title" style={{ fontSize: '1.4rem', textAlign: 'center' }}>You&apos;re in!</h1>
-          <p className="note" style={{ textAlign: 'center', margin: 0 }}>
+      <main className="entry">
+        <AuthBrand />
+        <div className="entry__form" role="status">
+          <h1 className="t-h2">You&apos;re in!</h1>
+          <p className="t-lead">
             Joined <strong>{resolved.course_name}</strong> as {resolved.role}.
           </p>
-          <p className="note" style={{ textAlign: 'center', margin: 0 }}>Redirecting to Hoot…</p>
+          <p className="t-lead">Redirecting to Hoot…</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   // Not logged in — show auth form with course context
   if (!session && authReady) {
     return (
-      <div className="auth-screen">
-        <form onSubmit={handleSignIn} className="auth-card">
-          <AuthBrand />
-          <div style={{ textAlign: 'center' }}>
-            <h1 className="section-title" style={{ fontSize: '1.3rem' }}>Join {resolved?.course_name ?? 'this course'}</h1>
-            <p className="note" style={{ margin: '0.3rem 0 0' }}>Sign in or create an account to join this class.</p>
-          </div>
-          {authError && (
-            <div className="notice" data-tone="danger">
-              {authError}
+      <main className="entry">
+        <AuthBrand />
+        <SignInForm
+          email={email}
+          password={password}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onSubmit={handleSignIn}
+          onSignUp={handleSignUp}
+          loading={authLoading}
+          error={authError}
+          notice={authNotice}
+          heading={
+            <div className="entry__heading">
+              <h1 className="t-h2"><span className="fwn">Join </span>{resolved?.course_name ?? "this course"}</h1>
+              <p className="t-lead">Sign in or create an account to join this class.</p>
             </div>
-          )}
-          {authNotice && <div className="notice" data-tone="success">{authNotice}</div>}
-          <label className="field-label">
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              className="input"
-            />
-          </label>
-          <label className="field-label">
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              className="input"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={authLoading}
-            className="ui-button ui-button--primary ui-button--full"
-          >
-            {authLoading ? "Signing in…" : "Sign in"}
-          </button>
-          <button
-            type="button"
-            disabled={authLoading}
-            onClick={handleSignUp}
-            className="ui-button ui-button--ghost ui-button--full"
-          >
-            {authLoading ? "Working…" : "New here? Create an account"}
-          </button>
-        </form>
-      </div>
+          }
+        />
+      </main>
     );
   }
 
   // Logged in, redeeming in progress
-  return (
-    <div className="auth-screen">
-      <BootScreen label={`Enrolling you in ${resolved?.course_name ?? 'your class'}…`} />
-      {redeemError && (
-        <div className="notice" data-tone="danger">
+  if (redeemError) {
+    return (
+      <main className="entry">
+        <AuthBrand />
+        <div className="notice" data-tone="danger" role="alert">
           {redeemError}
         </div>
-      )}
-    </div>
-  );
+      </main>
+    );
+  }
+  return <BootScreen label={`Enrolling you in ${resolved?.course_name ?? 'your class'}…`} />;
 }

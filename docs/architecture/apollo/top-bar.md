@@ -1,52 +1,47 @@
 ---
 doc: apollo/top-bar
-description: ApolloTopBar
+description: ApolloTopBar composing the shared top bar, class switcher and app menu
 owns:
   - components/apollo/ApolloTopBar.tsx
-related: [apollo/api-client, hoot/qa-proxies, shell/feature-flags, shell/auth-client]
-last_verified: 2026-07-31
+related: [apollo/api-client, hoot/qa-proxies, shell/feature-flags, shell/app-chrome, shell/auth-client]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # ApolloTopBar
 
-Chrome shared by every Apollo page (~240 lines).
+Top bar for every Apollo page, composed from the shared `shell/app-chrome`
+pieces.
 
 ## Interface
 default `ApolloTopBar({classId?, onBack?, backLabel?, onToggleSidebar?,
-hideProgressLink?, actions?, maxWidthClassName?})`. Renders Hoot's own
-`.site-header`/`.site-brand` (with the exact Tailwind layout Hoot's `<header>`
-uses) so the two headers can't drift.
+sidebarOpen?, hideClassSwitcher?, hideProgressLink?, actions?, maxWidthClassName?, runningHead?,
+mobileActions?})`. `maxWidthClassName` is accepted but ignored (one `.folio`).
 
 ## Data flow
-- Left cluster: an optional sidebar-toggle (browse only) or back button
-  (session/progress), then a **class-switcher dropdown** that fetches
-  `listMyClasses()` on mount and `router.push('/apollo?class={id}')` on select
-  (dropping any session/concept state).
-- Center: the "Apollo" brand, absolutely centered, pointer-events-none.
-- Right cluster: any `actions` as visible `.apollo-topbar__action` buttons (the
-  session view passes the "Understanding" KG-drawer toggle + "Start over"), then
-  the ⋮ overflow menu: theme toggle, "My progress" (unless `hideProgressLink`),
-  "Return to Hoot", "Sign out of {email}".
-- The theme toggle and sign-out mirror Hoot's header menu (`app/page.tsx`):
-  toggle flips the `dark` class + `localStorage.theme` with the
-  `theme-transition` fade; sign-out calls `clearStoredSession()` then
-  `router.push('/')` (the `/` sign-in card still serves under `APOLLO_ONLY`).
+- `leading`: an optional sidebar toggle (browse; always shown, labelled
+  "Open/Close sidebar" from `sidebarOpen`) or a back button ("Problems" text
+  on desktop).
+- Without `runningHead`: the "Apollo" wordmark plus, unless
+  `hideClassSwitcher` (browse: courses live in the sidebar), a `ClassSwitcher`
+  fed by `listMyClasses()` on mount; selecting another class does
+  `router.push('/apollo?class={id}')`. With `runningHead` (the session page):
+  `<RunningHead text>` replaces the wordmark and switcher.
+- `actions` render as given (the session passes "Start over"), then `AppMenu app="Apollo"`: theme toggle, "My progress"
+  (`/apollo/progress?class=`) unless `hideProgressLink`, "Return to Hoot"
+  (`/`; hidden by `AppMenu` under `APOLLO_ONLY`), `mobileActions`, and
+  "Sign out of {email}" → `clearStoredSession()` then `router.push('/')`.
 
 ## Invariants & gotchas
-- The class switcher fetches **independently of the `classId` prop** (which is
-  only ever the current course), so it still renders on the "no class in URL"
-  error screens and lets the student fix that.
-- "Return to Hoot" is hidden under `APOLLO_ONLY`.
-- The mount effect that applies `localStorage.theme` to `<html>` is
-  load-bearing under `APOLLO_ONLY`: the Hoot page's equivalent effect never
-  runs there, so this is the only theme initializer on Apollo-only builds.
+- The class list is fetched **independently of `classId`**, so the switcher
+  still renders on the "no class in URL" screens and lets the student fix it.
+- The theme is no longer initialized here: `ThemeScript` in `app/layout.tsx`
+  runs on every route, including `APOLLO_ONLY` builds.
 - Consumed by `ApolloBrowse`, `ApolloPageClient`, `ProgressClient`.
 
 ## Env flags
-`NEXT_PUBLIC_APOLLO_ONLY`.
+`NEXT_PUBLIC_APOLLO_ONLY` (via `AppMenu`).
 
 ## Related
-- [api-client.md](api-client.md) (`listMyClasses`),
-  [qa-proxies.md](../hoot/qa-proxies.md) (`/api/my-classes`),
-  [feature-flags.md](../shell/feature-flags.md).
+- `shell/app-chrome`, [api-client.md](api-client.md) (`listMyClasses`),
+  [qa-proxies.md](../hoot/qa-proxies.md) (`/api/my-classes`).

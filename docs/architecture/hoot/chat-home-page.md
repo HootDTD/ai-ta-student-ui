@@ -1,73 +1,85 @@
 ---
 doc: hoot/chat-home-page
-description: app/page.tsx (~1420 lines)
+description: Hoot chat home page (auth gate, class picker, streaming Q&A, history, report)
 owns:
   - app/page.tsx
-related: [shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette, shared-ui/entry-chrome, hoot/qa-proxies, apollo/api-client, shell/feature-flags, shell/sse-reader]
-last_verified: 2026-08-23
+related: [hoot/chat-shell, hoot/qa-proxies, hoot/report-viewer-page, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/entry-chrome, shell/app-chrome, shell/sse-reader, shell/feature-flags, apollo/api-client]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # Hoot chat home (`app/page.tsx`)
 
-The main Hoot page (~1420 lines, `"use client"`) — the single largest file.
-Monolith-hub (R2): documented by feature-cluster, not line-by-line.
+The main Hoot page (`"use client"`, ~1100 lines) — the single largest file.
+Monolith-hub: documented by feature cluster. Presentation pieces are
+extracted to `hoot/chat-shell`, `shared-ui/chat-kit`, `shared-ui/entry-chrome`
+and `shell/app-chrome`; state and handlers stay here.
 
 ## Interface
-Default `Page()` — self-contained; no exported symbols. Consumes shell auth,
-`MathMarkdown`, `CitationChip`, `SpecialCharsPalette`, `AuthBrand`/`BootScreen`/
-`OwlVideo`, and Apollo's `startSessionFromHoot`/`listMyClasses`.
+Default `Page()` — self-contained; no exported symbols.
 
 ## Data flow (feature clusters)
 1. **Auth gate/bootstrap** — `loadStoredSession` → `ensureActiveSession` →
-   save/clear; entry states use `AuthBrand`/`BootScreen` + `.auth-screen`/
-   `.auth-card`.
-2. **Class picker** — GET `/api/my-classes` (8s `AbortController` timeout,
-   auto-select first; none ⇒ "ask your instructor for a join code").
-3. **Streaming Q&A** — client-generated `chat_id` (`chat-`+8 hex); `send()` POSTs
-   `/api/ask/stream` with `{chat_id, search_space_id, question, attachments:
-   [{name, mime, data_url}]}` (images = base64 data URLs, max 6 ~5MB, dropzone or
-   paste). Frames come from the shared `readSseFrames` reader
-   ([sse-reader.md](../shell/sse-reader.md), extracted from this file
-   2026-08-23 so the Apollo turn stream shares one parser); this page owns only
-   the dispatch on `frame.event` — `status` (updates the thinking line over
-   `/thinking.mp4`), `reasoning` (deliberately **not** surfaced), `token`
-   (streamed answer deltas), `answer` (`{answer, citations}`), `error` (its
-   `message` replaces the answer text). A frame whose `data` won't parse is
-   skipped. Assistant text renders through
-   `MathMarkdown` over `parseAnswer()` (strips trailing `Citations:`/`Results:`
-   blocks); `CitationChip`s show when `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1`.
-4. **Chat sidebar** — GET `/api/chats?search_space_id` after send; GET
-   `/api/chats/{chat_id}` rehydrates from `data.turns`; trash ⇒ DELETE (list
-   filters `turn_count>0`).
-5. **Header menu** — theme toggle (`dark` class + `localStorage.theme`), sign
-   out, and **"Generate report"** = a **client-side** printable HTML doc
-   (declaration + prompt list + conversation log + unique citations + Monash
-   acknowledgement) opened in a new tab that auto-`window.print()`s — distinct
-   from the backend `/report/[id]`, and using its own `mdToHtml` (not
-   `MathMarkdown`).
-6. **"Teach Apollo"** — `startSessionFromHoot(selectedClassId, transcript)` then
-   navigate to `/apollo?session={id}`; `errorCode no_matching_concept` ⇒ "Apollo
-   doesn't cover this topic yet."
-7. **APOLLO_ONLY** — signed-in users `router.replace`'d to `/apollo`; the Hoot
-   chat never renders.
+   save/clear. `!authReady` → `<BootScreen/>`; missing Supabase config or no
+   session → `AuthBrand` + `SignInForm` in the `.entry` column.
+2. **Courses** — GET `/api/my-classes` (8s `AbortController` timeout,
+   auto-select first); errors as a danger `Notice`. Courses are switched from
+   the rail or the Courses view; the `TopBar` holds only the sidebar toggle,
+   the wordmark and `AppMenu`, so the composer placeholder names the course
+   ("Ask anything about {course}…").
+3. **Streaming Q&A** — client-generated `chat_id`; `send(input)` (the
+   Composer's draft) POSTs `/api/ask/stream` with `{chat_id, search_space_id,
+   question, attachments: [{name, mime, data_url}]}` (images as base64 data
+   URLs, max 6 ~5MB, dropzone or paste). Frames come from the shared
+   `readSseFrames` ([sse-reader.md](../shell/sse-reader.md)); this page
+   dispatches `status` (sentence → `Transcript` status and the wait row;
+   `payload.stage` → a trail word via `HOOT_STAGE_WORDS`), `reasoning` (not
+   surfaced), `token` (answer deltas; the first adds "Writing"), `answer`
+   (`{answer, citations}`), `error` (its message becomes the answer text). Each
+   `Message` gets a client-only `id` for stable `Turn` keys. Answers render
+   `MathMarkdown kind="model" streaming` over `parseAnswer()`; student turns
+   `kind="plain"`; error turns (`isErrorContent`) as a danger `Notice`. Under
+   `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1` the answer uses `notes={false}` and
+   `SourceNotes linkable` renders the single sources list.
+4. **Layout** — `HootShell` (rail / top bar / scroller / dock),
+   `HootHistoryRail`, follow-mode scrolling (re-pins when within 80px of the
+   bottom; `JumpToLatest` otherwise), empty state `Owl pose="wave"`. Only the
+   latest Hoot turn carries the owl. `view` (`'chat' | 'courses' | 'chats'`)
+   swaps the main column: `HootCourses` / `HootChats` replace the transcript
+   and no `dock` is passed. The scroller is shared: a non-chat view opens at
+   its top, the chat returns pinned to its end.
+5. **History & navigation** — GET `/api/chats` (no `search_space_id`: every
+   chat, each with its course) once per token and after each send (filters
+   `turn_count>0`). `handleSelectClass` (rail row or card) switches course
+   and starts a fresh chat there (the current course keeps its open chat);
+   `handleNewChat` and `handleLoadChat(chatId, classId)` (GET
+   `/api/chats/{chat_id}`, also selects the chat's course) return to
+   `view='chat'`. `handleOpenCourses` shows the cards; `handleOpenChats(id |
+   null)` shows past chats with `chatsFilter` set (rail "Chats" = all, "View
+   all" and a card's count = that course). "Teach Apollo" pushes
+   `/apollo?class={id}`. Delete ⇒ DELETE. The rail starts open at ≥1200px;
+   rail actions close it only in sheet mode (`sheetIsModal()`).
+6. **App menu** (`AppMenu app="Hoot"`) — theme, sign out, and **"Generate
+   report"** = a client-side printable HTML doc (declaration + prompt list +
+   conversation log + unique citations + Monash acknowledgement) opened in a
+   new tab that auto-prints; uses its own `mdToHtml`, not `MathMarkdown`.
+7. **APOLLO_ONLY** — signed-in users are `router.replace`'d to
+   `/apollo?class={first class}` (via `listMyClasses`) behind a `BootScreen`;
+   the Hoot chat never renders.
 
 ## Invariants & gotchas
-- Left-in `console.error`/`console.log` debugging in the auth and chat
-  load/delete handlers.
+- The "Teach Apollo what you just learned" hand-off is commented out in the
+  render tree; its handler was removed as dead code.
 - The client "Generate report" flow is separate from the backend report viewer
   (`report-viewer-page.md`); nothing links the two.
+- One live region (the `Transcript` status); wait visuals are `aria-hidden`.
 
 ## Env flags
 `AI_TA_API_BASE_URL` (via proxies), `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`,
 `NEXT_PUBLIC_APOLLO_ONLY`.
 
 ## Related
-- [math-markdown.md](../shared-ui/math-markdown.md),
-  [citation-chip.md](../shared-ui/citation-chip.md),
-  [special-chars-palette.md](../shared-ui/special-chars-palette.md),
-  [entry-chrome.md](../shared-ui/entry-chrome.md).
+- [chat-shell.md](chat-shell.md), `shared-ui/chat-kit`, `shared-ui/math-markdown`,
+  `shared-ui/entry-chrome`, `shell/app-chrome`.
 - [qa-proxies.md](qa-proxies.md) — the transport.
-- [api-client.md](../apollo/api-client.md) — `startSessionFromHoot`.
 - [feature-flags.md](../shell/feature-flags.md) — APOLLO_ONLY.
-- [sse-reader.md](../shell/sse-reader.md) — the SSE framing this page's reader uses.

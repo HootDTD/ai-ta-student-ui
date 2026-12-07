@@ -14,14 +14,21 @@ NEXT_PUBLIC_SHOW_CITATION_PREVIEWS="1"
    - These `NEXT_PUBLIC_*` values must be available during build and runtime.
 3. `npm run dev` and open http://localhost:3001
 
+No backend or Supabase project? Run the dependency-free mock backend instead
+(canned fixtures, any email/password signs in): see `scripts/dev/mock/README.md`.
+
+Checks: `npx tsc --noEmit`, `npm run lint`, `node --test scripts/dev/tests/`
+(renderer tests; the only automated tests), and the docs lint
+`python3 scripts/docs/check_owns_coverage.py --check-size`.
+
 ## How it works
 - `app/api/ask/route.ts` proxies `POST /api/ask` → `$AI_TA_API_BASE_URL/ask` and streams responses.
 - `app/page.tsx` provides a chat UI with drag-drop, paste-to-attach, previews, and streaming answers. It fetches textbooks from Supabase, enforces textbook selection, and records each question/answer (with citations/results metadata) to Supabase via the REST API.
 - Images are sent inline as base64 data URLs. Update backend to decode and process.
 
 ### Citation Previews
-- When `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1`, the assistant message renders hoverable citation chips beneath the answer.
-- Hover shows: document type (Textbook/Slides/etc.), file, page, OCR confidence (if available), and an optional thumbnail if the API includes one.
+- Answers always show numbered citation superscripts and a "Sources" list.
+- When `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1`, that list is built from the answer's citation metadata and rows with a source file open the PDF (at the cited page) in a new tab.
 - Safe no-op when the flag is omitted.
 
 ## Extend

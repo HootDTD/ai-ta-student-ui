@@ -1,127 +1,101 @@
 ---
 doc: shell/layout-and-design-system
-description: app/layout.tsx + globals.css (+assets)
+description: Root layout, fonts, tokens, cascade layers and the shared stylesheets
 owns:
   - app/layout.tsx
   - app/globals.css
-related: [shell/session-refresh, shared-ui/math-markdown]
-last_verified: 2026-08-23
+  - app/styles/tokens.css
+  - app/styles/base.css
+  - app/styles/type.css
+  - app/styles/motion.css
+  - app/styles/shell.css
+  - lib/motion.ts
+related: [shell/theme-and-motion, shell/app-chrome, shared-ui/ui-primitives, shared-ui/owl, shared-ui/wait-line, shared-ui/math-markdown, shell/session-refresh]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # Root layout & design system
 
 ## Interface
-- **`app/layout.tsx`** — server `RootLayout`. Loads Google fonts **Fraunces**
-  (`--font-fraunces`, `opsz` axis + italic) and **JetBrains Mono**
-  (`--font-jetbrains-mono`); imports `app/globals.css` and
-  `katex/dist/katex.min.css` globally; sets metadata title
-  `"Hoot - AI Teaching Assistant"`; mounts `<SessionRefresher/>` **once** above
-  `{children}`. The `<body>` is bare `className="antialiased"` — no providers,
-  no shared header; each page renders its own chrome.
-- **`app/globals.css`** (~2900 lines) — `@import "tailwindcss"` plus the
-  hand-rolled BEM-ish class library every component/page depends on. No
-  importable JS interface: consumers reference class names.
+- **`app/layout.tsx`** — server `RootLayout`. Loads three variable Google fonts
+  through `next/font/google`: **Source Serif 4** (`--face-serif`, opsz axis,
+  italic), **Inter** (`--face-sans`, opsz, latin/latin-ext/greek, italic) and
+  **JetBrains Mono** (`--face-mono`, latin/greek). Imports, in order,
+  `./globals.css`, `katex/dist/katex.min.css`, then `./styles/math.css` (math
+  overrides must come after KaTeX). `<html suppressHydrationWarning>` carries the
+  three font variables; `<head>` holds `<ThemeScript/>`; `<body>` mounts
+  `<SessionRefresher/>` **once**, `<OwlFilterDefs/>` once, and wraps children in
+  `<MotionRoot>`. Metadata title `"Hoot - AI Teaching Assistant"`.
+- **`app/globals.css`** — only a cascade index. Declares
+  `@layer theme, base, components, utilities;`, imports Tailwind v4's
+  `theme.css`/`preflight.css`/`utilities.css` into `theme`/`base`/`utilities`,
+  then `styles/tokens.css` **unlayered**, `styles/base.css` into `base`, and every
+  other `app/styles/*.css` into `components`. There is no `legacy` layer and no
+  `tailwind.config` (v4, config in CSS).
+- **`lib/motion.ts`** — JS twins of the CSS motion tokens: `DUR` (seconds:
+  swap .16, fold .18, roll .28, page .36, fill .6), `EASE.std`
+  `[.25,.1,.25,1]`, `EASE.out` `[.22,1,.36,1]`, `STAGGER = .04`,
+  `CELEBRATION_MS = 3600` (running-head hold), `OWL_FRAME_MS = 220`.
 
-## Data flow
-Dark mode = a `dark` class on `<html>` + `localStorage.theme`, toggled inside
-`app/page.tsx` (no `next-themes`). `:root` CSS variables carry the light palette;
-`html.dark` overrides them.
+## Stylesheets (`app/styles/`)
+| File | Layer | Holds |
+|---|---|---|
+| `tokens.css` | none | palette (light `:root`, `html.dark`), grade + status families, fonts, spacing `--sp-1..11`, layout constants, z-index scale, Tailwind `@theme inline` bindings, class-based `dark` variant |
+| `base.css` | base | box sizing, body type (17px/1.6 Inter on `--bg`), selection, `:focus-visible` outline, scrollbars, `.theme-transition`, global reduced-motion rule, `.sr-only`, `button` cursor |
+| `type.css` | components | `.t-display .t-figure .t-h2 .t-h3 .wordmark .fwn .t-lead(--ink) .t-body .t-ui .t-small .t-label .t-chrome .t-nav` |
+| `motion.css` | components | `--dur-{swap,fold,roll,page,fill}`, `--ease`, `--ease-out`, `--linear`; `.roll`, `.fold`, keyframes `fadein`, `roll-in` |
+| `shell.css` | components | page grid `.shell .main .scroller .folio .dock`, `.topbar*`, `.rail*`, `.sidenav*` (the `shell/SideNav` kit), `.row.turn`, `#running-head`, and the single `.cite` / `.sources` / `.citation-chip*` rules (boxed source chips + hover card) |
+
+Surface/feature stylesheets are owned by their leaves: `primitives.css`
+(shared-ui/ui-primitives), `owl.css` (shared-ui/owl), `waits.css`
+(shared-ui/wait-line), `prose.css` + `math.css` (shared-ui/math-markdown),
+`composer.css` (shared-ui/chat-kit), `auth.css` (shared-ui/entry-chrome),
+`hoot.css` (hoot/chat-shell), `report-viewer.css` (hoot/report-viewer-page),
+`apollo-session.css` (apollo/chat-dock), `apollo-report.css`
+(apollo/report-panel), `apollo-browse.css` (apollo/browse),
+`apollo-progress.css` (apollo/progress-page).
+
+## Visual language
+- **Flat paper and ink.** Light page `--bg #ece3d2`, band `--bg-soft`, paper
+  `--bg-panel`; ink `--text #1a1612`, `--muted`; `--accent` is the solid ink
+  block (black in light, ivory in dark). `html.dark` swaps every value.
+- **No shadows, no radius, no blur.** `@theme inline` sets `--radius-*`,
+  `--shadow-*`, `--blur-*` to `initial`, so those Tailwind utilities emit
+  nothing; controls use `border-radius: 0`. Depth comes from the band tint and
+  1px rules: `--border` is decorative only, `--line-strong` is the control
+  boundary (≥3:1 on all three surfaces).
+- **Type.** Serif (Source Serif 4) for display, headings and the wordmark;
+  Inter for body/UI; JetBrains Mono uppercase for labels, chrome and nav.
+  `--serif/--sans/--mono` read Next's `--face-*` (separate names avoid a
+  circular reference with Tailwind's `--font-*`).
+- **Layout constants**: `--folio 760px`, `--gutter 24px`, `--measure 62ch`,
+  `--label-col 112px` (hanging row label), `--rail 264px`, `--side 360px` (side rail),
+  `--topbar-h` 56px (52px <680), `--hit 44px`. Mobile <680px, margin owl at a
+  page container width of 940px, in-layout rails/side panel at ≥1200px.
+- **Grade families** `--grade-{a,b,c,d,f}-{ink,solid,bg,border}`; status tokens
+  (`--success-*` = a, `--warning-*` = c, `--danger-*` = f) are aliases. All five
+  families stay defined; `bandColorKey` (`lib/apollo/bands.ts`) is the only
+  band → key map and CSS maps key → family via `data-grade`.
+- **Owl sprites** are `public/owl/*.png` (described, not code-owned), drawn by
+  `components/owl/Owl.tsx`; in dark theme the `#owl-ink-dark` SVG filter from
+  `OwlFilterDefs` inverts ink to ivory (see shared-ui/owl).
 
 ## Invariants & gotchas
-- Class families (catalog, not a rule dump): `module`/`card`/`notice[data-tone]`,
-  `eyebrow`/`section-title`/`note`, `ui-button` (+`--done` success-green,
-  `--spinner`), `input`/`textarea`/`field-label`, `dropdown*`, `chat-sidebar*`,
-  `msg-user`/`msg-ai`, `citation-chip*`, `char-palette*`, `auth-brand*`/
-  `boot-screen*`/`auth-screen`/`auth-card`, `empty-greeting`, and the Apollo set
-  `apollo-page*`/`apollo-layout*`/`apollo-shell`/`apollo-browse*`/
-  `apollo-session-shell`/`apollo-turn*`/`apollo-chat*`/`apollo-finish*`/
-  `apollo-kg*`/`kg-pill*`/`apollo-progress-card*`/`apollo-mastery*`/
-  `apollo-attempts*`/`apollo-coverage-*`/`apollo-topbar*`, plus the report
-  scorecard set `apollo-scorecard*` (card shell + band/headline/
-  recap/next-step/review — the INTERACTION3 review card +
-  `apollo-ask-hoot*` composer affordance live here too) and `apollo-topic*`
-  (row/glyph/label/bar/credit/body/note/quote, status-colored via
-  `data-status`) — added 2026-07-26 for the per-topic feedback scorecard
-  (`ApolloReportPanel`). 2026-07-30: `.apollo-scorecard` became the report
-  card's own shell (Hoot-answer-panel look, tone on the left border);
-  `.apollo-turn--student` right-aligns `.msg-user` bubbles and Apollo turns
-  reuse `.msg-ai`, so `msg-user`/`msg-ai`/`msg-ai__sources` are now shared by
-  the Apollo chat, not Hoot-home-only; `.apollo-aside` (serif, tinted) is
-  Hoot's distinct speaker card. `.apollo-aside__citations` and the
-  `.apollo-turn--aside` wrapper were retired.
-- **Grade-band tokens (2026-07-26):** `--grade-{a,b,c,d,f}-{border,bg,solid}`
-  in both `:root` and `html.dark` — A/C/F reuse the success/warning/danger
-  families, B (olive) and D (burnt orange) sit between so the five steps read
-  as a continuous scale. Consumed only by `.apollo-browse__card--grade-*` /
-  `.apollo-browse__grade--*` / the `.apollo-browse__feedback--*` left rules
-  (2026-07-27 in-card feedback panel; see `apollo/browse.md`) and, since
-  2026-08-23, `.apollo-scorecard[data-grade="a|c|d"]`. Token names are
-  historical: since the 2026-08-23 band swap the student UI reaches only
-  `a`/`c`/`d` via `bandColorKey` (advanced/intermediate/beginner) — keep all
-  five rules defined, don't prune `b`/`f`.
-- **Band swap (2026-08-23):** `.apollo-scorecard__band` replaces
-  `.apollo-scorecard__letter` — same serif, same 1.5rem, no `nowrap`: it owns
-  its own row and is the whole verdict. `.apollo-attempts__grade` gained
-  `nowrap` (band words are longer than letters).
-- **Band-only grade display (2026-08-23 user ruling).** No numeric grade
-  quantity renders on a student surface, so the CSS for the ones that did is
-  gone: `.apollo-scorecard__header` (the flex row that paired the band with the
-  score bar) and `.apollo-scorecard__overall-bar-{track,fill}` were deleted
-  outright, and `.apollo-attempts__grade` dropped `tabular-nums` with the
-  ` (72)` suffix. `.apollo-topic__row`'s last column widened 3rem → 4.5rem to
-  hold the status WORD that replaced `NN%`, and
-  `.apollo-topic__misconception-dock` became `-open` ("not corrected" instead
-  of "−N pts"). The scorecard's tone moved from `[data-tone="success|danger"]`
-  (a `score >= 75` flip, deleted here) to `[data-grade]`, which tints the left
-  border AND the band word from one `--grade-*` family per band; the band →
-  family map is `bandColorKey` in `lib/apollo/bands.ts` and must not be
-  re-spelled in CSS. `.notice[data-tone]` is untouched — the Next-step callout
-  still uses it. Meters that are NOT grade quantities keep their percentages:
-  `.apollo-finish__meter*` (coverage), `.apollo-progress-card*` (XP),
-  `.apollo-mastery__pct` (mastery estimate).
-- **Staged Done wait (2026-08-23):** `.apollo-grading` (a `.notice` shell — no
-  `data-tone`, this is neutral status, not a warning) + `.apollo-grading__stages`
-  / `__stage[data-state="past|active|upcoming"]` / `__dot` / `__note`, plus
-  `.apollo-grading__live`, the repo's one visually-hidden-text rule (clip-path
-  inset, not `display:none` — it must stay in the a11y tree). Same contrast
-  rule as the coverage meter: labels stay `--muted` at full strength and the
-  active row is promoted to `--text` + 600 — an opacity ramp on that text
-  measures ~2.4:1 in **both** themes, far under AA, so recession lives on the
-  dot only. There is deliberately **no** checkmark and no determinate bar,
-  because the stages are client-timed guesses (see
-  `apollo/grading-progress.md`). The active dot's `apolloGradingPulse` needs no
-  reduced-motion guard — the global `prefers-reduced-motion` block already
-  neutralizes every animation.
-- **Single label treatment:** use `.eyebrow`; do not hand-roll
-  bold-UPPERCASE-gray labels (the two intentional exceptions are the mono
-  `citation-chip` label voice and KG-pill card eyebrows).
-- **Corner language (2026-07-30):** hard corners mean "document" (panels,
-  aside cards, chips, scorecard); `.msg-user` is the one rounded element
-  (`border-radius: 12px 12px 0 12px`, square corner pointing at the sender) —
-  student turns are speech, not document. The only other curves are the
-  pill-shaped progress bar tracks. Don't round anything else.
-- `.citation-chip__label--link` (2026-07-30) — linkable chips render the label
-  as a real `<button>`; the modifier only adds the pointer cursor and strips
-  UA button leftovers (see `shared-ui/citation-chip.md`).
-- `apollo-topics`/`apollo-topic__*`/`apollo-rubric` are live again — the
-  per-topic scorecard rows in `ApolloReportPanel` reuse them (see
-  `apollo/report-panel.md`).
-- **Grading-fix classes (2026-08-07):** `.apollo-finish__meter*` (pre-Done
-  coverage meter — pill track + groove like the progress bars; `data-open`
-  flips the **fill** `--success-solid` → `--warning-solid` and bolds the label,
-  which stays `--muted`: `--warning-solid` text on that tinted band measures
-  ~3.1:1 in light theme, under AA for 0.82rem type, so state tint never moves
-  onto the label) and
-  `.apollo-finish-confirm*` (the Done guard, a plain `.notice[data-tone=
-  "warning"]` shell + actions row) in `apollo/chat.md`; `.apollo-topic__model*`
-  (collapsed "What full credit looks like" reveal, accent left rule),
-  `.apollo-topic__unprobed`, and `.apollo-topic[data-status="unprobed"]`
-  (muted, `--muted` glyph) in `apollo/report-panel.md`. All reuse existing
-  tokens — no new CSS variables.
-- Load-bearing assets ride here (described, not code-owned): `public/thinking.mp4`
-  (owl avatar), `public/*.svg` (default Next), `app/favicon.ico`.
+- Tokens must stay **unlayered** so they beat every layer; never add
+  `!important` to layered rules (it reverses layer priority). The only
+  `!important` are the reduced-motion block in `base.css` and math.css's
+  `.katex-error`.
+- Reduced motion: CSS animation is neutralized globally by `base.css`;
+  framer-motion is covered by `MotionRoot` (`reducedMotion="user"`). Reveals use
+  keyframes whose end state is the natural one, so nothing is hidden.
+- Keep the CSS durations and `lib/motion.ts` in sync by hand.
+- Text is never dimmed with opacity to show state; use `--muted`. State tint
+  goes on fills and rules, not labels.
+- KaTeX CSS import + `math.css` after it are load-bearing for all math.
+- `next/font/google` fetches at build time; an offline `next build` fails on
+  font download.
 
 ## Related
-- [session-refresh.md](session-refresh.md) — the component mounted here.
-- [math-markdown.md](../shared-ui/math-markdown.md) — needs the global KaTeX CSS.
+`shell/theme-and-motion` (theme bootstrap, MotionRoot), `shell/app-chrome`,
+`shared-ui/ui-primitives`, `shared-ui/math-markdown`, `shell/session-refresh`.

@@ -1,0 +1,126 @@
+/* Apollo teaching session (DESIGN.md 4.6, 6.2, 6.3). Components layer. */
+
+/* Shell: top bar | problem band | stage (scroller + dock). The stage owns the 1fr row, so the dock is always
+   pinned to the bottom of the window. Errors float (see .apollo-error-line); they never add a row. */
+.apollo-main { grid-template-rows: auto auto minmax(0, 1fr); }
+.apollo-main > .scroller.apollo-main__body { grid-row: 2 / -1; }
+/* Loading -> session hand-off: the loading line sits in an overlay layer at the same place it occupies in the
+   loading scroller (same folio, same gutter), so it fades out over the session rising in beneath it. */
+.apollo-main { position: relative; }
+.apollo-loading-layer { position: absolute; inset: var(--topbar-h) 0 auto; overflow: hidden; scrollbar-gutter: stable; pointer-events: none; z-index: 1; }
+.apollo-page-note { padding-block: var(--sp-9); display: grid; gap: var(--sp-5); }
+.apollo-ended .owl { justify-self: start; }
+
+/* Both views share one grid cell so chat ⇄ report cross-fade in place. */
+.apollo-stage-wrap { display: grid; min-height: 0; position: relative; }
+.apollo-stage-wrap > .apollo-stage-error { position: absolute; inset: 8px 0 auto; z-index: 2; pointer-events: none; }
+.apollo-stage-wrap > * { grid-area: 1 / 1; min-height: 0; min-width: 0; }
+.apollo-stage-view { display: grid; min-height: 0; }
+.apollo-stage { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.apollo-report-view { grid-template-rows: minmax(0, 1fr); }
+
+/* Top bar extras. */
+.apollo-topbar__back { gap: 6px; }
+#running-head { display: grid; overflow: clip; }
+#running-head > * { grid-area: 1 / 1; min-width: 0; }
+#running-head > .roll { transition: opacity var(--dur-swap) var(--ease), transform var(--dur-roll) var(--ease-out); }
+#running-head:has(.apollo-coverage-pops[data-active=true]) > .roll { opacity: 0; transform: translateY(-100%); }
+.apollo-coverage-pops { display: flex; justify-content: center; min-width: 0; }
+.apollo-coverage-pop { display: inline-flex; align-items: center; gap: 8px; color: var(--text); min-width: 0; animation: roll-in var(--dur-roll) var(--ease-out); }
+.apollo-coverage-pop .mark { width: 8px; height: 8px; background: var(--text); flex: none; }
+
+/* 4.6.1 Problem band: a grid row of the shell, never scrolls away. */
+.apollo-problem.band { margin-inline: 0; padding-inline: 0; }   /* full-bleed already: its .folio carries the gutter (the band bleed overflowed the page by 24px under 680px) */
+.apollo-problem { padding-block: 20px; transition: padding-block var(--dur-fold) var(--ease); }
+.apollo-problem[data-collapsed=true] { padding-block: 12px; }
+.apollo-problem__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: start; }
+/* Collapse = clipped max-height fold between the measured natural height (--problem-full, set by
+   ApolloProblemPanel) and two lines. Not line-clamp: that is not animatable and snaps. */
+.apollo-problem__text { max-height: min(40dvh, var(--problem-full, 40dvh)); overflow-y: auto; transition: max-height var(--dur-fold) var(--ease); }
+.apollo-problem__text[data-clamped=true] { max-height: calc(2lh + 2px); overflow: clip; }
+/* The plus glyph's INK sits on the column's right edge (32px box, 16px svg with 3px of built-in padding): pull the box out by 11px. */
+.apollo-problem__toggle { margin-right:-11px; animation: fadein var(--dur-swap) var(--ease) both; }   /* appears when the band collapses after turn 1 */
+.apollo-problem__toggle .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
+.apollo-problem__toggle[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
+
+/* 4.6.2 Transcript: a conversation in speech bubbles. Apollo's bubbles sit on the left beside an owl column
+   (the owl stands by the latest one, which carries the tail); the student's sit on the right in the band colour;
+   a Hoot aside is an outlined bubble under its label. The opening line is the same bubble, so nothing restyles
+   when the first reply lands. Scoped to .apollo-chat: Hoot's own transcript keeps the label-column rows. */
+.apollo-chat { --av: 38px; --av-gap: 12px; --av-col: calc(var(--av) * 1.06 + var(--av-gap)); }
+@media (max-width: 679.98px) { .apollo-chat { --av: 30px; --av-gap: 10px; } }
+.apollo-chat .transcript { padding-block: var(--sp-6); }
+.row__sublabel { display: block; font: 400 12px/1.4 var(--mono); color: var(--muted); letter-spacing: .02em; }
+.apollo-turn__reply, .apollo-turn-wait { min-width: 0; }
+.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: 6px 0 6px var(--av-col); background: none; }
+.apollo-chat .row.turn .row__label { position: static; display: block; padding-top: 0; }
+/* The side and the owl say who is speaking; the name stays for screen readers. A Hoot aside keeps its label. */
+.apollo-chat .row.turn:not([data-speaker=hoot-aside]) .row__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.apollo-chat .row.turn[data-speaker=hoot-aside] .row__label { margin-bottom: 6px; }
+.apollo-chat .row.turn .turn__owl.owl, .apollo-chat .apollo-chat__welcome .owl { --owl-size: var(--av); }
+.apollo-chat .row.turn .turn__owl.owl { position: absolute; left: 0; right: auto; top: calc(31px - var(--av) / 2); margin: 0; }   /* centred on the bubble's first line */
+.apollo-chat .row.turn .row__body, .apollo-bubble { position: relative; justify-self: start; min-width: 0; max-width: min(var(--measure), 88%); padding: 12px 20px; background: var(--bg-panel); border-radius: 18px; font: 400 17px/1.5 var(--sans); color: var(--text); }
+.apollo-chat .row.turn[data-speaker=student] .row__body { justify-self: end; background: var(--bg-soft); --code-bg: var(--bg); }
+.apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { background: none; border: 1px solid var(--border); padding: 11px 19px; }
+.apollo-chat .row.turn[data-speaker=hoot-aside][data-in-scope=false] .row__body { border-style: dashed; }
+/* The tail: a small rounded corner pointing back at the owl. */
+.apollo-chat .row.turn[data-speaker=apollo]:has(.turn__owl) .row__body::before, .apollo-bubble::before { content: ""; position: absolute; left: -5px; top: 18px; width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: rotate(45deg); }
+/* Before the first turn: the owl and its opening line, laid out exactly like an Apollo turn. */
+.apollo-chat__welcome { position: relative; padding: calc(var(--sp-6) + 6px) 0 0 var(--av-col); display: grid; }
+.apollo-chat__welcome .owl { position: absolute; left: 0; top: calc(var(--sp-6) + 31px - var(--av) / 2); }
+.apollo-bubble { margin: 0; }
+
+/* 4.6.3 Dock. */
+.apollo-dock { position: relative; }
+.apollo-dock__inner { display: grid; gap: 12px; position: relative; }
+.apollo-dock__compose { display: grid; gap: 12px; position: relative; }
+.composer[data-mode=ask] { border: 1px dashed var(--text); }
+.apollo-ask-status { display: flex; align-items: baseline; gap: 12px; padding: 8px 12px 0; }
+.apollo-ask-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
+.apollo-ask-fold[data-open=true] { grid-template-rows: 1fr; }
+.apollo-ask-fold > div { overflow: hidden; min-height: 0; }
+.apollo-ask-hoot[disabled] { color: var(--muted); cursor: not-allowed; text-decoration: none; }
+.apollo-guard__text { margin: 4px 0 8px; font: 400 15px/1.5 var(--sans); }
+.apollo-error__detail { font: 400 15px/1.5 var(--sans); margin: 4px 0 8px; }
+.apollo-error__detail code { font-family: var(--mono); font-size: .9em; }
+/* Session errors: one small line. In the chat it floats just above the dock's content (over the transcript's
+   bottom padding); it is out of flow, so it never moves the composer or the transcript. */
+.apollo-error-slot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(100% + 4px); z-index: 1; display: flex; pointer-events: none; }
+.apollo-error-line { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding-left: 10px; border-left: 2px solid var(--danger-solid); background: var(--bg); font: 400 13px/1.45 var(--sans); color: var(--text); }
+.apollo-error-line__text { margin: 0; min-width: 0; padding-block: 4px; }
+.apollo-error-line strong { font-weight: 500; }
+.apollo-error-line code { font-family: var(--mono); font-size: .9em; }
+.apollo-error-line .icon-btn { flex: none; width: 28px; height: 28px; }
+
+/* Finish line + coverage. */
+/* One row: the explanation (or, once there is coverage, the meter) on the left, Done on the right, both centred
+   on the same line. The row is a fixed 44px in both states, so the composer does not move when the meter arrives. */
+.apollo-finish { display: grid; }
+.apollo-finish__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: var(--hit); }
+.apollo-finish__done { margin-left: auto; padding-block: 6px 5px; white-space: nowrap; }   /* 5px + the 1px rule = 6px: the words sit on the row's centre */
+.apollo-finish__done[disabled] { cursor: not-allowed; }
+.apollo-finish__note { margin: 0; min-width: 0; color: var(--muted); }
+.apollo-dock__compose:has(.apollo-finish) { gap: 6px; }
+.apollo-meter { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.apollo-meter .tally > [data-addressed] { transform-origin: left center; }
+.apollo-meter__label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
+.apollo-meter__label .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
+.apollo-meter__label[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
+.apollo-checklist { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
+.apollo-checklist[data-open=true] { grid-template-rows: 1fr; }
+.apollo-checklist > div { overflow: clip; min-height: 0; }
+.apollo-coverage-list { display: grid; gap: 6px; padding-bottom: 8px; }
+.apollo-coverage-list__items { list-style: none; margin: 0; padding: 0; display: grid; }
+.apollo-coverage-list__item { display: flex; align-items: center; gap: 10px; font: 400 15px/1.6 var(--sans); color: var(--text); overflow: clip; }
+.apollo-coverage-list__item .mark { width: 8px; height: 8px; background: var(--text); flex: none; }
+
+/* 6.3 grading row in the dock. */
+.apollo-dock .wait.apollo-grading { padding-block: 4px; }
+
+@media (max-width: 679.98px) {
+  .apollo-finish__note { display: none; }
+  .apollo-finish__row { flex-wrap: wrap; }
+}
+
+/* The dock is only a programmatic focus parking spot while the grading row is up. */
+.apollo-dock:focus { outline: none; }

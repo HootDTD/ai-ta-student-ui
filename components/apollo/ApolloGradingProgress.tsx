@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { WaitLine } from "@/components/wait/WaitLine";
+
 /**
  * Staged progress for the Done -> grade wait (study-prep design spec B.2).
  *
@@ -43,6 +45,18 @@ export const GRADING_STAGES: readonly GradingStage[] = [
 export const GRADING_PANEL_DELAY_MS = 600;
 
 /**
+ * Trail word per stage (DESIGN.md 6.3). Present participles only: "Reading",
+ * never "Read", so an earlier word can never read as "done". Only reached
+ * stages are shown, so the trail never implies how many are left.
+ */
+const GRADING_TRAIL: Record<string, string> = {
+  read: "Reading",
+  understand: "Checking",
+  score: "Scoring",
+  write: "Writing",
+};
+
+/**
  * Mount only while grading is in flight (the parent gates on its own
  * `grading` state) — mount/unmount IS the start/stop, so there is no stale
  * timer and no stage carried into the next attempt.
@@ -80,7 +94,7 @@ export default function ApolloGradingProgress() {
         It is `position: absolute` and clipped, so sitting outside the panel
         costs no layout in the composer's grid.
       */}
-      <p className="apollo-grading__live" role="status" aria-live="polite">
+      <p className="apollo-grading__live sr-only" role="status" aria-live="polite">
         {active ? active.label : ""}
       </p>
       {/*
@@ -91,30 +105,20 @@ export default function ApolloGradingProgress() {
         it in sync with GRADING_STAGES[].id; don't drop it as dead markup.
       */}
       {active && (
-        <div className="notice apollo-grading" data-stage={active.id}>
-          <span className="eyebrow">Grading in progress</span>
-          {/* Decorative: repeated visual context for a sighted reader. The
-              live region above carries the one thing worth announcing, so
-              this stays out of the a11y tree entirely. */}
-          <ol className="apollo-grading__stages" aria-hidden>
-            {GRADING_STAGES.map((s, i) => (
-              <li
-                key={s.id}
-                className="apollo-grading__stage"
-                data-state={
-                  i < stage ? "past" : i === stage ? "active" : "upcoming"
-                }
-              >
-                <span className="apollo-grading__dot" />
-                {s.label}
-              </li>
-            ))}
-          </ol>
-          <p className="apollo-grading__note">
-            Usually 10–20 seconds. Your report opens on its own — no need to
-            refresh.
-          </p>
-        </div>
+        // Root is `div.row.wait.apollo-grading` (WaitLine). The sentence line
+        // and the trail are aria-hidden inside WaitLine; `externalStatus`
+        // keeps WaitLine from adding a second live region, because the one
+        // above is the only announcer. No checkmark, count, percentage or
+        // bar anywhere: the owl's wing cycle is the only continuous motion.
+        <WaitLine
+          className="apollo-grading"
+          stage={active.id}
+          label="Grading in progress"
+          text={active.label}
+          stages={GRADING_STAGES.slice(0, stage + 1).map((s) => GRADING_TRAIL[s.id] ?? s.label)}
+          note="Usually 10–20 seconds. Your report opens on its own — no need to refresh."
+          externalStatus
+        />
       )}
     </>
   );

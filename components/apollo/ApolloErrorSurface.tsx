@@ -1,11 +1,19 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { X } from "lucide-react";
+
 import { ApolloApiError } from "@/lib/apollo/api";
+import { DUR } from "@/lib/motion";
 
 interface Props {
   error: ApolloApiError | Error | null;
   onDismiss?: () => void;
+  /** One small line (the teaching session): fades in place, takes no room of its own. The copy is the same. */
+  compact?: boolean;
 }
+
+const GENERIC_TITLE = "Something went wrong";
 
 function titleFor(err: ApolloApiError | Error): string {
   if (!(err instanceof ApolloApiError)) return "Something went wrong";
@@ -48,23 +56,99 @@ function detailFor(err: ApolloApiError | Error): string {
   }
 }
 
-export default function ApolloErrorSurface({ error, onDismiss }: Props) {
-  if (!error) return null;
-  return (
-    <div role="alert" className="notice" data-tone="danger">
-      <strong>{titleFor(error)}</strong>
-      <p>{detailFor(error)}</p>
-      {onDismiss && (
-        <div>
-          <button
-            onClick={onDismiss}
-            type="button"
-            className="ui-button ui-button--small"
+// Machine strings interpolated into the detail copy, wrapped in <code> so a
+// SymPy fragment or entry id reads as source, not prose. The copy itself is
+// produced by `detailFor` above, unchanged; this only marks up the substrings.
+function machineStrings(err: ApolloApiError | Error): string[] {
+  if (!(err instanceof ApolloApiError) || err.errorCode !== "malformed_equation") return [];
+  return [err.extra.symbolic, err.extra.entry_id, err.extra.parse_error]
+    .filter((v): v is string => typeof v === "string" && v.length > 0);
+}
+
+function DetailText({ text, codes }: { text: string; codes: string[] }) {
+  if (!codes.length) return <>{text}</>;
+  const parts: React.ReactNode[] = [];
+  let rest = text;
+  let key = 0;
+  while (rest.length) {
+    let best = -1;
+    let hit = "";
+    for (const c of codes) {
+      const i = rest.indexOf(c);
+      if (i >= 0 && (best < 0 || i < best)) {
+        best = i;
+        hit = c;
+      }
+    }
+    if (best < 0) {
+      parts.push(rest);
+      break;
+    }
+    if (best > 0) parts.push(rest.slice(0, best));
+    parts.push(<code key={key++}>{hit}</code>);
+    rest = rest.slice(best + hit.length);
+  }
+  return <>{parts}</>;
+}
+
+export default function ApolloErrorSurface({ error, onDismiss, compact }: Props) {
+  const folded = useReducedMotion() ? { opacity: 0 } : { opacity: 0, height: 0 };
+  if (compact) {
+    const title = error ? titleFor(error) : "";
+    const detail = error ? detailFor(error) : "";
+    return (
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.div
+            key="apollo-error"
+            role="alert"
+            className="apollo-error-line"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DUR.swap }}
           >
-            Dismiss
-          </button>
-        </div>
+            <p className="apollo-error-line__text">
+              {/* The generic title says nothing the sentence does not; a specific one leads it. */}
+              {(title !== GENERIC_TITLE || !detail) && <strong>{title}{detail ? ". " : ""}</strong>}
+              <DetailText text={detail} codes={machineStrings(error)} />
+            </p>
+            {onDismiss && (
+              <button onClick={onDismiss} type="button" className="icon-btn icon-btn--sm" aria-label="Dismiss">
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  }
+  return (
+    <AnimatePresence initial={false}>
+      {error && (
+        <motion.div
+          key="apollo-error"
+          role="alert"
+          className="notice fold apollo-error"
+          data-tone="danger"
+          initial={folded}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={folded}
+          transition={{ duration: DUR.fold }}
+        >
+          <strong className="notice__title">{titleFor(error)}</strong>
+          <p className="apollo-error__detail">
+            <DetailText text={detailFor(error)} codes={machineStrings(error)} />
+          </p>
+          {onDismiss && (
+            <div>
+              <button onClick={onDismiss} type="button" className="link link--ui">
+                Dismiss
+              </button>
+            </div>
+          )}
+        </motion.div>
       )}
-    </div>
+    </AnimatePresence>
   );
 }

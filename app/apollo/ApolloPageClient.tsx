@@ -13,7 +13,6 @@ import {
   restartProblem,
   retryProblem,
   type ApolloDifficulty,
-  type ApolloKG,
   type ApolloSessionState,
   type CoveredTopic,
   type DoneResponse,
@@ -25,11 +24,60 @@ import ApolloCoverageCelebrations, {
   type CoverageCelebration,
 } from "@/components/apollo/ApolloCoverageCelebrations";
 import ApolloErrorSurface from "@/components/apollo/ApolloErrorSurface";
-import ApolloKGPanel from "@/components/apollo/ApolloKGPanel";
 import ApolloProblemPanel from "@/components/apollo/ApolloProblemPanel";
 import ApolloReportPanel from "@/components/apollo/ApolloReportPanel";
 import ApolloTopBar from "@/components/apollo/ApolloTopBar";
 import { APOLLO_ONLY } from "@/lib/flags";
+import { AnimatePresence, motion } from "framer-motion";
+import { WaitLine } from "@/components/wait/WaitLine";
+import { Owl } from "@/components/owl/Owl";
+import { CELEBRATION_MS, DUR } from "@/lib/motion";
+
+// "integration_by_parts" → "Integration by parts" (display only).
+function humanize(slug: string | undefined | null): string {
+  if (!slug) return "";
+  const words = slug.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// The shell every session state renders in (DESIGN.md 4): a definite 100dvh
+// grid so the dock is pinned by the grid, not by position.
+// Every session branch (loading, ended, live) renders through this one shell,
+// so React keeps the frame and the top bar mounted across the hand-off. The
+// loading line lives in an overlay layer that fades out while the session
+// content rises in beneath it: one movement, no cut-then-rise (DESIGN.md 5.4).
+function SessionShell({
+  children,
+  loading = null,
+  level,
+  after = null,
+}: {
+  children: React.ReactNode;
+  loading?: React.ReactNode;
+  level?: number;
+  after?: React.ReactNode;
+}) {
+  return (
+    <div className="shell apollo-session">
+      <div className="main apollo-main" data-apollo-level={level}>
+        {children}
+        <AnimatePresence initial={false}>
+          {loading ? (
+            <motion.div
+              key="loading"
+              className="apollo-loading-layer"
+              exit={{ opacity: 0 }}
+              transition={{ duration: DUR.swap }}
+            >
+              <div className="folio apollo-page-note">{loading}</div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+      {after}
+    </div>
+  );
+}
 
 export default function ApolloPageClient() {
   const router = useRouter();
@@ -39,7 +87,6 @@ export default function ApolloPageClient() {
 
   const [state, setState] = useState<ApolloSessionState | null>(null);
   const [loadedSessionId, setLoadedSessionId] = useState<number | null>(null);
-  const [kg, setKg] = useState<ApolloKG | null>(null);
   const [report, setReport] = useState<DoneResponse | null>(null);
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
@@ -62,9 +109,9 @@ export default function ApolloPageClient() {
   const seenCoveredNamesRef = useRef(new Set<string>());
   const celebrationIdRef = useRef(0);
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // "Apollo's understanding" is a toggle drawer, not a stretched side column,
-  // so the teaching chat gets a single centered column like Hoot's chat.
-  const [kgOpen, setKgOpen] = useState(false);
+  // Presentation only: whether the live transcript has a turn (collapses the
+  // problem band). Reported by ApolloChat.
+  const [chatHasTurns, setChatHasTurns] = useState(false);
 
   useEffect(() => {
     return () => celebrationTimersRef.current.forEach(clearTimeout);
@@ -80,7 +127,10 @@ export default function ApolloPageClient() {
       const nameKey = topic.display_name.trim().toLowerCase();
       if (!nameKey || seenCoveredNamesRef.current.has(nameKey)) continue;
       seenCoveredNamesRef.current.add(nameKey);
-      next.push({ eventId: ++celebrationIdRef.current, displayName: topic.display_name });
+      next.push({
+        eventId: ++celebrationIdRef.current,
+        displayName: topic.display_name,
+      });
     }
     if (!next.length) return;
 
@@ -90,9 +140,13 @@ export default function ApolloPageClient() {
     setCelebrations((current) => [...current, ...next]);
     const eventIds = new Set(next.map((item) => item.eventId));
     const timer = setTimeout(() => {
-      setCelebrations((current) => current.filter((item) => !eventIds.has(item.eventId)));
-      celebrationTimersRef.current = celebrationTimersRef.current.filter((item) => item !== timer);
-    }, 3600);
+      setCelebrations((current) =>
+        current.filter((item) => !eventIds.has(item.eventId)),
+      );
+      celebrationTimersRef.current = celebrationTimersRef.current.filter(
+        (item) => item !== timer,
+      );
+    }, CELEBRATION_MS);
     celebrationTimersRef.current.push(timer);
   }
 
@@ -102,13 +156,11 @@ export default function ApolloPageClient() {
     let cancelled = false;
     setState(null);
     setLoadedSessionId(null);
-    setKg(null);
     setReport(null);
     setProgress(null);
     setError(null);
     setBusy(false);
     setGrading(false);
-    setKgOpen(false);
     setCelebrations([]);
     setCoveredTopics([]);
     seenCoveredRef.current.clear();
@@ -128,14 +180,15 @@ export default function ApolloPageClient() {
     // Progress feeds the greeting + avatar level. Non-blocking; errors fall
     // back silently (greeting renders level 1 defaults). Course-scoped
     // endpoint — skipped entirely without a class id, as before.
-    const progressRequest = classId ? getStudentProgressDetailed(classId) : null;
+    const progressRequest = classId
+      ? getStudentProgressDetailed(classId)
+      : null;
 
     sessionRequest
       .then((s) => {
         if (cancelled) return;
         setState(s);
         setLoadedSessionId(sessionId);
-        setKg(s.kg);
       })
       .catch((e) => {
         if (!cancelled) setError(e as Error);
@@ -163,16 +216,6 @@ export default function ApolloPageClient() {
       .catch(() => {});
   }, [report, classId]);
 
-  // Close the understanding drawer on Escape.
-  useEffect(() => {
-    if (!kgOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setKgOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [kgOpen]);
-
   async function handleDone() {
     if (!sessionId) return;
     setBusy(true);
@@ -197,11 +240,8 @@ export default function ApolloPageClient() {
       await retryProblem(sessionId);
       const fresh = await getSessionState(sessionId);
       setState(fresh);
-      setKg(fresh.kg);
-      // Retry starts a fresh attempt server-side. Close any drawer that was
-      // showing the previous attempt before rendering the blank state.
+      // Retry starts a fresh attempt server-side.
       setReport(null);
-      setKgOpen(false);
       setCelebrations([]);
       setCoveredTopics([]);
       setAttemptNonce((n) => n + 1);
@@ -221,14 +261,13 @@ export default function ApolloPageClient() {
     setBusy(true);
     setError(null);
     try {
-      const difficulty = (state?.problem?.difficulty ?? "intro") as ApolloDifficulty;
+      const difficulty = (state?.problem?.difficulty ??
+        "intro") as ApolloDifficulty;
       await nextProblem(sessionId, difficulty);
       const fresh = await getSessionState(sessionId);
       setState(fresh);
-      setKg(fresh.kg);
       // Retry is a new attempt with no prior-attempt UI state.
       setReport(null);
-      setKgOpen(false);
       setCelebrations([]);
       setCoveredTopics([]);
       setAttemptNonce((n) => n + 1);
@@ -258,9 +297,7 @@ export default function ApolloPageClient() {
       await restartProblem(sessionId);
       const fresh = await getSessionState(sessionId);
       setState(fresh);
-      setKg(fresh.kg);
       setReport(null);
-      setKgOpen(false);
       setCelebrations([]);
       setCoveredTopics([]);
       setAttemptNonce((n) => n + 1);
@@ -297,132 +334,137 @@ export default function ApolloPageClient() {
   }
 
   if (!sessionId) {
-    if (classId) {
-      return (
-        <ApolloBrowse
-          classId={classId}
-          onStarted={(sid) => router.replace(`/apollo?session=${sid}&class=${classId}`)}
-        />
-      );
-    }
+    // No course in the URL: the browse opens on its Courses page (courses → concepts → problems).
     return (
-      <>
-        <ApolloTopBar maxWidthClassName="max-w-4xl" />
-        <main className="apollo-page">
-          <div className="apollo-page__main">
-            <div className="module">
-              <p className="lede">
-                Open Apollo from your class page so we know which course you&apos;re in.
-              </p>
-            </div>
-          </div>
-        </main>
-      </>
+      <ApolloBrowse
+        classId={classId || null}
+        onStarted={(sid) =>
+          router.replace(`/apollo?session=${sid}&class=${classId}`)
+        }
+      />
     );
   }
 
   if (!state || loadedSessionId !== sessionId) {
     return (
-      <>
+      // DESIGN.md 6.4: the one loading idiom — a WaitLine without a trail,
+      // owl flying beside the sentence, where content will be. It sits in
+      // SessionShell's overlay layer so it can fade out over the arriving
+      // session instead of being cut.
+      <SessionShell
+        loading={error ? null : <WaitLine text="Loading session…" />}
+      >
         <ApolloTopBar
           classId={classId}
           onBack={() => router.push(`/apollo?class=${classId}`)}
           backLabel="Back to problems"
           maxWidthClassName="max-w-4xl"
         />
-        <main className="apollo-page">
-          <div className="apollo-page__main">
-            {error ? (
-              <>
-                <ApolloErrorSurface error={error} onDismiss={() => setError(null)} />
-                {classId ? (
-                  <div>
-                    <button
-                      type="button"
-                      className="ui-button ui-button--primary ui-button--small"
-                      onClick={() => router.push(`/apollo?class=${classId}`)}
-                    >
-                      Back to problems
-                    </button>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <div className="card">
-                <span>Loading session…</span>
-              </div>
-            )}
-          </div>
-        </main>
-      </>
+        <div className="scroller apollo-main__body" aria-busy={!error}>
+          {error ? (
+            <div className="folio apollo-page-note">
+              <ApolloErrorSurface
+                error={error}
+                onDismiss={() => setError(null)}
+              />
+              {classId ? (
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    onClick={() => router.push(`/apollo?class=${classId}`)}
+                  >
+                    Back to problems
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </SessionShell>
     );
   }
 
   if (state.status === "ended") {
     return (
-      <>
+      <SessionShell>
         <ApolloTopBar
           classId={classId}
           onBack={() => router.push(`/apollo?class=${classId}`)}
           backLabel="Back to problems"
           maxWidthClassName="max-w-4xl"
         />
-        <main className="apollo-page">
-          <div className="apollo-page__main">
-            <div className="module">
-              <h1 className="section-title">Session ended</h1>
-              <p className="lede">You&apos;ve ended this Apollo session.</p>
-              <div className="apollo-page__exit-actions">
-                {classId ? (
-                  <button
-                    type="button"
-                    className="ui-button ui-button--primary ui-button--small"
-                    onClick={() => router.push(`/apollo?class=${classId}`)}
-                  >
-                    Browse more problems
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="ui-button ui-button--primary ui-button--small"
-                    onClick={() => router.push(APOLLO_ONLY ? "/apollo" : "/")}
-                  >
-                    {APOLLO_ONLY ? "Browse problems" : "Return to Hoot"}
-                  </button>
-                )}
-              </div>
+        <div className="scroller apollo-main__body">
+          <div className="folio apollo-page-note apollo-ended">
+            <Owl pose="sleep" size="md" />
+            <h1 className="t-h2">Session ended</h1>
+            <p className="t-lead">You&apos;ve ended this Apollo session.</p>
+            <div className="actions">
+              {classId ? (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => router.push(`/apollo?class=${classId}`)}
+                >
+                  Browse more problems
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => router.push(APOLLO_ONLY ? "/apollo" : "/")}
+                >
+                  {APOLLO_ONLY ? "Browse problems" : "Return to Hoot"}
+                </button>
+              )}
             </div>
           </div>
-        </main>
-      </>
+        </div>
+      </SessionShell>
     );
   }
 
   const levelForAvatar = progress?.level ?? 1;
+  const runningHead = [
+    humanize(state.problem?.concept_id ?? state.concept_cluster_id),
+    humanize(state.problem?.difficulty),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="apollo-session-shell">
+    <SessionShell
+      level={levelForAvatar}
+      after={
+        <ApolloCoverageCelebrations
+          celebrating={celebrations}
+          covered={coveredTopics}
+        />
+      }
+    >
       <ApolloTopBar
         classId={classId}
         onBack={() => router.push(`/apollo?class=${classId}`)}
         backLabel="Back to problems"
         maxWidthClassName="max-w-3xl"
+        runningHead={runningHead}
+        mobileActions={
+          report
+            ? []
+            : [
+                {
+                  id: "restart",
+                  label: "Start over",
+                  onSelect: () => void handleRestart(),
+                },
+              ]
+        }
         actions={
           <>
-            {kg && (
-              <button
-                type="button"
-                className="apollo-topbar__action"
-                onClick={() => setKgOpen((v) => !v)}
-                aria-expanded={kgOpen}
-              >
-                Understanding
-              </button>
-            )}
             {!report && (
               <button
                 type="button"
-                className="apollo-topbar__action"
+                className="t-nav topbar__desktop"
                 disabled={busy}
                 onClick={() => void handleRestart()}
               >
@@ -432,64 +474,85 @@ export default function ApolloPageClient() {
           </>
         }
       />
-      <main className="apollo-page" data-apollo-level={levelForAvatar}>
-        <ApolloProblemPanel problem={state.problem} />
-        <ApolloErrorSurface error={error} onDismiss={() => setError(null)} />
-        {report ? (
-          <ApolloReportPanel
-            report={report}
-            onRetry={handleRetry}
-            onEnd={handleEnd}
-            onNext={handleNext}
-            busy={busy}
-          />
-        ) : (
-          <ApolloChat
-            key={attemptNonce}
-            sessionId={sessionId}
-            askHootAvailable={state.ask_hoot_available ?? false}
-            initialMessages={state.messages.map((m) => ({
-              role: m.role,
-              content: m.content,
-              intent: m.intent,
-              aside: m.aside,
-            }))}
-            onKgUpdate={(newKg) => setKg(newKg)}
-            onCoverageSnapshot={handleCoverageSnapshot}
-            // P2.2: seed the coverage meter / Done guard from the session
-            // snapshot so a reload or a resume mid-attempt doesn't quietly
-            // un-guard Done. Same acceptance rules as the chat response; a
-            // snapshot without the counts reads as "no meter yet".
-            initialCoverage={readGradedCoverage(state)}
-            onDoneClicked={handleDone}
-            onDoneFromChat={(result) => setReport(result)}
-            disabled={busy}
-            grading={grading}
-          />
+      <ApolloProblemPanel
+        problem={state.problem}
+        collapsed={!!report || chatHasTurns}
+      />
+      <div className="apollo-stage-wrap">
+        {/* With the chat up, a page-level failure shows in the chat's own small
+            error line. The report has no dock, so there it floats over the top
+            of the stage. Either way no row is added and nothing moves. */}
+        {report && (
+          <div className="apollo-stage-error">
+            <div className="folio">
+              <ApolloErrorSurface compact error={error} onDismiss={() => setError(null)} />
+            </div>
+          </div>
         )}
-      </main>
-      <ApolloCoverageCelebrations celebrating={celebrations} covered={coveredTopics} />
-      {kg && (
-        <>
-          {kgOpen && (
-            <div
-              className="apollo-kg-drawer-overlay"
-              onClick={() => setKgOpen(false)}
-              aria-hidden
-            />
+        {/* Chat ⇄ report (DESIGN.md 6.3 hand-off, 5.4): both views share
+              one grid cell, so the leaving view fades out while the entering
+              one fades in, with no single-frame swap. `attemptNonce` still
+              keys ApolloChat, so a retry/next/restart remounts it exactly as
+              before. */}
+        <AnimatePresence initial={false}>
+          {report ? (
+            <motion.div
+              key={`report-${attemptNonce}`}
+              className="apollo-stage apollo-report-view"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DUR.swap }}
+            >
+              <div className="scroller">
+                <div className="folio apollo-page">
+                  <ApolloReportPanel
+                    report={report}
+                    onRetry={handleRetry}
+                    onEnd={handleEnd}
+                    onNext={handleNext}
+                    busy={busy}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`chat-${attemptNonce}`}
+              className="apollo-stage-view"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: DUR.swap }}
+            >
+              <ApolloChat
+                key={attemptNonce}
+                sessionId={sessionId}
+                askHootAvailable={state.ask_hoot_available ?? false}
+                initialMessages={state.messages.map((m) => ({
+                  role: m.role,
+                  content: m.content,
+                  intent: m.intent,
+                  aside: m.aside,
+                }))}
+                onCoverageSnapshot={handleCoverageSnapshot}
+                // P2.2: seed the coverage meter / Done guard from the session
+                // snapshot so a reload or a resume mid-attempt doesn't quietly
+                // un-guard Done. Same acceptance rules as the chat response; a
+                // snapshot without the counts reads as "no meter yet".
+                initialCoverage={readGradedCoverage(state)}
+                onDoneClicked={handleDone}
+                onDoneFromChat={(result) => setReport(result)}
+                disabled={busy}
+                grading={grading}
+                onHasConversation={setChatHasTurns}
+                pageError={error}
+                onDismissPageError={() => setError(null)}
+              />
+            </motion.div>
           )}
-          <aside
-            className={`apollo-kg-drawer ${kgOpen ? "apollo-kg-drawer--open" : ""}`}
-            aria-hidden={!kgOpen}
-          >
-            <ApolloKGPanel
-              kg={kg}
-              sessionId={sessionId}
-              onKgUpdated={(newKg) => setKg(newKg)}
-            />
-          </aside>
-        </>
-      )}
-    </div>
+        </AnimatePresence>
+      </div>
+    </SessionShell>
   );
 }

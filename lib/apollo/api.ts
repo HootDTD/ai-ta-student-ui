@@ -14,8 +14,6 @@ export type ApolloErrorCode =
   | "pool_exhausted"
   | "session_frozen"
   | "coverage_grading_failed"
-  // P3 — Negotiable OLM
-  | "kg_entry_not_found"
   | "problem_not_found"
   | "unknown";
 
@@ -40,83 +38,6 @@ export interface ApolloProblem {
   target_unknown: string;
 }
 
-export type ApolloNodeType =
-  | "equation"
-  | "condition"
-  | "simplification"
-  | "definition"
-  | "variable_mapping"
-  | "procedure_step";
-
-export type ApolloEdgeType = "PRECEDES" | "USES" | "DEPENDS_ON" | "SCOPES";
-
-export type ApolloNodeSource = "parser" | "reference" | "system";
-
-// P3 — Negotiable OLM. Three statuses an entry can be in:
-//   ACCEPTED — parser-authored, student has not contested.
-//   DISPUTED — student flagged this entry as wrong / misheard.
-//   DUAL     — system + student each hold a belief (paraphrase or skip).
-export type ApolloNodeStatus = "ACCEPTED" | "DISPUTED" | "DUAL";
-
-interface ApolloNodeBase {
-  node_id: string;
-  attempt_id: number;
-  source: ApolloNodeSource;
-  // P1 — parser self-confidence in [0, 1]. Default 1.0 on legacy nodes.
-  parser_confidence?: number;
-  // P3 — negotiation state and student belief (when paraphrased).
-  status?: ApolloNodeStatus;
-  student_belief?: string | null;
-}
-
-export interface EquationNode extends ApolloNodeBase {
-  node_type: "equation";
-  content: { symbolic: string; label: string; latex?: string; variables?: string[] };
-}
-export interface ConditionNode extends ApolloNodeBase {
-  node_type: "condition";
-  content: { applies_when: string; label: string };
-}
-export interface SimplificationNode extends ApolloNodeBase {
-  node_type: "simplification";
-  content: { applies_when: string; transformation: string };
-}
-export interface DefinitionNode extends ApolloNodeBase {
-  node_type: "definition";
-  content: { concept: string; meaning: string };
-}
-export interface VariableMappingNode extends ApolloNodeBase {
-  node_type: "variable_mapping";
-  content: { term: string; symbol: string };
-}
-export interface ProcedureStepNode extends ApolloNodeBase {
-  node_type: "procedure_step";
-  content: { action: string; purpose: string };
-}
-
-export type ApolloNode =
-  | EquationNode
-  | ConditionNode
-  | SimplificationNode
-  | DefinitionNode
-  | VariableMappingNode
-  | ProcedureStepNode;
-
-export interface ApolloEdge {
-  edge_type: ApolloEdgeType;
-  from_node_id: string;
-  to_node_id: string;
-  attempt_id: number;
-  source: string;
-  from_node_type?: ApolloNodeType | null;
-  to_node_type?: ApolloNodeType | null;
-}
-
-export interface ApolloKG {
-  nodes: ApolloNode[];
-  edges: ApolloEdge[];
-}
-
 export interface ApolloSessionState {
   session_id: number;
   user_id: string;
@@ -125,7 +46,6 @@ export interface ApolloSessionState {
   status: "active" | "paused" | "ended";
   phase: "INIT" | "TEACHING" | "PROBLEM_REVEAL" | "SOLVING" | "REPORT" | "BETWEEN";
   problem: ApolloProblem | null;
-  kg: ApolloKG;
   // Server-authoritative Ask Hoot visibility (INTERACTION4 + concept
   // allowlist, computed by the backend aside gate). Optional so an older
   // backend payload without the field reads as hidden.
@@ -171,8 +91,6 @@ export interface ChatAside {
 
 export interface ChatResponse {
   apollo_reply: string;
-  kg_entries_added: number;
-  kg: ApolloKG;
   // Current covered-node snapshot from the active reference-driven Q&A path.
   // The chat compares node IDs across turns and celebrates only new coverage.
   covered_topics?: CoveredTopic[];
@@ -623,94 +541,4 @@ export async function getStudentProgressDetailed(
     headers: apolloHeaders(),
   });
   return (await _handle(res)) as StudentProgressDetailed;
-}
-
-// ---------------------------------------------------------------------
-// P3 — Negotiable OLM. Three move endpoints + trace lookup.
-//
-// challenge / paraphrase / skip each return the updated KG entry plus
-// the full KG envelope so the panel can re-render without a second
-// fetch. trace returns the chronological audit log of moves on one
-// entry (read-only, used by the "Apollo's wiring" trace card).
-// ---------------------------------------------------------------------
-
-export type NegotiateMove = "challenge" | "paraphrase" | "skip";
-
-export interface NegotiateResponse {
-  entry: ApolloNode;
-  kg: ApolloKG;
-  move: NegotiateMove;
-}
-
-export interface NegotiationTraceMove {
-  actor: "student" | "parser" | "system";
-  move: NegotiateMove;
-  payload: Record<string, unknown>;
-  created_at: string | null;
-}
-
-export interface NegotiationTrace {
-  node_id: string;
-  moves: NegotiationTraceMove[];
-  source_utterance: string | null;
-}
-
-export async function challengeEntry(
-  sessionId: number,
-  entryId: string,
-  reason: string,
-): Promise<NegotiateResponse> {
-  const res = await fetch(
-    `/api/apollo/sessions/${sessionId}/kg/${encodeURIComponent(entryId)}/challenge`,
-    {
-      method: "POST",
-      headers: apolloHeaders(true),
-      body: JSON.stringify({ reason }),
-    },
-  );
-  return (await _handle(res)) as NegotiateResponse;
-}
-
-export async function paraphraseEntry(
-  sessionId: number,
-  entryId: string,
-  surfaceForm: string,
-): Promise<NegotiateResponse> {
-  const res = await fetch(
-    `/api/apollo/sessions/${sessionId}/kg/${encodeURIComponent(entryId)}/paraphrase`,
-    {
-      method: "POST",
-      headers: apolloHeaders(true),
-      body: JSON.stringify({ surface_form: surfaceForm }),
-    },
-  );
-  return (await _handle(res)) as NegotiateResponse;
-}
-
-export async function skipEntry(
-  sessionId: number,
-  entryId: string,
-): Promise<NegotiateResponse> {
-  const res = await fetch(
-    `/api/apollo/sessions/${sessionId}/kg/${encodeURIComponent(entryId)}/skip`,
-    {
-      method: "POST",
-      headers: apolloHeaders(true),
-      body: "{}",
-    },
-  );
-  return (await _handle(res)) as NegotiateResponse;
-}
-
-export async function getEntryTrace(
-  sessionId: number,
-  entryId: string,
-): Promise<NegotiationTrace> {
-  const res = await fetch(
-    `/api/apollo/sessions/${sessionId}/kg/${encodeURIComponent(entryId)}/trace`,
-    {
-      headers: apolloHeaders(),
-    },
-  );
-  return (await _handle(res)) as NegotiationTrace;
 }

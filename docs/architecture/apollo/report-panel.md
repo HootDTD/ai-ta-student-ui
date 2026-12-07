@@ -1,113 +1,90 @@
 ---
 doc: apollo/report-panel
-description: ApolloReportPanel
+description: ApolloReportPanel band-only scorecard dashboard with staged reveal
 owns:
   - components/apollo/ApolloReportPanel.tsx
-related: [shared-ui/math-markdown, shared-ui/citation-chip, apollo/api-client, apollo/session-page]
-last_verified: 2026-08-23
+  - app/styles/apollo-report.css
+related: [apollo/api-client, apollo/session-page, shared-ui/math-markdown, shared-ui/ui-primitives, shared-ui/citation-chip, shared-ui/owl]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # ApolloReportPanel
 
-Post-Done report: the per-topic feedback **scorecard** (2026-07-26, backend
-contract = ai-ta-backend PR #200; reverses the 2026-07-14 letter-only minimal
-display).
+Post-Done report: the per-topic feedback **scorecard** (ai-ta-backend PR #200
+contract) as a full-width dashboard with a CSS-only staged reveal.
 
 ## Interface
-default `ApolloReportPanel({report:DoneResponse, onRetry(), onEnd(), onNext(),
-busy?})`.
+default `ApolloReportPanel({report: DoneResponse, onRetry(), onEnd(), onNext(), busy?})`.
 
-## Data flow
-Tone keys on the resolved **band**, not on a score: `data-grade` carries
-`bandColorKey(band)` (a/c/d — see `apollo/api-client.md`) and CSS binds it to
-the `--grade-*` family used for the accent border and the band word, so a band
-looks like itself everywhere, browse card included. It replaced a `score >= 75`
-(`PASS_SCORE`) success/danger flip that fell mid-Intermediate, showing two
-Intermediate results as a pass and a fail. No band ⇒ neutral `--accent`.
-The card shell is `.apollo-scorecard` (2026-07-30 restyle: mirrors the Hoot
-answer panel `.msg-ai` — opaque paper panel, serif prose, tone carried on the
-accent left border rather than tinting the whole card).
-Render ladder, best-available first:
-1. **Scorecard** (`report.topics` non-empty): grade header — the serif
-   `.apollo-scorecard__band` word from `resolveBand(rubric.overall)`/`bandLabel`
-   (spec §A.3) on its own row and **alone**, the whole verdict; omitted when
-   `resolveBand` returns `null`, never letter-substituted. Then topic rows by
-   `weight` desc — each a `<details class="apollo-topic" data-status=…>` with
-   status glyph, `display_name`, credit bar + `STATUS_LABEL` word
-   (Covered/Partial/Missing/n/a) where a percent used to print; expanded
-   body shows the topic's `feedback.topic_feedback[]` note (matched by
-   `canonical_key`, rendered via `MathMarkdown`) and a "You said:" quote.
-   INTERACTION3 review pointers from each item's optional `review[]` render in
-   their own `.apollo-scorecard__review` card below Next step (accent-edged,
-   like the Hoot sources block): one `.apollo-scorecard__review-line` per weak
-   topic — topic label (only when >1 sections) + one `CitationChip` per
-   pointer via `reviewChipMeta` (marker-shaped label kept bracketed, page
-   appended only when the label doesn't carry it; `doc_type: "Course
-   material"` and the bare label as `file` feed the chip's hover preview;
-   `upload_id`/`doc_id` pass through as the chip's source-PDF link keys —
-   see `shared-ui/citation-chip.md`).
-   `review[].doc_id` is typed but unused — no deep-linking in v1.
-   **2026-08-07 grading-fix additions.** (a) *P2.3 / decision D2* — a topic
-   whose `reference_text` is non-null (backend serves it only for
-   `credit < 0.6`) gets a collapsed `<details class="apollo-topic__model">`
-   "What full credit looks like" inside the row body, rendering the reference
-   statement through `MathMarkdown`. Collapsed by default and post-grade only;
-   it is the node's reference statement, never a full worked solution.
-   (b) *P1.2b* — `status: "unprobed"` (a graded node Apollo never asked about,
-   weight 0, out of the denominator) renders the `○` glyph, an `n/a` credit
-   cell (`STATUS_LABEL.unprobed`) with an `<abbr title>` explaining it, a muted row
-   (`.apollo-topic[data-status="unprobed"]`), and the body line "Apollo never
-   asked you about this one, so it isn't counted in your grade." Weight-desc
-   sorting puts these rows last on their own, and unlike the other
-   below-full-credit statuses they render **collapsed** — a typical attempt
-   leaves several nodes unprobed, and auto-expanding a stack of one-line
-   non-findings would bury the recap/next-step. When
-   `report.feedback` exists, its `headline` renders above the list, `recap[]`
-   as muted lines, `next_step` as a `.notice` callout footer, and the flat
-   `diagnostic_narrative` is **suppressed** (same content, flattened). Without
-   `feedback`, topics still render and the narrative `<details>` appears as
-   before.
-2. No topics → legacy rubric fallback + `diagnostic_narrative` (pre-topic-score
-   behavior, unchanged).
-Quote source (`resolveQuote`): with a feedback block, ONLY its (already
-backend-gated) `quote`; without one, fall back to the topic's own
-`evidence_span`. Nav buttons "Next problem" / "Try again from scratch" (retry =
-fresh-slate new empty attempt) / "End session" unchanged.
+## Layout
+Root `section.apollo-report[data-grade={bandColorKey(band)}]`, a grid of four
+areas. CSS (`apollo-report.css`) binds the key to a `--grade-*` family; no
+band ⇒ no `data-grade` (neutral). The report page, the top bar and the
+problem band widen from the folio to `--report-w` (1320px) while
+`.apollo-report-view` is mounted.
+
+- **Top strip** (`.apollo-report__top`, only when a band resolves): `Owl
+  pose="stand" flight="report"`, then `.t-label` "Teaching grade" over the
+  band word from `resolveBand(rubric.overall)` / `bandLabel` as a `.t-figure`
+  with a 2px family underline (never letter-substituted). Nothing else.
+- **Actions** (`.apollo-report__actions`): `.btn` "Next problem", `.link--ui`
+  "Try again from scratch" (fresh-slate attempt) and "End session"; the
+  clicked one shows "Loading…" / "Restarting…" / "Ending…" with `aria-busy`
+  while the parent's `busy` is set (local `pending`). Last in the DOM; at
+  ≥1000px container width they sit at the top strip's right end.
+- **Summary row** (`.apollo-report__summary`, only with a feedback block):
+  `feedback.headline` (`kind="inline"`, `.t-lead`) with the `recap[]` lines
+  under it, beside the boxed "Next step" (`next_step`, `kind="inline"`).
+  Two columns at ≥1000px, stacked below.
+- **Body** (`.apollo-report__body`): the topic cards across the full width.
+
+Render ladder for the body, best-available first:
+1. **Scorecard** (`report.topics` non-empty): `h2` "Topics" and an `ol` grid
+   of cards (`li.apollo-report__card[data-status]`, by `weight` desc,
+   auto-fill ≥340px columns). Each card: the `STATUS_LABEL` word
+   (Covered/Partial/Missing, `n/a` as an `<abbr>` for unprobed) with an
+   `aria-hidden` `.mark`, a decorative span-built bar (`aria-hidden`, no ARIA
+   values), the topic name (`h3`, `kind="authored"`), then always-visible
+   content: the matching `topic_feedback[].note` (`kind="inline"`), a quote
+   (`resolveQuote`; `kind="plain"` in `<q>`), the (runtime-dead)
+   misconception list printing "corrected"/"not corrected", "Where to
+   review" (that topic's `review` pointers as a `.sources` row of boxed
+   `CitationChip`s via `reviewChipMeta`, no numerals), and "What full credit
+   looks like" as a closed `ui/Disclosure` with `reference_text`
+   (`kind="authored"`, so its ASCII math is typeset; a part repeated across
+   the backend's " — " join is shown once),
+   pinned to the card's foot. Unprobed cards are outlined, muted and say
+   "Apollo never asked you about this one, so it isn't counted in your
+   grade." With `feedback`, the flat `diagnostic_narrative` is suppressed.
+2. No feedback block → no summary row; `diagnostic_narrative` in an open
+   `Disclosure` (`kind="model"`) under the cards (or alone with no topics).
+
+Quote source (`resolveQuote`): with a feedback block, ONLY its backend-gated
+`quote`; without one, the topic's own `evidence_span`. Reveal: label fade, band
+roll-in, underline draw, verdict, staggered cards, then next step and actions; each
+is a `fill-mode: both` keyframe ending in the natural state (reduced-motion safe).
 
 ## Invariants & gotchas
-- **Deploy-order safe:** every scorecard field (`feedback`, `evidence_span`,
-  `topic_feedback[].review`, `reference_text`) is optional and `"unprobed"` is
-  additive — against a pre-PR#200 backend, a backend without INTERACTION3, or
-  one that hasn't shipped the 2026-08-07 grading fixes, the panel renders
-  exactly the prior view.
-- **Reveal policy:** `reference_text` is the ONLY model-answer surface in the
-  student UI and it is backend-gated (missed topics, post-grade). Never derive
-  a fuller answer client-side and never show it before the grade.
-- **Band only — no numeric grade quantity on this panel** (user ruling
-  2026-08-23). Deleted for it: the overall credit bar (width AND `aria-valuenow`
-  both published `rubric.overall.score`), the per-topic `NN%` cell, and the
-  `−N pts` dock chip (`dockToPoints` gone). Each kept its qualitative half —
-  per-topic bar, glyph, `STATUS_LABEL` word, and `not corrected` opposite
-  `corrected ✓`. `score`/`credit`/`dock_points` still flow on the wire and into
-  logging, and `score` is still READ (only so `resolveBand` can derive a band
-  from a pre-`band` payload) — just never rendered. Putting a grade number back
-  on screen, `aria-*` included, is a regression. Non-grade percentages
-  (coverage meter, XP, mastery) are unaffected and live elsewhere.
-  **Scope: UI-COMPOSED output only.** `feedback.headline`, each
-  `topic_feedback[].note` and `diagnostic_narrative` are backend-authored LLM
-  prose rendered verbatim through `MathMarkdown` — a number the model writes
-  into them will display, and this panel cannot prevent that. Backend task T2c
-  (narrative suppression) owns it, and this branch must not reach staging
-  ahead of it.
-- The status word is also a row's a11y carrier — glyph and bar track are both
-  `aria-hidden`, so the percent used to be a screen reader's only per-row
-  status. Don't drop it.
-- Misconception sub-row rendering is retained but runtime-dead (backend detector
-  retired; `misconceptions` always `()`).
-- Still not rendered: XP line/level-up banner. Migration note: payload prefers
-  `report.progress.*` over flat `xp_*` (neither rendered).
+- **Deploy-order safe:** `feedback`, `evidence_span`, `review`,
+  `reference_text` are optional and `"unprobed"` is additive; an older backend
+  gets the prior view.
+- **Reveal policy:** `reference_text` is the ONLY model-answer surface; it is
+  backend-gated (missed topics, post-grade) and collapsed by default. Never
+  derive a fuller answer client-side or show it before the grade.
+- **Band only — no numeric grade quantity** (user ruling 2026-08-23): no
+  overall credit bar, no per-topic `NN%`, no `−N pts`, nothing numeric in
+  `aria-*` or `title`. `score`/`credit`/`dock_points` stay on the wire; `score`
+  is read only so `resolveBand` can derive a band from a pre-`band` payload.
+  Putting a grade number back on screen is a regression. **Scope: UI-composed
+  output only** — `headline`, notes and `diagnostic_narrative` are backend
+  LLM prose rendered verbatim.
+- The status word is each card's accessible carrier (mark and bar are
+  `aria-hidden`). Don't drop it.
+- Colour comes only from `bandColorKey`; the owl pose never encodes a grade.
+- Not rendered: XP line / level-up banner.
 
 ## Related
-- [math-markdown.md](../shared-ui/math-markdown.md), [api-client.md](api-client.md),
+- `shared-ui/math-markdown`, `shared-ui/ui-primitives` (`Disclosure`),
+  `shared-ui/citation-chip`, [api-client.md](api-client.md),
   [session-page.md](session-page.md).

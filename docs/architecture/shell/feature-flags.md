@@ -4,7 +4,7 @@ description: lib/flags.ts APOLLO_ONLY + Apollo turn-streaming kill switch
 owns:
   - lib/flags.ts
 related: [hoot/chat-home-page, apollo/top-bar, apollo/session-page, apollo/chat, apollo/api-client]
-last_verified: 2026-08-23
+last_verified: 2026-12-06
 stub: false
 ---
 
@@ -30,7 +30,8 @@ default) and storage-failure-safe (a throwing `localStorage` in a hardened
 browser ⇒ the default, never a failed send).
 
 ## Invariants & gotchas
-- APOLLO_ONLY effect (implemented in `app/page.tsx` + `ApolloTopBar`): `/` still
+- APOLLO_ONLY effect (implemented in `app/page.tsx`, `shell/AppMenu` and the
+  Apollo ended screen): `/` still
   serves the sign-in card, but signed-in users are `router.replace`'d to
   `/apollo?class={first my-class}` (bare `/apollo` on none/error) and the Hoot
   chat never renders; the "Return to Hoot" entry points are hidden/retargeted.

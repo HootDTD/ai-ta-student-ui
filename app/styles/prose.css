@@ -1,0 +1,62 @@
+.prose { font: 400 17px/1.6 var(--sans); color: var(--text); max-width: var(--measure); overflow-wrap: break-word; hanging-punctuation: first; }
+.prose > * { margin-block: 0; }
+.prose > * + * { margin-top: 0.85em; }                      /* 14.5px paragraph gap */
+.prose--ui { font-size: 15px; line-height: 1.55; }          /* browse feedback, notices */
+.prose-inline { font: inherit; }
+.plain { font: 400 17px/1.6 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; max-width: var(--measure); }
+/* Spacing pass: a plain-text node inside a typed role (display title, lead, h2/h3) takes that role's face and size; the 17px body face was shrinking the browse concept title from 44px to 17px. */
+:is(.t-display,.t-figure,.t-h2,.t-h3,.t-lead,.t-small,.t-ui,.t-label) > .plain { font: inherit; letter-spacing: inherit; max-width: none; }
+.prose strong, .prose-inline strong { font-weight: 600; }
+.prose em { font-style: italic; }                           /* real Inter italic */
+
+:is(.prose--answer, .row.turn:is([data-speaker=hoot],[data-speaker=hoot-aside]) .prose) h2 { font: 400 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--muted); margin-top: 28px; margin-bottom: 0; }
+:is(.prose--answer, .row.turn:is([data-speaker=hoot],[data-speaker=hoot-aside]) .prose) h2 + * { margin-top: 6px; }
+:is(.prose--answer, .row.turn:is([data-speaker=hoot],[data-speaker=hoot-aside]) .prose) > h2[data-section="answer"]:first-child { /* the row label already says "Hoot" */
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.prose--answer, .row.turn:is([data-speaker=hoot],[data-speaker=hoot-aside]) .prose) h2[data-section="key-takeaway"] + p { border-left: 1px solid var(--border); padding-left: 20px; }   /* the site pull quote */
+
+.prose ol { list-style: decimal; padding-left: 1.75em; }               /* restores what preflight strips */
+.prose ol > li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.prose ol ol { list-style: lower-alpha; } .prose ol ol ol { list-style: lower-roman; }
+.prose ul { list-style: none; padding-left: 1.75em; }
+.prose ul > li { position: relative; }
+.prose ul > li::before { content: "–"; position: absolute; left: -1.25em; color: var(--muted); }   /* en dash, not a dot */
+.prose ul ul > li::before { content: "·"; }
+.prose li + li { margin-top: 0.35em; }
+.prose li > p { margin: 0; } .prose li > * + * { margin-top: 0.5em; }
+.prose li > .katex-display { margin-block: 0.6em; }
+.prose li:has(> input[type="checkbox"]) { list-style: none; } .prose li:has(> input[type="checkbox"])::before { content: none; }
+.prose input[type="checkbox"] { appearance: none; width: 12px; height: 12px; border: 1px solid var(--text); margin: 0 10px 0 -1.75em; vertical-align: -1px; }
+.prose input[type="checkbox"]:checked { background: var(--text); }
+
+.prose-table { overflow-x: auto; max-width: 100%; margin-block: 1.2em; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.prose table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums;
+               border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); }
+.prose th { font: 400 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--muted); text-align: left; padding: 10px 20px 8px 0; border-bottom: 1px solid var(--text); white-space: nowrap; }
+.prose td { padding: 8px 20px 8px 0; vertical-align: top; }
+.prose th:last-child, .prose td:last-child { padding-right: 0; }
+.prose th[align="right"], .prose td[align="right"] { text-align: right; } .prose [align="center"] { text-align: center; }
+
+.prose blockquote { border-left: 1px solid var(--border); padding-left: 20px; color: var(--muted); }
+.prose hr { border: 0; margin-block: 1.6em; text-align: left; }
+.prose hr::before { content: "·  ·  ·"; font: 400 12px/1 var(--mono); color: var(--muted); }
+.prose a, .prose-inline a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--text); padding-bottom: 1px; }
+.prose a:hover { color: var(--muted); border-bottom-color: var(--border); }
+.prose a[target="_blank"]::after { content: " ↗"; font: 400 0.8em/1 var(--mono); }
+.prose img { max-width: 100%; height: auto; }
+.prose del { color: var(--muted); }
+
+.prose :not(pre) > code, .prose-inline code, .plain code { font: 400 0.88em/1 var(--mono); background: var(--code-bg); color: var(--code-fg); padding: 2px 5px; }
+.prose pre { background: var(--code-bg); padding: 16px 20px; overflow-x: auto; font: 400 14px/1.6 var(--mono); tab-size: 2; position: relative; scrollbar-width: thin; }
+.prose pre > code { background: none; padding: 0; font: inherit; }
+.prose pre[data-lang]::before { content: attr(data-lang); position: absolute; top: 8px; right: 12px; font: 400 11px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+
+.prose h1, .prose h2, .prose h3 { font-family: var(--serif); font-optical-sizing: auto; }
+.prose h1 { font-size: 26px; line-height: 1.18; letter-spacing: -.02em; font-weight: 600; margin-block: 1.6em .5em; }
+.prose h2 { font-size: 21px; line-height: 1.25; letter-spacing: -.015em; font-weight: 600; margin-block: 1.5em .4em; }
+.prose h3 { font-size: 19px; line-height: 1.3; font-weight: 500; margin-block: 1.3em .3em; }
+.prose h4 { font: 600 17px/1.5 var(--sans); margin-block: 1.2em .2em; }
+.prose :is(h5,h6) { font: 400 12px/1.4 var(--mono); color: var(--muted); margin-block: 1.2em .2em; }
+.prose > :first-child { margin-top: 0; }
+.prose, .plain { min-width: 0; }
+.band { --code-bg: var(--bg); }

@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import { AnimatePresence } from 'framer-motion';
+import MathMarkdown from '@/components/MathMarkdown';
+import { TopBar } from '@/components/shell/TopBar';
+import { Menu } from '@/components/ui/Menu';
+import { Ellipsis } from 'lucide-react';
+import { RollingLine } from '@/components/wait/RollingLine';
+import { WaitLine } from '@/components/wait/WaitLine';
+import { Notice } from '@/components/ui/Notice';
 import { useParams } from 'next/navigation';
 import {
   clearStoredSession,
@@ -32,6 +39,7 @@ export default function ReportPage() {
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copyOk, setCopyOk] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,8 +124,9 @@ export default function ReportPage() {
   };
 
   const exportPdf = async () => {
+    setExportError(null);
     if (!session?.access_token) {
-      alert('Sign in is required to export reports.');
+      setExportError('Sign in is required to export reports.');
       return;
     }
     try {
@@ -126,7 +135,7 @@ export default function ReportPage() {
       });
       if (!resp.ok) {
         const txt = await resp.text().catch(() => '');
-        alert(`Export failed (HTTP ${resp.status})${txt ? `: ${txt}` : ''}`);
+        setExportError(`Export failed (HTTP ${resp.status})${txt ? `: ${txt}` : ''}`);
         return;
       }
       const blob = await resp.blob();
@@ -137,92 +146,110 @@ export default function ReportPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      alert('Export failed');
+      setExportError('Export failed');
     }
   };
 
+  const created = data?.created_at ? formatCreated(data.created_at) : undefined;
+  const anchors = data?.markdown && /\(#turn-\d+\)/i.test(data.markdown)
+    ? [...new Set(Array.from(data.markdown.matchAll(/\(#(turn-[^)]+)\)/g)).map((m) => m[1]))].slice(0, 12)
+    : [];
+
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto max-w-5xl px-4 py-6 grid gap-6 md:grid-cols-[1fr_260px]">
-        <div>
+    <div className="shell report-viewer">
+      <div className="main">
+      <TopBar brand="Hoot">
+        {/* DESIGN.md 4.4: below 680px the four actions collapse into the ⋯ menu. */}
+        <span className="topbar__desktop topbar__actions">
+          <button onClick={onCopy} className="link link--chrome" type="button">
+            <RollingLine text={copyOk ? 'Copied' : 'Copy'} />
+          </button>
+          <button onClick={downloadMd} className="link link--chrome" type="button">
+            Download .md
+          </button>
+          <button onClick={downloadJson} className="link link--chrome" type="button">
+            Download .json
+          </button>
+          <button onClick={exportPdf} className="btn btn--sm" type="button">
+            Export PDF
+          </button>
+        </span>
+        <span className="topbar__mobile">
+          <Menu
+            label="Report actions"
+            trigger={<Ellipsis size={18} aria-hidden="true" />}
+            items={[
+              { id: 'copy', label: copyOk ? 'Copied' : 'Copy', onSelect: () => void onCopy() },
+              { id: 'md', label: 'Download .md', onSelect: downloadMd },
+              { id: 'json', label: 'Download .json', onSelect: downloadJson },
+              { id: 'pdf', label: 'Export PDF', groupStart: true, onSelect: () => void exportPdf() },
+            ]}
+          />
+        </span>
+      </TopBar>
+      <div className="scroller">
+      <main className="folio report-viewer__page">
+        <h1 className="t-display"><span className="fwn">AI-use </span>report</h1>
+
+        <AnimatePresence initial={false}>
           {authError && (
-            <div className="mb-3 notice" data-tone="danger">
-              {authError}
-            </div>
+            <Notice key="auth" tone="danger" role="alert">{authError}</Notice>
           )}
-
-          <div className="mb-3 flex items-center justify-between gap-3 flex-wrap">
-            <h1 className="section-title">AI-use Report</h1>
-            <div className="flex gap-2 flex-wrap">
-              <button onClick={onCopy} className="ui-button ui-button--small" type="button">
-                {copyOk ? 'Copied' : 'Copy'}
-              </button>
-              <button onClick={downloadMd} className="ui-button ui-button--small" type="button">
-                Download .md
-              </button>
-              <button onClick={downloadJson} className="ui-button ui-button--small" type="button">
-                Download .json
-              </button>
-              <button onClick={exportPdf} className="ui-button ui-button--primary ui-button--small" type="button">
-                Export PDF
-              </button>
-            </div>
-          </div>
-
+          {exportError && (
+            <Notice key="export" tone="danger" role="alert">{exportError}</Notice>
+          )}
           {truncated && (
-            <div className="mb-3 notice" data-tone="warning">
+            <Notice key="truncated" tone="warning" role="status">
               Warning: This report was generated from a truncated chat; some context may be missing.
-            </div>
+            </Notice>
           )}
+          {error && <Notice key="error" tone="danger" role="alert">{error}</Notice>}
+        </AnimatePresence>
+        {!data && !error && (
+          <WaitLine text={authReady ? 'Loading…' : 'Checking session…'} />
+        )}
 
-          {error && <div className="notice" data-tone="danger">{error}</div>}
-          {!data && !error && (
-            <div className="notice">{authReady ? 'Loading…' : 'Checking session…'}</div>
+        {data?.markdown && (
+          <article className="report-viewer__body">
+            <MathMarkdown kind="model" cite={false}>{data.markdown}</MathMarkdown>
+          </article>
+        )}
+
+        <section className="report-viewer__log" aria-labelledby="prompts-log">
+          <h2 id="prompts-log" className="t-h2"><span className="fwn">Prompts </span>log</h2>
+          {anchors.length ? (
+            <ul className="report-viewer__anchors">
+              {anchors.map((anc) => (
+                <li key={anc}>
+                  <a className="link" href={`#${anc}`}>{anc}</a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="t-small">No inline turn anchors found.</p>
           )}
+        </section>
 
-          {data?.markdown && (
-            <article className="module prose max-w-none">
-              <ReactMarkdown>{data.markdown}</ReactMarkdown>
-            </article>
-          )}
-
-          <section className="mt-8">
-            <h2 className="mb-2 section-title !text-[1.6rem]">Prompts log</h2>
-            <div className="text-sm">
-              {data?.markdown && /\(#turn-\d+\)/i.test(data.markdown) ? (
-                <ul className="plain-list">
-                  {[...new Set(Array.from(data.markdown.matchAll(/\(#(turn-[^)]+)\)/g)).map((m) => m[1]))]
-                    .slice(0, 12)
-                    .map((anc, i) => (
-                      <li key={i}>
-                        <a href={`#${anc}`}>{anc}</a>
-                      </li>
-                    ))}
-                </ul>
-              ) : (
-                <div className="note">No inline turn anchors found.</div>
-              )}
+        <section className="band report-viewer__colophon" aria-label="Report metadata">
+          <dl className="rows">
+            <div className="row"><dt className="row__label">Chat ID</dt><dd className="row__body">{data?.chat_id}</dd></div>
+            <div className="row"><dt className="row__label">Created</dt><dd className="row__body">{created}</dd></div>
+            <div className="row"><dt className="row__label">Models</dt><dd className="row__body">{modelNames}</dd></div>
+            <div className="row">
+              <dt className="row__label">Prompt hashes</dt>
+              <dd className="row__body">{data?.prompt_hashes?.length ? data.prompt_hashes.join(', ') : '—'}</dd>
             </div>
-          </section>
-        </div>
-
-        <aside className="md:sticky md:top-4 h-fit space-y-3">
-          <div className="card">
-            <div className="eyebrow">Metadata</div>
-            <div className="mt-2 text-sm space-y-1">
-              <div><span className="note">Chat ID:</span> {data?.chat_id}</div>
-              <div><span className="note">Created:</span> {data?.created_at}</div>
-              <div><span className="note">Model(s):</span> {modelNames}</div>
-            </div>
-          </div>
-          <div className="card">
-            <div className="eyebrow">Prompt hashes</div>
-            <div className="mt-2 text-xs break-words">
-              {data?.prompt_hashes?.length ? data.prompt_hashes.join(', ') : '—'}
-            </div>
-          </div>
-        </aside>
+          </dl>
+        </section>
+      </main>
+      </div>
       </div>
     </div>
   );
+}
+
+function formatCreated(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }

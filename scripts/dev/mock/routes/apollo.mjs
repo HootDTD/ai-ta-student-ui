@@ -1,0 +1,703 @@
+// Apollo endpoints: browse, sessions, the teaching turn (SSE + blocking),
+// Done, retry / next / restart / end, and progress.
+
+import { config, isEmptyForced, parseMagic, scaled } from "../lib/config.mjs";
+import { apolloError, canonicalErrorCode } from "../lib/apollo-errors.mjs";
+import { delay, openSse, readJson, sendDetail, sendJson } from "../lib/http.mjs";
+import { createSession, resetAttempt, state, student } from "../lib/state.mjs";
+import { sleep } from "../lib/util.mjs";
+import { isEnrolled } from "./hoot.mjs";
+import {
+  FORBIDDEN_CLASSES,
+  conceptById,
+  conceptBySlug,
+  conceptsForClass,
+  problemById,
+  problemsForConcept,
+  publicProblem,
+  seededGrade,
+} from "../fixtures/apollo-catalog.mjs";
+import {
+  APOLLO_LONG_REPLY,
+  APOLLO_REPLIES,
+  ASIDE_IN_SCOPE,
+  ASIDE_OUT_OF_SCOPE,
+  ASK_HOOT_CAP,
+  INTENT_PROMPTS,
+  LINES,
+  SESSION_ERRORS,
+  WORKING,
+} from "../fixtures/apollo-sessions.mjs";
+import { buildEdges, nodeFromStep, showcaseNodes, teachingSteps, topicsFor } from "../fixtures/kg.mjs";
+import { DONE_PROFILES, buildDone } from "../fixtures/done-reports.mjs";
+import { XP_FOR_LEVEL, progressResponse } from "../fixtures/progress.mjs";
+
+const FORBIDDEN = { status: 403, body: { detail: "Forbidden for this course" } };
+
+function sendErr(res, err) {
+  return sendJson(res, err.status, err.body);
+}
+
+/** 403 for archived / not-enrolled classes, else null. */
+function classGate(who, classId) {
+  if (FORBIDDEN_CLASSES.has(classId)) return FORBIDDEN;
+  if (!isEnrolled(who.persona, classId)) return FORBIDDEN;
+  return null;
+}
+
+function missingQuery(name) {
+  return {
+    status: 422,
+    body: { detail: [{ type: "missing", loc: ["query", name], msg: "Field required", input: null }] },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Session views
+// ---------------------------------------------------------------------------
+
+function sessionProblem(sess) {
+  return sess.problemId ? problemById(sess.problemId) : null;
+}
+
+export function sessionKg(sess) {
+  const problem = sessionProblem(sess);
+  const steps = teachingSteps(problem);
+  const revealedSteps = steps.slice(0, sess.revealed);
+  let nodes = revealedSteps.map((s, i) => nodeFromStep(s, sess.attemptId, i));
+  if (sess.showcase) nodes = [...nodes, ...showcaseNodes(sess.attemptId)];
+  nodes = nodes.map((n) => {
+    const o = sess.overrides.get(n.node_id);
+    return o ? { ...n, status: o.status, student_belief: o.student_belief } : n;
+  });
+  return { nodes, edges: buildEdges(nodes, sess.attemptId, steps) };
+}
+
+function topicCounts(sess) {
+  const topics = topicsFor(sessionProblem(sess));
+  return { graded_topic_total: topics.length, open_graded_topics: topics.length - sess.covered.size };
+}
+
+function snapshot(sess) {
+  const problem = sessionProblem(sess);
+  const concept = problem ? conceptBySlug(problem.concept_id) : null;
+  return {
+    session_id: sess.id,
+    user_id: "mock-user",
+    search_space_id: sess.classId,
+    concept_id: concept?.concept_id ?? null,
+    concept_cluster_id: problem?.concept_id ?? "",
+    status: sess.status,
+    phase: sess.phase,
+    problem: publicProblem(problem),
+    kg: sessionKg(sess),
+    ask_hoot_available: Boolean(problem) && sess.askHoot,
+    messages: sess.messages.map((m) => {
+      const out = { role: m.role, content: m.content, turn_index: m.turn_index };
+      if (m.intent) out.intent = m.intent;
+      if (m.aside) out.aside = m.aside;
+      return out;
+    }),
+  };
+}
+
+function pushMessage(sess, msg) {
+  sess.messages.push({ ...msg, turn_index: sess.messages.length });
+}
+
+function studentTurns(sess) {
+  return sess.messages.filter((m) => m.role === "student").length;
+}
+
+function asideCount(sess) {
+  return sess.messages.filter((m) => m.intent === "reference_aside").length;
+}
+
+function getSession(id) {
+  return state.sessions.get(Number(id)) ?? null;
+}
+
+/** Resolve a session for a route, or send the backend's error. */
+async function loadSession(ctx, id) {
+  const n = Number(id);
+  const fixed = SESSION_ERRORS[n];
+  if (fixed) {
+    sendErr(ctx.res, fixed);
+    return null;
+  }
+  const sess = getSession(n);
+  if (!sess) {
+    sendDetail(ctx.res, 404, "Session not found");
+    return null;
+  }
+  if (FORBIDDEN_CLASSES.has(sess.classId)) {
+    sendErr(ctx.res, FORBIDDEN);
+    return null;
+  }
+  return sess;
+}
+
+// ---------------------------------------------------------------------------
+// Browse
+// ---------------------------------------------------------------------------
+
+function listConcepts(ctx) {
+  const raw = ctx.url.searchParams.get("search_space_id");
+  if (!raw) return sendErr(ctx.res, missingQuery("search_space_id"));
+  const classId = Number(raw);
+  const gate = classGate(ctx.who, classId);
+  if (gate) return sendErr(ctx.res, gate);
+  if (isEmptyForced("concepts")) return sendJson(ctx.res, 200, { concepts: [] });
+  return sendJson(ctx.res, 200, { concepts: conceptsForClass(classId) });
+}
+
+function gradeFor(who, slug, index, problemId) {
+  const live = student(who.persona).grades.get(problemId);
+  if (live) return { attempted: true, grade: live };
+  if (!student(who.persona).history) return null;
+  return seededGrade(slug, index);
+}
+
+async function listProblems(ctx) {
+  const q = ctx.url.searchParams;
+  if (!q.get("search_space_id")) return sendErr(ctx.res, missingQuery("search_space_id"));
+  if (!q.get("concept_id")) return sendErr(ctx.res, missingQuery("concept_id"));
+  const classId = Number(q.get("search_space_id"));
+  const gate = classGate(ctx.who, classId);
+  if (gate) return sendErr(ctx.res, gate);
+  const concept = conceptById(q.get("concept_id"));
+  const allowed = conceptsForClass(classId).some((c) => c.concept_id === concept?.concept_id);
+  if (!concept || !allowed) return sendErr(ctx.res, apolloError("no_matching_concept"));
+  await delay(350);
+  if (isEmptyForced("problems")) return sendJson(ctx.res, 200, { problems: [] });
+  const difficulty = q.get("difficulty");
+  const problems = problemsForConcept(concept.slug)
+    .map((p, i) => {
+      const g = gradeFor(ctx.who, concept.slug, i, p.id);
+      return {
+        id: p.id,
+        difficulty: p.difficulty,
+        problem_text: p.problem_text,
+        attempted: Boolean(g?.attempted),
+        grade: g?.grade ?? null,
+      };
+    })
+    .filter((p) => !difficulty || p.difficulty === difficulty);
+  return sendJson(ctx.res, 200, { problems });
+}
+
+async function startSession(ctx) {
+  const body = await readJson(ctx.req);
+  const classId = Number(body.search_space_id);
+  const gate = classGate(ctx.who, classId);
+  if (gate) return sendErr(ctx.res, gate);
+  const concept = conceptById(body.concept_id);
+  if (!concept || !conceptsForClass(classId).some((c) => c.concept_id === concept.concept_id)) {
+    return sendErr(ctx.res, apolloError("no_matching_concept"));
+  }
+  await delay(1200);
+  const difficulty = String(body.difficulty || "intro");
+  const pool = problemsForConcept(concept.slug);
+  let problem;
+  if (body.problem_id) {
+    problem = pool.find((p) => p.id === body.problem_id);
+    if (!problem) {
+      return sendErr(
+        ctx.res,
+        apolloError("problem_not_found", { problemId: body.problem_id, conceptId: concept.concept_id }),
+      );
+    }
+  } else {
+    // "Surprise me": an untried problem at this difficulty, else pool_exhausted.
+    const grades = student(ctx.who.persona).grades;
+    problem = pool.find(
+      (p, i) =>
+        p.difficulty === difficulty && !grades.has(p.id) && !(student(ctx.who.persona).history && seededGrade(concept.slug, i)),
+    );
+    if (!problem) {
+      return sendErr(ctx.res, apolloError("pool_exhausted", { conceptSlug: concept.slug, difficulty }));
+    }
+  }
+  const sess = createSession({ classId, problemId: problem.id, persona: ctx.who.persona });
+  return sendJson(ctx.res, 200, {
+    session_id: sess.id,
+    attempt_id: sess.attemptId,
+    problem: publicProblem(problemById(problem.id)),
+  });
+}
+
+async function startFromHoot(ctx) {
+  const body = await readJson(ctx.req);
+  const classId = Number(body.search_space_id);
+  const gate = classGate(ctx.who, classId);
+  if (gate) return sendErr(ctx.res, gate);
+  const concept = conceptsForClass(classId)[0];
+  if (!concept) return sendErr(ctx.res, apolloError("no_matching_concept"));
+  await delay(2000);
+  const problem = problemsForConcept(concept.slug)[0];
+  const sess = createSession({ classId, problemId: problem.id, persona: ctx.who.persona });
+  return sendJson(ctx.res, 200, { session_id: sess.id, attempt_id: sess.attemptId, problem: publicProblem(problem) });
+}
+
+async function readSession(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  if (sess.loadDelayMs) await delay(sess.loadDelayMs);
+  return sendJson(ctx.res, 200, snapshot(sess));
+}
+
+// ---------------------------------------------------------------------------
+// The teaching turn
+//
+// planTurn() decides the lane, applies the state change (the backend commits
+// even if the client disconnects), and returns a script:
+//   steps:    [{ wait, event, data }]   frames, each after `wait` ms
+//   terminal: { kind: "complete", wait, payload }
+//           | { kind: "error", wait, status, body }
+//           | { kind: "drop", wait }
+//   pre:      { status, body }          HTTP error before any stream
+// ---------------------------------------------------------------------------
+
+const PACE = {
+  normal: { reading: 300, thinking: 3500, reply: 7000, complete: 20 },
+  slow: { reading: 1200, thinking: 9000, reply: 14000, complete: 20 },
+  fast: { reading: 150, thinking: 300, reply: 500, complete: 20 },
+};
+
+const AFFIRM = /^(yes|yeah|yep|sure|ok(ay)?|go ahead|please do|do it|grade)/i;
+const OFF_TOPIC = /(weather|football|capital of|movie|recipe)/i;
+
+function gradeDelay(sess) {
+  if (sess.pendingGradeMs != null) return sess.pendingGradeMs;
+  if (config.gradeDelayMs != null) return config.gradeDelayMs;
+  return 9000;
+}
+
+function applyMagicToSession(sess, words) {
+  if (words.has("band")) sess.pendingBand = String(words.get("band"));
+  if (words.has("grade")) {
+    const g = String(words.get("grade"));
+    if (g === "slow") sess.pendingGradeMs = 20000;
+    else if (g === "fast") sess.pendingGradeMs = 150;
+    else if (Number.isFinite(Number(g))) sess.pendingGradeMs = Number(g);
+  }
+}
+
+function nextApolloReply(sess, words) {
+  if (words.has("long")) return APOLLO_LONG_REPLY;
+  const problem = sessionProblem(sess);
+  sess.replyCursor += 1;
+  if (problem?.concept_id === "integration_by_parts") {
+    return APOLLO_REPLIES[(sess.replyCursor - 1) % APOLLO_REPLIES.length];
+  }
+  const steps = teachingSteps(problem).slice(0, sess.revealed);
+  const last = steps[steps.length - 1];
+  const label = last?.content?.label || last?.content?.concept || last?.content?.term || "that step";
+  const templates = [
+    `Okay, so "${label}" comes into it. Why does that matter here, and what would go wrong without it?`,
+    `I think I see where "${label}" fits. What do I do right after that?`,
+    `Can you show me how "${label}" works with the actual numbers in the problem?`,
+    "Wait, I'm not sure I follow the last step. Could you say it another way?",
+  ];
+  return templates[(sess.replyCursor - 1) % templates.length];
+}
+
+/** Reveal teaching steps and cover topics. Returns newly covered topics. */
+function teach(sess, words) {
+  const problem = sessionProblem(sess);
+  const steps = teachingSteps(problem);
+  const topics = topicsFor(problem);
+  const before = sess.revealed;
+  sess.revealed = Math.min(steps.length, sess.revealed + 2);
+  const revealedIds = new Set(steps.slice(0, sess.revealed).map((s) => s.id));
+  const fresh = [];
+  const cover = (t) => {
+    if (sess.covered.has(t.step_id)) return;
+    sess.covered.add(t.step_id);
+    fresh.push(t);
+  };
+  if (words.has("cover-all")) {
+    topics.forEach(cover);
+  } else if (words.has("cover") || words.has("cover-dup")) {
+    const next = topics.find((t) => !sess.covered.has(t.step_id));
+    if (next) cover(next);
+  } else {
+    // Natural pace: at most one topic per turn, only once its step is taught.
+    const next = topics.find((t) => !sess.covered.has(t.step_id) && revealedIds.has(t.step_id));
+    if (next && sess.revealed > before) cover(next);
+  }
+  if (words.has("cover-all") || words.has("cover")) {
+    // Make sure covered topics also show up in the KG.
+    const needed = Math.max(...topics.filter((t) => sess.covered.has(t.step_id)).map((t) => steps.findIndex((s) => s.id === t.step_id) + 1), 0);
+    sess.revealed = Math.max(sess.revealed, Math.min(needed, steps.length));
+  }
+  const covered = fresh.map((t) => ({
+    node_id: `n${sess.attemptId}-${t.step_id}`,
+    display_name: t.display_name,
+  }));
+  if (words.has("cover-dup") && covered.length) {
+    covered.push({ node_id: `${covered[0].node_id}-dup`, display_name: covered[0].display_name });
+  }
+  return { added: sess.revealed - before, covered };
+}
+
+function chatPayload(sess, reply, added, covered, extra = {}) {
+  return {
+    apollo_reply: reply,
+    kg_entries_added: added,
+    kg: sessionKg(sess),
+    covered_topics: covered,
+    ...topicCounts(sess),
+    question_target: null,
+    ...extra,
+  };
+}
+
+function doneProfileFor(sess) {
+  const p = sess.pendingBand ?? sess.doneProfile ?? config.done;
+  if (p) return p;
+  const total = topicsFor(sessionProblem(sess)).length || 1;
+  const ratio = sess.covered.size / total;
+  return ratio >= 0.8 ? "advanced" : ratio >= 0.4 ? "intermediate" : "beginner";
+}
+
+/** Grade the session (state change). Returns {error} or {result}. */
+function gradeSession(sess) {
+  const profile = doneProfileFor(sess);
+  sess.pendingBand = null;
+  sess.pendingGradeMs = null;
+  if (profile.startsWith("error:") || profile === "fail") {
+    const code = profile === "fail" ? "coverage_grading_failed" : canonicalErrorCode(profile.slice(6));
+    return { error: apolloError(code, { sessionId: sess.id, attemptId: sess.attemptId }) };
+  }
+  const known = DONE_PROFILES.includes(profile) ? profile : "intermediate";
+  const st = student(sess.persona);
+  const problem = sessionProblem(sess);
+  const result = buildDone({
+    profile: known,
+    topics: topicsFor(problem),
+    xpBefore: st.xp,
+    transcript: sess.messages.map((m) => ({ role: m.role, content: m.content })),
+  });
+  st.xp = result.xp_after;
+  const overall = result.rubric.overall;
+  const concept = conceptBySlug(problem?.concept_id);
+  st.attempts.unshift({
+    attempt_id: sess.attemptId,
+    problem_id: sess.problemId,
+    concept_id: concept?.concept_id ?? null,
+    concept_display_name: concept?.display_name ?? null,
+    difficulty: problem?.difficulty ?? "intro",
+    score: overall.score ?? null,
+    letter: overall.letter || null,
+    band: overall.band ?? null,
+    created_at: new Date().toISOString(),
+  });
+  if (sess.problemId) {
+    st.grades.set(sess.problemId, {
+      score: overall.score ?? null,
+      letter: overall.letter ?? "",
+      band: overall.band ?? null,
+      feedback: result.feedback?.headline ?? null,
+    });
+  }
+  sess.phase = "REPORT";
+  sess.graded = true;
+  return { result };
+}
+
+function planTurn(sess, body) {
+  const raw = String(body.message ?? "");
+  const { words, text } = parseMagic(raw);
+  const askHoot = body.ask_hoot === true;
+  const pace = PACE[words.has("slow") ? "slow" : words.has("fast") ? "fast" : config.turn] ?? PACE.normal;
+  const ctx = { sessionId: sess.id, attemptId: sess.attemptId, utterance: text || raw, kg: sessionKg(sess) };
+
+  // Pre-stream failures are real HTTP statuses (auth, ownership, body
+  // validation); everything raised inside the turn is an in-band `error`.
+  if (words.has("err-pre")) return { pre: apolloError(words.get("err-pre"), ctx) };
+
+  const steps = [{ wait: 0, event: "received", data: { session_id: sess.id } }];
+  const working = (wait, stage, message = WORKING[stage]) => steps.push({ wait, event: "working", data: { stage, message } });
+
+  // The frozen / busy gates run at the top of the turn task, after the
+  // stream has already sent received + accepted (chat.py, chat_stream.py).
+  if (sess.status === "ended" || sess.grading) {
+    working(0, "accepted", askHoot ? WORKING.acceptedHoot : WORKING.accepted);
+    const code = sess.status === "ended" ? "session_frozen" : "grading_in_progress";
+    return { steps, terminal: { kind: "error", wait: 250, ...apolloError(code, ctx) } };
+  }
+
+  // ChatRequest.message has no min length; an empty teaching turn fails in
+  // the parser, inside the stream.
+  if (!askHoot && !text && words.size === 0) {
+    working(0, "accepted");
+    working(300, "reading");
+    return { steps, terminal: { kind: "error", wait: 1500, ...apolloError("parser_could_not_extract", { ...ctx, utterance: raw }) } };
+  }
+
+  applyMagicToSession(sess, words);
+
+  // ---- Ask Hoot aside (lanes C, F) ---------------------------------------
+  if (askHoot) {
+    working(0, "accepted", WORKING.acceptedHoot);
+    pushMessage(sess, { role: "student", content: raw });
+    const count = asideCount(sess);
+    let reply;
+    let payload;
+    if (!text) {
+      reply = LINES.resume;
+      pushMessage(sess, { role: "apollo", content: LINES.askEmpty, intent: "reference_aside", aside: { text: LINES.askEmpty, citations: [], in_scope: true } });
+      pushMessage(sess, { role: "apollo", content: reply });
+      payload = chatPayload(sess, reply, 0, [], {
+        message_kind: "reference_aside",
+        aside: { text: LINES.askEmpty, citations: [], in_scope: true },
+        intent_executed: { intent: "reference_question", aside_count: count },
+      });
+      return { steps, terminal: { kind: "complete", wait: 900, payload, reply } };
+    }
+    if (count >= ASK_HOOT_CAP || words.has("lookupfail")) {
+      reply = words.has("lookupfail") ? LINES.askApology : LINES.askCap;
+      pushMessage(sess, { role: "apollo", content: reply });
+      payload = chatPayload(sess, reply, 0, []);
+      return { steps, terminal: { kind: "complete", wait: 1000, payload, reply } };
+    }
+    const aside = words.has("oos") || OFF_TOPIC.test(text) ? ASIDE_OUT_OF_SCOPE : ASIDE_IN_SCOPE;
+    reply = aside.in_scope ? LINES.resume : LINES.resumeOutOfScope;
+    pushMessage(sess, { role: "apollo", content: aside.text, intent: "reference_aside", aside });
+    pushMessage(sess, { role: "apollo", content: reply });
+    payload = chatPayload(sess, reply, 0, [], {
+      message_kind: "reference_aside",
+      aside,
+      intent_executed: { intent: "reference_question", aside_count: count + 1 },
+    });
+    return { steps, terminal: { kind: "complete", wait: words.has("slow") ? 12000 : 5500, payload, reply } };
+  }
+
+  working(0, "accepted");
+  pushMessage(sess, { role: "student", content: raw });
+
+  // ---- Affirmed pending Done (lane E): no grading frame ------------------
+  if (sess.pendingIntent === "done" && AFFIRM.test(text)) {
+    sess.pendingIntent = null;
+    // Grading runs inside the turn with only the accepted frame showing.
+    const wait = gradeDelay(sess);
+    const graded = gradeSession(sess);
+    if (graded.error) return { steps, terminal: { kind: "error", wait, ...graded.error } };
+    const reply = LINES.affirmedDone;
+    pushMessage(sess, { role: "apollo", content: reply });
+    const payload = chatPayload(sess, reply, 0, [], { intent_executed: { intent: "done", result: graded.result } });
+    steps.push({ wait, event: "reply", data: { apollo_reply: reply } });
+    return { steps, terminal: { kind: "complete", wait: pace.complete, payload, reply } };
+  }
+  sess.pendingIntent = null;
+
+  // ---- Intent confirmation (lane D) --------------------------------------
+  if (words.has("pending")) {
+    const intent = INTENT_PROMPTS[String(words.get("pending"))] ? String(words.get("pending")) : "done";
+    const reply = INTENT_PROMPTS[intent];
+    sess.pendingIntent = intent;
+    pushMessage(sess, { role: "apollo", content: reply });
+    const payload = chatPayload(sess, reply, 0, [], { intent_pending: { intent, confidence: 0.82 } });
+    steps.push({ wait: 1500, event: "reply", data: { apollo_reply: reply } });
+    return { steps, terminal: { kind: "complete", wait: pace.complete, payload, reply } };
+  }
+
+  working(pace.reading, "reading");
+
+  // ---- In-turn error before reply (lane G) / drop -------------------------
+  if (words.has("err")) {
+    sess.messages.pop(); // the backend rolls the failed turn back
+    const err = apolloError(words.get("err") === true ? "internal_error" : words.get("err"), ctx);
+    return { steps, terminal: { kind: "error", wait: pace.thinking, ...err } };
+  }
+  if (words.has("drop")) return { steps, terminal: { kind: "drop", wait: pace.thinking } };
+
+  working(pace.thinking, "thinking");
+
+  const autoDone = words.has("done");
+  const { added, covered } = teach(sess, words);
+  const reply = autoDone ? LINES.autoDone : nextApolloReply(sess, words);
+  pushMessage(sess, { role: "apollo", content: reply });
+  steps.push({ wait: pace.reply, event: "reply", data: { apollo_reply: reply } });
+
+  if (words.has("drop-after-reply")) return { steps, terminal: { kind: "drop", wait: 400 } };
+  if (words.has("err-after-reply")) {
+    const code = words.get("err-after-reply") === true ? "coverage_grading_failed" : words.get("err-after-reply");
+    working(200, "grading");
+    return { steps, terminal: { kind: "error", wait: 2500, ...apolloError(code, ctx) } };
+  }
+
+  // ---- Auto-done (lane B) -------------------------------------------------
+  if (autoDone) {
+    working(200, "grading");
+    const wait = gradeDelay(sess);
+    const graded = gradeSession(sess);
+    if (graded.error) return { steps, terminal: { kind: "error", wait, ...graded.error } };
+    const payload = chatPayload(sess, reply, added, covered, { intent_executed: { intent: "done", result: graded.result } });
+    return { steps, terminal: { kind: "complete", wait, payload, reply } };
+  }
+
+  // ---- Ordinary teaching turn (lane A) ------------------------------------
+  return { steps, terminal: { kind: "complete", wait: pace.complete, payload: chatPayload(sess, reply, added, covered), reply } };
+}
+
+/** `_error_event` message: body.message, then a string detail, then generic. */
+function errorMessage(body) {
+  for (const key of ["message", "detail"]) {
+    if (typeof body?.[key] === "string" && body[key]) return body[key];
+  }
+  return "Something went wrong on Apollo's side — please try again.";
+}
+
+async function chatStream(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  const body = await readJson(ctx.req);
+  const plan = planTurn(sess, body);
+  if (plan.pre) return sendErr(ctx.res, plan.pre);
+  const sse = openSse(ctx.req, ctx.res);
+  let replied = false;
+  for (const step of plan.steps) {
+    await sse.wait(step.wait);
+    replied = replied || step.event === "reply";
+    sse.frame(step.event, { event: step.event, ...step.data });
+  }
+  const t = plan.terminal;
+  await sse.wait(t.wait);
+  if (t.kind === "drop") return sse.drop();
+  if (t.kind === "error") {
+    sse.frame("error", { event: "error", status: t.status, body: t.body, message: errorMessage(t.body) });
+  } else {
+    // Contract (chat_stream.py): exactly one `reply` precedes `complete`; the
+    // short lanes (aside, intent confirmation, cap) get one synthesised here.
+    if (!replied) sse.frame("reply", { event: "reply", apollo_reply: String(t.payload.apollo_reply ?? "") });
+    sse.frame("complete", { event: "complete", payload: t.payload });
+  }
+  sse.end();
+}
+
+async function chatBlocking(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  const body = await readJson(ctx.req);
+  const plan = planTurn(sess, body);
+  if (plan.pre) return sendErr(ctx.res, plan.pre);
+  const total = plan.steps.reduce((n, s) => n + s.wait, 0) + plan.terminal.wait;
+  await sleep(scaled(total));
+  const t = plan.terminal;
+  if (t.kind === "drop") return ctx.res.socket?.destroy();
+  if (t.kind === "error") return sendJson(ctx.res, t.status, t.body);
+  return sendJson(ctx.res, 200, t.payload);
+}
+
+// ---------------------------------------------------------------------------
+// Done, retry, next, restart, end
+// ---------------------------------------------------------------------------
+
+async function done(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  const ectx = { sessionId: sess.id, attemptId: sess.attemptId };
+  if (sess.status === "ended") return sendErr(ctx.res, apolloError("session_frozen", ectx));
+  if (sess.grading) return sendErr(ctx.res, apolloError("grading_in_progress", ectx));
+  if (studentTurns(sess) === 0) return sendErr(ctx.res, apolloError("empty_attempt", ectx));
+  const wait = gradeDelay(sess);
+  sess.grading = true;
+  try {
+    await sleep(scaled(wait));
+    const graded = gradeSession(sess);
+    if (graded.error) return sendErr(ctx.res, graded.error);
+    return sendJson(ctx.res, 200, graded.result);
+  } finally {
+    sess.grading = false;
+  }
+}
+
+async function retry(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  await delay(600);
+  resetAttempt(sess);
+  return sendJson(ctx.res, 200, { ok: true, attempt_id: sess.attemptId });
+}
+
+async function restartProblem(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  await delay(600);
+  resetAttempt(sess);
+  return sendJson(ctx.res, 200, { ok: true });
+}
+
+async function nextProblem(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  const body = await readJson(ctx.req);
+  const difficulty = String(body.difficulty || "intro");
+  const current = sessionProblem(sess);
+  const slug = current?.concept_id ?? "integration_by_parts";
+  await delay(1200);
+  const grades = student(sess.persona).grades;
+  const next = problemsForConcept(slug).find(
+    (p) => p.difficulty === difficulty && p.id !== sess.problemId && !grades.has(p.id),
+  );
+  if (!next) return sendErr(ctx.res, apolloError("pool_exhausted", { conceptSlug: slug, difficulty }));
+  resetAttempt(sess, next.id);
+  return sendJson(ctx.res, 200, { session_id: sess.id, attempt_id: sess.attemptId, problem: publicProblem(next) });
+}
+
+async function endSession(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess) return;
+  await delay(300);
+  sess.status = "ended";
+  sess.phase = "BETWEEN";
+  return sendJson(ctx.res, 200, { ok: true });
+}
+
+// ---------------------------------------------------------------------------
+// Progress
+// ---------------------------------------------------------------------------
+
+async function progress(ctx) {
+  const raw = ctx.url.searchParams.get("search_space_id");
+  if (!raw) return sendErr(ctx.res, missingQuery("search_space_id"));
+  const classId = Number(raw);
+  const gate = classGate(ctx.who, classId);
+  if (gate) return sendErr(ctx.res, gate);
+  await delay(500);
+  const st = student(ctx.who.persona);
+  const empty = isEmptyForced("progress");
+  const xp = config.level ? XP_FOR_LEVEL[config.level] : empty ? 0 : st.xp;
+  return sendJson(
+    ctx.res,
+    200,
+    progressResponse({
+      userId: ctx.who.userId,
+      classId,
+      xp,
+      history: st.history && !empty,
+      extraAttempts: empty ? [] : st.attempts,
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+const S = "^/apollo/sessions/(\\d+)";
+export const APOLLO_ROUTES = [
+  ["GET", /^\/apollo\/concepts$/, listConcepts],
+  ["GET", /^\/apollo\/problems$/, listProblems],
+  ["GET", /^\/apollo\/progress$/, progress],
+  ["POST", /^\/apollo\/sessions$/, startSession],
+  ["POST", /^\/apollo\/sessions\/from_hoot$/, startFromHoot],
+  ["GET", new RegExp(`${S}$`), readSession],
+  ["POST", new RegExp(`${S}/chat/stream$`), chatStream],
+  ["POST", new RegExp(`${S}/chat$`), chatBlocking],
+  ["POST", new RegExp(`${S}/done$`), done],
+  ["POST", new RegExp(`${S}/retry$`), retry],
+  ["POST", new RegExp(`${S}/next$`), nextProblem],
+  ["POST", new RegExp(`${S}/restart_problem$`), restartProblem],
+  ["POST", new RegExp(`${S}/end$`), endSession],
+];
