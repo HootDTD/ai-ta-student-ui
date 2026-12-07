@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-06
+last_verified: 2026-12-07
 stub: false
 ---
 
@@ -43,7 +43,8 @@ replaces the provisional bubble (a reference-aside turn settles as two).
 the owl (`Owl flight="turn"`). Hoot asides (`intent` `reference_aside` or
 the live-only `hoot_answer`) → `Turn speaker="hoot-aside"`, sublabel "from the
 course materials" when in scope, `inScope={false}` otherwise, body
-`kind="model"` with `notes={false}` plus `SourceNotes linkable={false}`.
+`kind="model"` with `notes={false}` plus `SourceNotes linkable` (chips open the
+`/source` viewer; aside citations carry `teacher_upload_id` and `excerpts`).
 The wait row is `Turn` with a flying owl and `ApolloTurnWait`; the
 `Transcript` status gets the wait sentence while `sending`. Before the first
 turn: `.apollo-chat__welcome` — a `stand` owl (`flight="turn"`) beside

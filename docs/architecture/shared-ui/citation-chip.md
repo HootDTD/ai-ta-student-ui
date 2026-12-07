@@ -1,6 +1,6 @@
 ---
 doc: shared-ui/citation-chip
-description: CitationChip boxed source chip and the /source viewer that opens the cited PDF page with the passage highlighted
+description: CitationChip boxed source chip and the /source viewer that opens the cited PDF, scrollable, with the passage highlighted
 owns:
   - components/CitationChip.tsx
   - app/source/page.tsx
@@ -38,11 +38,15 @@ Chip with an id → link to `/source`. The viewer: `ensureActiveSession`, then
 `/api/materials/file-url` mints a 5-minute signed URL, `pdfjs-dist` (dynamic
 import; worker via `new URL('pdfjs-dist/build/pdf.worker.min.mjs',
 import.meta.url)`) loads it. It looks for the excerpts on the cited page, then
-P+1, then P−1, and opens the first page that matches (the label then reads
-"cited as p. P"). Each render fits the page to the column at device pixel ratio
-and paints `.source-viewer__mark` boxes (multiply-blended highlighter) over the
-matched text, then scrolls the first into view. Previous/Next page buttons
-browse the document; "Open PDF" mints a fresh URL for the browser's own viewer.
+P+1, then P−1, and opens at the first page that matches ("passage found on
+p. N"). The whole document is one scroll: every page is a sized placeholder
+(`PdfPage`), and an IntersectionObserver on the scroller draws pages within
+1600px of the viewport and frees the rest. Every drawn page paints
+`.source-viewer__mark` highlighter strokes (translucent yellow, multiply) over
+any excerpt found on it. The view lands centred on the first highlight.
+"Page N of M" tracks the page at mid-viewport; "Back to highlight" returns to
+it, and "Open PDF" mints a fresh URL for the browser's own viewer at the
+current page.
 
 Matching (`highlightRects`): words are lowercased and NFKD-folded, so ligatures
 and accents still match. Page words covered by any 3-word shingle of the excerpt
@@ -56,10 +60,14 @@ item's width, and touching boxes on one line are merged.
   always null. Text matching is the only locator.
 - Excerpts found nowhere → a neutral Notice and no highlight. Mathpix-only
   pages (scans) have no text layer, so they always land here.
-- Renders are generation-guarded: pdf.js refuses two renders on one canvas.
+- One canvas per page, so renders never share a canvas; a page leaving the
+  near band cancels its render. Placeholders use the target page's size until
+  a page is drawn and reports its own (`onSize`); browser scroll anchoring
+  keeps the view steady when a page above changes height.
+- Page `offsetTop` is measured against `.scroller` (made `position: relative`
+  in `source-viewer.css`).
 - Consumers: `components/chat/SourceNotes` (Hoot answers under
-  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`, linkable; Apollo asides, never
-  linkable) and `ApolloReportPanel` review pointers (no numeral, no excerpts,
+  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`, and Apollo's Hoot asides; both linkable) and `ApolloReportPanel` review pointers (no numeral, no excerpts,
   so the page opens unhighlighted). `MathMarkdown`'s built-in sources list
   writes the same markup by hand.
 - Chip styles live in `app/styles/shell.css`. Viewer styles live in
