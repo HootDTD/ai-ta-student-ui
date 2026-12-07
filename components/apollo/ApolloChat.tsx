@@ -470,7 +470,7 @@ export default function ApolloChat({
           {m.intent === "reference_aside" || m.intent === "hoot_answer" ? (
             <div role="note" aria-label="Hoot — from the course materials">
               <MathMarkdown kind="model" notes={false}>{m.content}</MathMarkdown>
-              <SourceNotes text={m.content} citations={m.aside?.citations ?? []} linkable={false} />
+              <SourceNotes text={m.content} citations={m.aside?.citations ?? []} linkable />
             </div>
           ) : (
             <MathMarkdown kind="model">{m.content}</MathMarkdown>
