@@ -9,7 +9,7 @@ owns:
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-06
+last_verified: 2026-12-07
 stub: false
 ---
 
@@ -61,7 +61,7 @@ these pieces; each page keeps its own state, transports and handlers.
 - Hoot renders `SourceNotes linkable` only under
   `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS` (with `notes={false}` on the answer);
   without the flag the renderer's own plain list shows. Apollo asides always
-  use `SourceNotes linkable={false}`.
+  use `SourceNotes linkable`.
 - `composer.css` (components layer) styles `.composer*` and overrides the
   palette grid inside it.
 
