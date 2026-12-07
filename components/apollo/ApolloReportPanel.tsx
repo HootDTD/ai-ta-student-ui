@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import MathMarkdown from "@/components/MathMarkdown";
 import { CitationChip } from "@/components/CitationChip";
 import type { CitationMeta } from "@/components/CitationChip";
@@ -10,6 +11,9 @@ import type {
   TopicReviewPointer,
 } from "@/lib/apollo/api";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
+import { Disclosure } from "@/components/ui/Disclosure";
+import { Owl } from "@/components/owl/Owl";
+import type { CSSProperties } from "react";
 
 interface Props {
   report: DoneResponse;
@@ -18,15 +22,6 @@ interface Props {
   onNext: () => void;
   busy?: boolean;
 }
-
-const STATUS_GLYPH: Record<TopicCredit["status"], string> = {
-  covered: "✓",
-  partial: "◐",
-  missing: "✗",
-  // P1.2b: never asked this attempt — an empty circle, not a cross. It is
-  // excluded from the denominator, so it must not read as a failure.
-  unprobed: "○",
-};
 
 // The word in the credit column, replacing the "72%" the column used to show
 // (band-only ruling 2026-08-23: no numeric grade quantity on a student
@@ -78,150 +73,168 @@ function reviewChipMeta(r: TopicReviewPointer): CitationMeta {
   };
 }
 
-function TopicRow({
+// Staged reveal (DESIGN.md 6.3 steps 3–8). Pure CSS: every step is a
+// `fadein` / `roll-in` / underline keyframe with `animation-fill-mode: both`
+// and a delay, so the final state is the natural one. Under reduced motion the
+// global rule in base.css zeroes delays and durations, so nothing is hidden.
+// Rows 1..8 stagger 40ms; any beyond the eighth arrive with the eighth.
+const ROW_STAGGER_CAP = 7;
+function rowStyle(i: number): CSSProperties {
+  return { "--i": Math.min(i, ROW_STAGGER_CAP) } as CSSProperties;
+}
+
+const UNPROBED_TITLE =
+  "Apollo never asked about this topic — it isn't counted in your grade.";
+
+function TopicCard({
   topic,
   feedbackItem,
   hasFeedback,
+  index,
 }: {
   topic: TopicCredit;
   feedbackItem: TopicFeedbackItem | undefined;
   hasFeedback: boolean;
+  index: number;
 }) {
   const label = topic.display_name ?? topic.canonical_key;
   const unprobed = topic.status === "unprobed";
-  // Drives the bar's width only. The proportion is a qualitative reading of
-  // the row; the number itself is never printed (see STATUS_LABEL).
-  const percent = unprobed ? 0 : Math.round(topic.credit * 100);
+  // Drives the bar's fill only. The proportion is a qualitative reading of
+  // the row; the number itself is never printed (see STATUS_LABEL), and the
+  // bar is decorative (aria-hidden, no numeric ARIA).
+  const fraction = unprobed ? 0 : Math.max(0, Math.min(1, topic.credit));
   // Network data: guard the nested array so a mid-deploy payload without
   // `misconceptions` degrades to "no findings" instead of a crash.
   const misconceptions = topic.misconceptions ?? [];
   const note = feedbackItem?.note;
   const quote = resolveQuote(topic, feedbackItem, hasFeedback);
   // D2 / P2.3: the reference statement for a topic that missed full credit.
-  const referenceText = topic.reference_text ?? null;
+  // The backend joins a node's fields with an em dash; a step whose label and action are the same sentence says it once.
+  const referenceText = topic.reference_text ? [...new Set(topic.reference_text.split(" — "))].join(" — ") : null;
+  // INTERACTION3 review pointers: where in the course materials to read up on
+  // THIS topic. They live in the topic's own card, next to the note they
+  // follow from, not in a separate list.
+  const review = feedbackItem?.review ?? [];
   const hasBody =
     Boolean(note) ||
     Boolean(quote) ||
     Boolean(referenceText) ||
     unprobed ||
-    misconceptions.length > 0;
-
-  const summary = (
-    <div className="apollo-topic__row">
-      <span className="apollo-topic__glyph" aria-hidden>
-        {STATUS_GLYPH[topic.status]}
-      </span>
-      <span className="apollo-topic__label">{label}</span>
-      <div className="apollo-topic__bar-track" aria-hidden>
-        <div
-          className="apollo-topic__bar-fill"
-          style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
-        />
-      </div>
-      <span className="apollo-topic__credit">
-        {unprobed ? (
-          <abbr title="Apollo never asked about this topic — it isn't counted in your grade.">
-            {STATUS_LABEL.unprobed}
-          </abbr>
-        ) : (
-          STATUS_LABEL[topic.status]
-        )}
-      </span>
-    </div>
-  );
-
-  if (!hasBody) {
-    return (
-      <div className="apollo-topic" data-status={topic.status}>
-        {summary}
-      </div>
-    );
-  }
+    misconceptions.length > 0 ||
+    review.length > 0;
 
   return (
-    // Weak topics open pre-expanded: their note + Review pointers are the
-    // actionable part of the grade, not something to hide behind a click.
-    // `unprobed` rows are the exception — there can be several of them
-    // (P1.2b probes only a subset per attempt) and their body is a single
-    // "not counted" line, so auto-expanding them would bury the actionable
-    // feedback under a wall of non-findings. The summary row already says it
-    // with the ○ glyph and the "n/a" abbr tooltip.
-    <details
-      className="apollo-topic"
+    <li
+      className="apollo-report__card apollo-report__stage"
       data-status={topic.status}
-      open={topic.status !== "covered" && !unprobed}
+      style={rowStyle(index)}
     >
-      <summary className="apollo-topic__summary">{summary}</summary>
-
-      <div className="apollo-topic__body">
-        {unprobed && (
-          <p className="apollo-topic__unprobed">
-            Apollo never asked you about this one, so it isn&apos;t counted in
-            your grade.
-          </p>
-        )}
-        {note && (
-          <div className="apollo-topic__note prose md-body">
-            <MathMarkdown>{note}</MathMarkdown>
-          </div>
-        )}
-        {quote && (
-          <p className="apollo-topic__quote">
-            You said: &ldquo;<MathMarkdown>{quote}</MathMarkdown>&rdquo;
-          </p>
-        )}
-        {referenceText && (
-          // D2 (2026-08-07): the ONE sanctioned reveal — the reference
-          // statement for a topic that missed credit, collapsed by default so
-          // the student's own work stays the headline. Never the full worked
-          // solution, and only after grading.
-          <details className="apollo-topic__model">
-            <summary className="apollo-topic__model-summary">
-              What full credit looks like
-            </summary>
-            <div className="apollo-topic__model-body prose md-body">
-              <MathMarkdown>{referenceText}</MathMarkdown>
-            </div>
-          </details>
-        )}
-
-        {misconceptions.length > 0 && (
-          <div className="apollo-topic__misconceptions">
-            {misconceptions.map((m, i) => (
-              <div
-                key={`${m.canonical_key}-${i}`}
-                className="apollo-topic__misconception"
-                data-resolved={m.resolved ? "true" : "false"}
-              >
-                <span className="apollo-topic__misconception-name">
-                  {m.canonical_key}
-                </span>
-                {!m.resolved && (
-                  // Was "−N pts", the dock rendered as points out of 100 — a
-                  // numeric grade quantity, so it is gone (band-only ruling
-                  // 2026-08-23). The qualitative half is what mattered anyway:
-                  // this is the counterpart to the "corrected ✓" badge below,
-                  // and `dock_points` still travels on the wire for logging.
-                  <span className="apollo-topic__misconception-open">
-                    not corrected
-                  </span>
-                )}
-                {m.evidence_span && (
-                  <span className="apollo-topic__misconception-evidence">
-                    &ldquo;<MathMarkdown>{m.evidence_span}</MathMarkdown>&rdquo;
-                  </span>
-                )}
-                {m.resolved && (
-                  <span className="apollo-topic__misconception-badge">
-                    corrected ✓
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
+      {/* The status WORD is the accessible carrier; mark and bar are aria-hidden. */}
+      <div className="apollo-report__card-head">
+        <span className="t-label apollo-report__status">
+          <span className="mark" data-status={topic.status} aria-hidden="true" />
+          <span className="apollo-report__status-word">
+            {unprobed ? (
+              <abbr title={UNPROBED_TITLE}>{STATUS_LABEL.unprobed}</abbr>
+            ) : (
+              STATUS_LABEL[topic.status]
+            )}
+          </span>
+        </span>
+        {!unprobed && (
+          // Qualitative bar: aria-hidden, no numeric ARIA.
+          <span className="apollo-report__bar">
+            <span className="meter" aria-hidden="true">
+              <span
+                className="meter__fill"
+                style={{ "--v": fraction } as CSSProperties}
+              />
+            </span>
+          </span>
         )}
       </div>
-    </details>
+      <h3 className="apollo-report__topic-name">
+        <MathMarkdown kind="authored">{label}</MathMarkdown>
+      </h3>
+      {hasBody && (
+        <div className="apollo-report__panel">
+          {unprobed && (
+            <p className="apollo-report__unprobed">
+              Apollo never asked you about this one, so it isn&apos;t
+              counted in your grade.
+            </p>
+          )}
+          {note && (
+            <div className="apollo-report__note">
+              <MathMarkdown kind="inline">{note}</MathMarkdown>
+            </div>
+          )}
+          {quote && (
+            <div className="apollo-report__said">
+              <span className="t-label">You said</span>
+              <q className="apollo-report__quote">
+                <MathMarkdown kind="plain">{quote}</MathMarkdown>
+              </q>
+            </div>
+          )}
+          {misconceptions.length > 0 && (
+            <ul className="apollo-report__misconceptions">
+              {misconceptions.map((m, i) => (
+                <li
+                  key={`${m.canonical_key}-${i}`}
+                  className="apollo-report__misconception"
+                  data-resolved={m.resolved ? "true" : "false"}
+                >
+                  {/* Was "−N pts" — a numeric grade quantity, so it is
+                      gone (band-only ruling 2026-08-23). `dock_points`
+                      still travels on the wire for logging. */}
+                  <span className="t-label">
+                    {m.resolved ? "corrected" : "not corrected"}
+                  </span>
+                  <span className="apollo-report__misconception-name">
+                    {m.canonical_key.replace(/[_-]+/g, " ")}
+                  </span>
+                  {m.evidence_span && (
+                    <q className="apollo-report__quote">
+                      <MathMarkdown kind="plain">{m.evidence_span}</MathMarkdown>
+                    </q>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {review.length > 0 && (
+            <div className="sources apollo-report__review">
+              <span className="t-label">Where to review</span>
+              <ol>
+                {review.map((r, ri) => (
+                  <CitationChip
+                    key={ri}
+                    meta={reviewChipMeta(r)}
+                  />
+                ))}
+              </ol>
+            </div>
+          )}
+          {referenceText && (
+            // D2 (2026-08-07): the ONE sanctioned reveal — the reference
+            // statement for a topic that missed credit, collapsed by
+            // default, and only after grading. Never the full solution.
+            <div className="apollo-report__reference">
+              <Disclosure
+                summary={
+                  <span className="t-ui">What full credit looks like</span>
+                }
+              >
+                <div className="apollo-report__reference-body">
+                  <MathMarkdown kind="authored">{referenceText}</MathMarkdown>
+                </div>
+              </Disclosure>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -238,18 +251,21 @@ function TopicScorecard({
   );
 
   return (
-    <div className="apollo-rubric apollo-topics">
-      {ordered.map((topic) => (
-        <TopicRow
+    <ol className="apollo-report__topics" aria-labelledby="apollo-report-topics">
+      {ordered.map((topic, i) => (
+        <TopicCard
           key={topic.canonical_key}
           topic={topic}
           feedbackItem={feedbackByKey.get(topic.canonical_key)}
           hasFeedback={feedback != null}
+          index={i}
         />
       ))}
-    </div>
+    </ol>
   );
 }
+
+type PendingAction = "next" | "retry" | "end" | null;
 
 export default function ApolloReportPanel({
   report,
@@ -259,132 +275,137 @@ export default function ApolloReportPanel({
   busy,
 }: Props) {
   const { rubric, diagnostic_narrative } = report;
+  // Presentation only: remembers which action was clicked so it alone shows
+  // its pending label while the parent's `busy` is set.
+  const [pending, setPending] = useState<PendingAction>(null);
+  const active = busy ? pending : null;
 
   // Study-prep spec §A.3 + the 2026-08-23 band-only ruling: the band IS the
-  // grade a student sees — no letter, and no number beside it. `null` (neither
-  // a band token nor a usable score) renders nothing; an empty header beats
-  // leaking a letter. `rubric.overall.score` is still read here, but only to
-  // derive that band on a payload that predates the `band` field.
+  // grade a student sees — no letter, and no number beside it. `null` renders
+  // nothing (no label word, no underline). `rubric.overall.score` is read only
+  // to derive that band on a payload that predates the `band` field.
   const band = resolveBand(rubric.overall);
-
-  // The card's whole visual tone follows the band, so one band always looks
-  // like itself. It used to flip success/danger at score ≥ 75 — mid-
-  // Intermediate — which showed two Intermediate results as a pass and a fail.
+  // The family colour appears only as the 2px underline under the band word.
   const colorKey = band ? bandColorKey(band) : null;
 
-  // Non-empty `topics` ⇒ scorecard rendering; absent/empty ⇒ today's
-  // band + narrative rendering (older backend, or a soft-failed topic
-  // score on this attempt) — zero regression for that path.
+  // Non-empty `topics` ⇒ scorecard rendering; absent/empty ⇒ band +
+  // narrative rendering (older backend, or a soft-failed topic score).
   const topics = report.topics;
   const hasTopics = Array.isArray(topics) && topics.length > 0;
   const feedback = hasTopics ? report.feedback : undefined;
+  const rowCount = hasTopics ? (topics as TopicCredit[]).length : 0;
 
-  // INTERACTION3 review pointers get their own card below Next step — they
-  // are course-material reading directions, not part of the ✗/✓ scorecard.
-  const reviewSections =
-    hasTopics && feedback
-      ? (topics as TopicCredit[])
-          .map((topic) => {
-            const item = feedback.topic_feedback.find(
-              (f) => f.canonical_key === topic.canonical_key,
-            );
-            return {
-              key: topic.canonical_key,
-              label: topic.display_name ?? topic.canonical_key,
-              review: item?.review ?? [],
-            };
-          })
-          .filter((s) => s.review.length > 0)
-      : [];
+  function act(kind: Exclude<PendingAction, null>, fn: () => void) {
+    setPending(kind);
+    fn();
+  }
+
+  const headline = hasTopics && feedback ? feedback.headline : null;
+  const recap = hasTopics && feedback ? feedback.recap : [];
+  // The summary row (verdict + session notes, next step) exists only with a
+  // feedback block; without one the narrative stands in for it.
+  const hasSummary = hasTopics && feedback != null;
 
   return (
-    <section className="apollo-scorecard" data-grade={colorKey ?? undefined}>
-      <div className="eyebrow">Teaching grade</div>
-
-      {/* The band alone. The overall credit bar that used to sit beside it was
-          the score in another costume — its width and its `aria-valuenow` both
-          published the number — so it is gone rather than de-labelled, and the
-          band takes back the full headline size. */}
+    <section
+      className="apollo-report"
+      data-grade={colorKey ?? undefined}
+      style={{ "--rows": Math.min(rowCount, ROW_STAGGER_CAP + 1) } as CSSProperties}
+    >
+      {/* Top strip: just the grade. The actions sit at its right end on wide
+          pages (CSS grid areas), last on narrow ones. */}
       {band && (
-        <strong className="apollo-scorecard__band">{bandLabel(band)}</strong>
-      )}
-
-      {hasTopics && feedback && (
-        <p className="apollo-scorecard__headline prose md-body">
-          <MathMarkdown>{feedback.headline}</MathMarkdown>
-        </p>
-      )}
-
-      {hasTopics && (
-        <TopicScorecard topics={topics as TopicCredit[]} feedback={feedback} />
-      )}
-
-      {hasTopics && feedback && feedback.recap.length > 0 && (
-        <ul className="apollo-scorecard__recap">
-          {feedback.recap.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      )}
-
-      {hasTopics && feedback ? (
-        <>
-          <div className="notice apollo-scorecard__next-step" data-tone="success">
-            <span className="eyebrow">Next step</span>
-            <MathMarkdown>{feedback.next_step}</MathMarkdown>
+        <header className="apollo-report__top">
+          <span className="apollo-report__owl">
+            <Owl pose="stand" size="sm" flight="report" />
+          </span>
+          <div className="apollo-report__head">
+            <span className="t-label apollo-report__label">Teaching grade</span>
+            <span className="apollo-report__band-wrap">
+              <strong className="t-figure apollo-report__band">
+                {bandLabel(band)}
+              </strong>
+            </span>
           </div>
-          {reviewSections.length > 0 && (
-            <div className="notice apollo-scorecard__review">
-              <span className="eyebrow">Review the course materials</span>
-              {reviewSections.map((section) => (
-                <div key={section.key} className="apollo-scorecard__review-line">
-                  {reviewSections.length > 1 && (
-                    <span className="apollo-scorecard__review-topic">
-                      {section.label}
-                    </span>
-                  )}
-                  {section.review.map((r, ri) => (
-                    <CitationChip key={ri} meta={reviewChipMeta(r)} />
-                  ))}
-                </div>
-              ))}
+        </header>
+      )}
+
+      {/* Summary row: what happened (the verdict, then the session notes that
+          back it) beside what to do about it. */}
+      {hasSummary && feedback && (
+        <div className="apollo-report__summary">
+          <div className="apollo-report__verdict">
+            <div className="t-lead t-lead--ink apollo-report__headline">
+              <MathMarkdown kind="inline">{headline ?? ""}</MathMarkdown>
             </div>
-          )}
-        </>
-      ) : (
-        <details open>
-          <summary>Diagnostic Narrative</summary>
-          <div className="prose md-body" style={{ margin: "0.5rem 0 0" }}>
-            <MathMarkdown>{diagnostic_narrative}</MathMarkdown>
+            {recap.length > 0 && (
+              <ul className="t-small apollo-report__recap">
+                {recap.map((line, i) => (
+                  <li key={i}>
+                    <MathMarkdown kind="inline">{line}</MathMarkdown>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </details>
+          <div className="apollo-report__next apollo-report__tail">
+            <h2 className="t-label apollo-report__heading">Next step</h2>
+            <div className="t-lead t-lead--ink">
+              <MathMarkdown kind="inline">{feedback.next_step}</MathMarkdown>
+            </div>
+          </div>
+        </div>
       )}
 
-      <div className="composer-foot">
-        <button
-          onClick={onNext}
-          disabled={busy}
-          type="button"
-          className="ui-button ui-button--primary ui-button--small"
-        >
-          Next problem
-        </button>
-        <button
-          onClick={onRetry}
-          disabled={busy}
-          type="button"
-          className="ui-button ui-button--small"
-        >
-          Try again from scratch
-        </button>
-        <button
-          onClick={onEnd}
-          disabled={busy}
-          type="button"
-          className="ui-button ui-button--small"
-        >
-          End session
-        </button>
+      <div className="apollo-report__body">
+        {hasTopics ? (
+          <>
+            <h2 id="apollo-report-topics" className="t-label apollo-report__heading">
+              Topics
+            </h2>
+            <TopicScorecard topics={topics as TopicCredit[]} feedback={feedback} />
+          </>
+        ) : null}
+        {!hasSummary && (
+          <Disclosure
+            defaultOpen
+            summary={<span>Diagnostic narrative</span>}
+          >
+            <MathMarkdown kind="model">{diagnostic_narrative}</MathMarkdown>
+          </Disclosure>
+        )}
+      </div>
+
+      <div className="apollo-report__tail apollo-report__actions-wrap">
+        <div className="apollo-report__actions">
+          <button
+            onClick={() => act("next", onNext)}
+            disabled={busy}
+            aria-busy={active === "next" || undefined}
+            type="button"
+            className="btn"
+          >
+            {active === "next" ? "Loading…" : "Next problem"}
+          </button>
+          <button
+            onClick={() => act("retry", onRetry)}
+            disabled={busy}
+            aria-busy={active === "retry" || undefined}
+            type="button"
+            className="link link--ui"
+          >
+            {active === "retry" ? "Restarting…" : "Try again from scratch"}
+          </button>
+          <button
+            onClick={() => act("end", onEnd)}
+            disabled={busy}
+            aria-busy={active === "end" || undefined}
+            type="button"
+            className="link link--ui"
+          >
+            {active === "end" ? "Ending…" : "End session"}
+          </button>
+        </div>
       </div>
     </section>
   );

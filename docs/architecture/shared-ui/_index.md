@@ -3,26 +3,32 @@ doc: shared-ui/_index
 description: Shared presentational components router
 owns: []
 related: []
-last_verified: 2026-07-25
+last_verified: 2026-12-06
 stub: false
 ---
 
 # shared-ui — components reused across both surfaces
 
-Presentational chrome + renderers imported by **more than one** page/domain.
-Apollo-only components live under `apollo/`.
+Presentational chrome, primitives and renderers imported by **more than one**
+page/domain. Apollo-only components live under `apollo/`, Hoot-only shell
+pieces under `hoot/`.
 
 | Doc | One-liner | Owns |
 |---|---|---|
-| [entry-chrome.md](entry-chrome.md) | Branded entry + loading chrome (owl mascot base) | `AuthBrand`, `BootScreen`, `OwlVideo` |
-| [math-markdown.md](math-markdown.md) | Shared markdown + KaTeX renderer + `normalizeMath` | `MathMarkdown` |
-| [citation-chip.md](citation-chip.md) | RAG citation pill with hover preview | `CitationChip` |
-| [special-chars-palette.md](special-chars-palette.md) | Math-character keypad for textareas | `SpecialCharsPalette` |
+| [ui-primitives.md](ui-primitives.md) | Menu, Popover, Sheet, Disclosure, tabs, ConfirmInline, Notice, Meter, Tally | `components/ui/*`, `primitives.css` |
+| [owl.md](owl.md) | Sprite owl mascot, flight, dark-theme filter | `components/owl/*`, `owl.css` |
+| [wait-line.md](wait-line.md) | Wait row: rolling sentence, stage trail, flying owl | `components/wait/*`, `waits.css` |
+| [chat-kit.md](chat-kit.md) | Transcript, Turn, Composer, JumpToLatest, SourceNotes | `components/chat/*`, `composer.css` |
+| [entry-chrome.md](entry-chrome.md) | Boot screen, entry wordmark, sign-in form | `AuthBrand`, `BootScreen`, `SignInForm`, `auth.css` |
+| [math-markdown.md](math-markdown.md) | The single text renderer (kinds) | `MathMarkdown`, `prose.css`, `math.css` |
+| [text-preprocessing.md](text-preprocessing.md) | Tokenizer, ASCII-math upgrader, citation markers | `lib/text/*` |
+| [citation-chip.md](citation-chip.md) | Numbered source note with optional PDF link | `CitationChip` |
+| [special-chars-palette.md](special-chars-palette.md) | Math-character keypad (folded by the composer) | `SpecialCharsPalette` |
 
 ## Cross-cutting invariants
-- `OwlVideo` is the base primitive wrapped by both `AuthBrand` and `BootScreen`
-  and also used directly by `ApolloBrowse`/`ApolloChat` — a shared-ui → (hoot +
-  apollo) fan-out.
-- The repo has **two** math renderers on purpose: `MathMarkdown` (here) and
-  `react-katex` `InlineMath` in `ApolloKGPanel`. Route LLM-authored prose through
-  `MathMarkdown`; do not conflate the two.
+- **One renderer.** Every user-visible string that may hold markdown or math
+  goes through `MathMarkdown` with the `kind` that matches its provenance
+  (`model`, `inline`, `plain` for student text, `authored`). `react-katex` is not used.
+- One owl per view carries `flight`; the pose never encodes a grade.
+- Wait and transcript visuals are `aria-hidden`; each transcript has exactly one
+  live region.

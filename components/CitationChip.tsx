@@ -21,7 +21,11 @@ export type CitationMeta = {
   doc_id?: number | string | null;
 };
 
-type Props = { meta: CitationMeta };
+type Props = {
+  meta: CitationMeta;
+  /** The superscript numeral this chip answers to, shown as its leading cell. Omit when nothing in the text points at it. */
+  index?: number;
+};
 
 // Numeric-id query for GET /api/materials/file-url, or null when the chip
 // has no resolvable source file (older payloads, non-numeric chunk-id
@@ -37,12 +41,15 @@ function sourceQuery(meta: CitationMeta): string | null {
   return null;
 }
 
-export function CitationChip({ meta }: Props) {
-  const { label, doc_type, file, page, ocr_conf, thumb } = meta;
+/** One boxed source chip, an `<li>` of a `.sources` list: mono capitals in a ruled box, a hover card with what is known
+ *  about the source, and a click-through to the PDF when the source can be resolved. */
+export function CitationChip({ meta, index }: Props) {
+  const { doc_type, file, page, ocr_conf, thumb } = meta;
+  const label = meta.label.trim().replace(/^\[(.*)\]$/, '$1');   // the box is the bracket
   const pageLabel = typeof page === 'number' ? `p. ${page}` : null;
-  const ocrLabel =
-    typeof ocr_conf === 'number' ? `OCR ${(ocr_conf * 100).toFixed(0)}%` : null;
+  const ocrLabel = typeof ocr_conf === 'number' ? `OCR ${(ocr_conf * 100).toFixed(0)}%` : null;
   const metaLine = [pageLabel, ocrLabel].filter(Boolean).join(' · ');
+  const hasPreview = !!(doc_type || file || metaLine || thumb);
   const query = sourceQuery(meta);
 
   // A new tab can't carry the Bearer header, so the flow is: authenticated
@@ -70,32 +77,34 @@ export function CitationChip({ meta }: Props) {
     }
   }
 
+  const body = (
+    <>
+      {index != null && <span className="citation-chip__num">{index}</span>}
+      <span className="citation-chip__text">{label}</span>
+    </>
+  );
+
   return (
-    <div className="citation-chip">
+    <li className="citation-chip">
       {query ? (
-        <button
-          type="button"
-          className="citation-chip__label citation-chip__label--link"
-          onClick={openSource}
-          title="Open the source PDF in a new tab"
-        >
-          {label}
+        <button type="button" className="citation-chip__label citation-chip__label--link" onClick={openSource} title="Open the source PDF in a new tab">
+          {body}
         </button>
       ) : (
-        <span className="citation-chip__label">{label}</span>
+        <span className="citation-chip__label">{body}</span>
       )}
-      <div className="citation-chip__preview">
-        <div className="citation-chip__preview-eyebrow">{doc_type || 'Reference'}</div>
-        <div className="citation-chip__preview-file">{file || '—'}</div>
-        {metaLine && (
-          <div className="citation-chip__preview-page">{metaLine}</div>
-        )}
-        {thumb && (
-          <div className="citation-chip__preview-thumb">
-            <Image src={thumb} alt={label} fill className="object-cover" sizes="288px" unoptimized />
-          </div>
-        )}
-      </div>
-    </div>
+      {hasPreview && (
+        <span className="citation-chip__preview" aria-hidden="true">
+          <span className="citation-chip__preview-eyebrow">{doc_type || 'Reference'}</span>
+          <span className="citation-chip__preview-file">{file || label}</span>
+          {metaLine && <span className="citation-chip__preview-page">{metaLine}</span>}
+          {thumb && (
+            <span className="citation-chip__preview-thumb">
+              <Image src={thumb} alt="" fill sizes="288px" unoptimized style={{ objectFit: 'cover' }} />
+            </span>
+          )}
+        </span>
+      )}
+    </li>
   );
 }

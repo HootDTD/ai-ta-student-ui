@@ -1,0 +1,101 @@
+/* Apollo report (DESIGN.md 4.7): a dashboard that uses the page's full width, with the staged reveal of 6.3.
+   Components layer. Top strip (grade, verdict, actions) over a body of topic cards and a side column (next step,
+   session notes, reading). Every reveal step is a keyframe with fill-mode both, so the end state is the natural
+   one; base.css's reduced-motion rule zeroes delays and durations so nothing is ever hidden. Text is never dimmed
+   with opacity to show state. */
+
+/* The report page, and with it the top bar and problem band, widen from the 760px folio to the dashboard width. */
+.apollo-session { --report-w: 1320px; }
+.apollo-report-view .apollo-page { max-width: var(--report-w); padding-block: var(--sp-6) var(--sp-9); }
+.apollo-session .topbar > .folio, .apollo-session .apollo-problem > .folio { transition: max-width var(--dur-fold) var(--ease); }
+.apollo-session:has(.apollo-report-view) :is(.topbar, .apollo-problem) > .folio { max-width: var(--report-w); }
+.apollo-session:has(.apollo-report-view) .apollo-problem__body { max-width: none; }   /* its toggle follows the page's right edge */
+
+.apollo-report { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "summary" "body" "actions"; gap: var(--sp-7) var(--sp-8); padding-top: var(--sp-5); }
+.apollo-report__top { grid-area: top; }
+.apollo-report__summary { grid-area: summary; }
+.apollo-report__body { grid-area: body; }
+.apollo-report__actions-wrap { grid-area: actions; }
+
+/* Band colour: bandColorKey → the matching --grade-* family. All five families are
+   addressable; the band→key map itself lives only in lib/apollo/bands.ts. */
+.apollo-report[data-grade="a"] { --report-grade: var(--grade-a-solid); }
+.apollo-report[data-grade="b"] { --report-grade: var(--grade-b-solid); }
+.apollo-report[data-grade="c"] { --report-grade: var(--grade-c-solid); }
+.apollo-report[data-grade="d"] { --report-grade: var(--grade-d-solid); }
+.apollo-report[data-grade="f"] { --report-grade: var(--grade-f-solid); }
+
+/* Top strip: the owl, then the grade (label over the band word with its underline). Nothing else. */
+.apollo-report__top { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.apollo-report__owl { display: flex; flex: none; }
+.apollo-report__owl .owl.owl { --owl-size: 52px; }
+.apollo-report__head { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.apollo-report__label { animation: fadein var(--dur-swap) var(--ease) 120ms both; }
+.apollo-report__band-wrap { display: grid; overflow: clip; padding-bottom: 6px; position: relative; }
+.apollo-report__band { color: var(--text); display: block; animation: roll-in var(--dur-roll) var(--ease-out) 200ms both; }
+.apollo-report__band-wrap::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: var(--report-grade, transparent);
+  transform-origin: left; animation: report-underline var(--dur-page) linear 480ms both;
+}
+@keyframes report-underline { from { transform: scaleX(0); } }
+
+/* Summary row: what happened (the verdict and the session notes behind it) beside the next step. */
+.apollo-report__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6) var(--sp-8); align-items: start; }
+.apollo-report__verdict { display: grid; gap: 14px; min-width: 0; max-width: 68ch; animation: fadein var(--dur-swap) var(--ease) 560ms both; }
+.apollo-report__recap { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); }
+.apollo-report__recap li { position: relative; padding-left: 18px; }
+.apollo-report__recap li::before { content: "–"; position: absolute; left: 0; }
+.apollo-report__next { padding: 20px; background: var(--bg-panel); border: 1px solid var(--line-strong); }
+.apollo-report__next .t-lead { font-size: 17px; line-height: 1.5; }
+
+.apollo-report__body { display: grid; min-width: 0; }
+.apollo-report__heading { display: block; margin: 0 0 12px; font-weight: 400; color: var(--muted); }
+
+/* Topic cards: status word + mark and the bar on top, the topic, then what was said about it. */
+.apollo-report__topics { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.apollo-report__card { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; min-width: 0; padding: 20px; background: var(--bg-soft); --code-bg: var(--bg); }
+.apollo-report__card[data-status="unprobed"] { background: none; outline: 1px dashed var(--border); outline-offset: -1px; }
+.apollo-report__stage { animation: report-rise var(--dur-roll) var(--ease-out) calc(680ms + var(--i, 0) * 40ms) both; }
+@keyframes report-rise { from { opacity: 0; transform: translateY(8px); } }
+.apollo-report__stage .meter__fill { animation-delay: calc(680ms + var(--i, 0) * 40ms); animation-fill-mode: both; }
+.apollo-report__card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: 20px; }
+.apollo-report__status { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+.apollo-report__status abbr { text-decoration: underline dotted; cursor: help; }
+.apollo-report__status .mark { flex: none; }
+.apollo-report__card[data-status="unprobed"] :is(.apollo-report__status-word, .apollo-report__topic-name) { color: var(--muted); }
+.apollo-report__bar { flex: none; width: 72px; }
+.apollo-report__bar .meter { display: block; }
+.apollo-report__topic-name { margin: 0; min-width: 0; font: 500 19px/1.35 var(--serif); color: var(--text); }
+.apollo-report__topic-name > * { font: inherit; }
+.apollo-report__panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.apollo-report__note { font: 400 15px/1.55 var(--sans); color: var(--text); }
+.apollo-report__unprobed { margin: 0; font: 400 15px/1.5 var(--sans); color: var(--muted); }
+.apollo-report__said { display: grid; gap: 4px; }
+.apollo-report__quote { display: block; border-left: 1px solid var(--line-strong); padding-left: 14px; font: 400 15px/1.5 var(--sans); color: var(--text); quotes: "\201C" "\201D"; }
+.apollo-report__quote > * { font: inherit; }
+.apollo-report__quote::before { content: open-quote; }
+.apollo-report__quote::after { content: close-quote; }
+.apollo-report__reference { border-top: 1px solid var(--border); margin-top: auto; margin-bottom: -10px; }   /* pinned to the card's foot, so the row of cards shares one line; its 44px summary carries the bottom padding */
+.apollo-report__reference .disclosure__summary { font: 400 15px/1.4 var(--sans); min-height: 44px; }
+.apollo-report__reference-body { padding-bottom: 10px; font: 400 15px/1.55 var(--sans); }
+.apollo-report__misconceptions { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.apollo-report__misconception { display: grid; gap: 4px; }
+.apollo-report__misconception-name { font: 400 15px/1.5 var(--sans); color: var(--text); }
+
+/* Reading for one topic, inside its card: a label and its source chips. */
+.apollo-report__review { margin-top: 0; }
+.apollo-report__tail { animation: fadein var(--dur-swap) var(--ease) calc(680ms + var(--rows, 0) * 40ms + 280ms) both; }
+.apollo-report__body > .disclosure { max-width: var(--folio); }
+
+.apollo-report__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-6); }
+
+@container page (min-width: 1000px) {
+  .apollo-report { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top actions" "summary summary" "body body"; align-items: center; }
+  .apollo-report__summary, .apollo-report__body { align-self: start; }
+  .apollo-report__actions { flex-direction: row-reverse; }   /* the primary button sits at the page's right edge */
+  .apollo-report__summary { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
+}
+@media (max-width: 679.98px) {
+  .apollo-report__actions .btn { flex-basis: 100%; }
+}

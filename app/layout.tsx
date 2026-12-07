@@ -1,23 +1,18 @@
 import type { Metadata } from "next";
-import { Fraunces, JetBrains_Mono } from "next/font/google";
+import { Source_Serif_4, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "katex/dist/katex.min.css";
+import "./styles/math.css";
 
 import SessionRefresher from "@/components/SessionRefresher";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  display: "swap",
-  axes: ["opsz"],
-  variable: "--font-fraunces",
-});
+import { ThemeScript } from "@/components/shell/ThemeScript";
+import { MotionRoot } from "@/components/shell/MotionRoot";
+import { OwlFilterDefs } from "@/components/owl/OwlFilterDefs";
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-});
+const serif = Source_Serif_4({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], display: "swap", variable: "--face-serif" });
+const sans = Inter({ subsets: ["latin", "latin-ext", "greek"], style: ["normal", "italic"], axes: ["opsz"], display: "swap", variable: "--face-sans" });
+const mono = JetBrains_Mono({ subsets: ["latin", "greek"], display: "swap", variable: "--face-mono" });
 
 export const metadata: Metadata = {
   title: "Hoot - AI Teaching Assistant",
@@ -30,10 +25,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${jetbrainsMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+      <head><ThemeScript /></head>
       <body className="antialiased">
         <SessionRefresher />
-        {children}
+        <OwlFilterDefs />
+        <MotionRoot>{children}</MotionRoot>
       </body>
     </html>
   );

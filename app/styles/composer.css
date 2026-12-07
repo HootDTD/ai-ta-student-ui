@@ -1,0 +1,50 @@
+/* Shared composer (DESIGN.md 4.3). Components layer. */
+.composer { display: grid; background: var(--bg-panel); border: 1px solid var(--line-strong); }
+.composer:focus-within { border-color: var(--text); }
+.composer[data-drag] { border: 1px dashed var(--text); }
+.composer__input { display: block; width: 100%; min-height: calc(2lh + 28px); max-height: 40dvh; padding: 14px 16px; border: 0; outline: none; resize: none; field-sizing: content; background: transparent; color: var(--text); font: 400 17px/1.55 var(--sans); }
+.composer__input::placeholder { color: var(--muted); }
+.composer__input:focus-visible { outline: none; }
+/* Send is 38px in a 44px row: 8px + 3px leaves 11px below it, so 11px on its right makes the corner inset even. */
+.composer__actions { display: flex; align-items: center; gap: 20px; padding: 0 11px 8px 16px; }
+.composer__actions .link { padding-top: 2px; } /* balances the underline's 2px, so the label shares the toggles' centre line */
+/* The ⌘↵ hint lives inside Send: one target, centre-aligned, in the mono label voice (E). */
+.composer__send { display: inline-flex; align-items: center; gap: 10px; }
+.composer__hint { font: 400 11px/1 var(--mono); letter-spacing: .04em; padding: 3px 5px 2px; border: 1px solid currentColor; border-radius: 2px; opacity: .6; text-transform: none; }
+.composer__spacer { flex: 1; }
+.composer__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--muted); font: 400 15px/1.4 var(--sans); }
+.composer__toggle:hover, .composer__toggle[aria-expanded="true"] { color: var(--text); }
+
+/* Palette fold */
+.composer__palette { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
+.composer__palette[data-open="true"] { grid-template-rows: 1fr; }
+.composer__palette > div { overflow: hidden; min-height: 0; }
+.composer .char-palette__grid { display: grid; gap: 4px; padding: 12px 16px 0; }
+.composer .char-palette__row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.composer .char-palette__label { width: 76px; flex: none; }
+.composer .char-palette__key { width: 40px; height: 40px; display: inline-grid; place-items: center; background: var(--bg); color: var(--text); border: 0; font: 400 16px/1 var(--mono); }
+.composer .char-palette__key:hover { background: var(--bg-soft); }
+.composer .char-palette__key:active { background: var(--text); color: var(--bg); }
+
+/* Attachments: the tray folds like the palette. */
+.composer__tray { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
+.composer__tray[data-open="true"] { grid-template-rows: 1fr; }
+.composer__tray > div { overflow: hidden; min-height: 0; }
+.composer__attachments { display: grid; gap: 8px; padding: 12px 16px 0; }
+.composer__thumbs { display: flex; flex-wrap: wrap; gap: 12px; }
+.composer__thumbs:empty { display: none; }
+.composer__thumb { position: relative; width: 56px; height: 56px; border: 1px solid var(--border); background: var(--bg); }
+.composer__img { object-fit: cover; }
+.composer__remove { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; background: var(--accent); color: var(--on-accent); }
+.composer__remove::after { content: ""; position: absolute; inset: -10px; }
+
+@media (max-width: 679.98px) {
+  .composer__input { min-height: calc(1lh + 28px); }
+  .composer__toggle-label, .composer__hint { display: none; }
+  /* Icon-only toggles: the glyph sits on the text's left edge (16px inset, like the input) and every item is 28px
+     apart; a 14px ::after on each side keeps the 44px target, and with a 28px gap neighbouring targets just touch. */
+  .composer__toggle { position: relative; }
+  .composer__toggle::after { content: ""; position: absolute; inset: 0 -14px; }
+  .composer__actions { gap: 28px; }
+  .composer .char-palette__label { width: 100%; }
+}

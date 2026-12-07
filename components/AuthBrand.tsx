@@ -1,13 +1,11 @@
 "use client";
 
-import OwlVideo from "./OwlVideo";
-
+/** Wordmark + subtitle heading the entry column (DESIGN 4.2). No owl: the owl peeks behind the button. */
 export default function AuthBrand({ subtitle = "AI Teaching Assistant" }: { subtitle?: string }) {
   return (
-    <div className="auth-brand">
-      <OwlVideo className="auth-brand__owl" />
-      <div className="auth-brand__wordmark">Hoot</div>
-      <div className="auth-brand__subtitle">{subtitle}</div>
+    <div className="entry__brand">
+      <div className="wordmark entry__wordmark">Hoot</div>
+      <div className="t-label">{subtitle}</div>
     </div>
   );
 }

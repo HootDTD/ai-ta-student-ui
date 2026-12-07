@@ -1,0 +1,29 @@
+/* Entry screens: boot, sign-in/sign-up, join (DESIGN 4.2). Components layer. */
+.boot {
+  min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: var(--sp-3);
+  background: var(--bg); animation: fadein var(--dur-swap) var(--ease-out) both;
+}
+.boot[data-shown=false] > :not(.sr-only) { visibility: hidden; }          /* grace: page colour only, no flash */
+.boot[data-shown=false] { animation: none; }
+.boot__wordmark { font-size: 28px; }
+.boot__label { margin: 0; color: var(--muted); }
+
+.entry {
+  width: 100%; max-width: calc(400px + 2 * var(--gutter)); margin-inline: auto;
+  padding: clamp(64px, 18vh, 160px) var(--gutter) var(--sp-9);
+  display: grid; align-content: start; gap: var(--sp-8);
+  animation: fadein var(--dur-swap) var(--ease-out) both;
+}
+.entry__brand { display: grid; gap: var(--sp-1); }
+.entry__wordmark { font-size: 28px; line-height: 1.1; }
+.entry__form { display: grid; gap: 26px; }
+.entry__heading { display: grid; gap: var(--sp-2); }
+.entry__heading .t-h2, .entry__form > .t-h2 { margin: 0; }
+.entry__form .t-lead, .entry__form .t-small { margin: 0; }
+.entry .input { min-height: 52px; }
+.entry__submit { position: relative; margin-top: 30px; }   /* 26 + 30 = 56px above the button: the 46px peek owl clears the field by 10px */
+.entry__peek { position: absolute; bottom: 100%; right: 24px; display: flex; pointer-events: none; }  /* sits on the button's top edge */
+.entry__peek .owl { --owl-size: 88px; }                     /* peek scale .52 → 46px rendered */
+.entry__signup { justify-self: start; margin-top: -2px; }   /* 24px below the button */
+.entry__foot { margin: 18px 0 0; color: var(--muted); }     /* 44px below the link */
+@media (max-width: 679.98px) { .entry { padding-top: 64px; } }
