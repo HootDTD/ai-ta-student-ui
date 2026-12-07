@@ -1,0 +1,15 @@
+/* /source: one cited PDF page with the passage the answer drew on highlighted. Components layer. */
+.source-viewer__page { width: 100%; max-width: calc(880px + 2 * var(--gutter)); margin-inline: auto; padding: var(--sp-7) var(--gutter) var(--sp-9); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); align-content: start; }
+.source-viewer__head { display: grid; gap: var(--sp-1); }
+.source-viewer__head .t-h2, .source-viewer__head .t-label { margin: 0; }
+.source-viewer__frame { min-width: 0; min-height: 60vh; }   /* min-width:0: the grid track never grows to fit the sheet */
+.source-viewer__frame[aria-busy=true] { background: var(--bg-soft); }
+/* The PDF is paper whatever the theme, so the sheet keeps its own white and the highlighter multiplies onto it. */
+.source-viewer__sheet { position: relative; background: #fff; border: 1px solid var(--line-strong); box-sizing: content-box; }
+.source-viewer__sheet[hidden] { display: none; }
+.source-viewer__sheet canvas { display: block; }
+.source-viewer__mark, .source-viewer__swatch { --highlighter: #f4d35e; background: var(--highlighter); mix-blend-mode: multiply; }
+.source-viewer__mark { position: absolute; pointer-events: none; animation: fadein var(--dur-swap) var(--ease) backwards; }
+.source-viewer__legend { margin: 0; display: flex; align-items: center; gap: var(--sp-2); }
+.source-viewer__swatch { display: inline-block; width: 14px; height: 10px; mix-blend-mode: normal; }
+.source-viewer .link:disabled { opacity: .45; cursor: not-allowed; }

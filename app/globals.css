@@ -13,6 +13,7 @@
 @import "./styles/prose.css" layer(components);
 @import "./styles/auth.css" layer(components);
 @import "./styles/report-viewer.css" layer(components);
+@import "./styles/source-viewer.css" layer(components);
 @import "./styles/hoot.css" layer(components);
 @import "./styles/composer.css" layer(components);
 @import "./styles/apollo-session.css" layer(components);

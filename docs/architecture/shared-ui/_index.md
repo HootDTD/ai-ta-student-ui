@@ -3,7 +3,7 @@ doc: shared-ui/_index
 description: Shared presentational components router
 owns: []
 related: []
-last_verified: 2026-12-06
+last_verified: 2026-12-07
 stub: false
 ---
 
@@ -22,7 +22,7 @@ pieces under `hoot/`.
 | [entry-chrome.md](entry-chrome.md) | Boot screen, entry wordmark, sign-in form | `AuthBrand`, `BootScreen`, `SignInForm`, `auth.css` |
 | [math-markdown.md](math-markdown.md) | The single text renderer (kinds) | `MathMarkdown`, `prose.css`, `math.css` |
 | [text-preprocessing.md](text-preprocessing.md) | Tokenizer, ASCII-math upgrader, citation markers | `lib/text/*` |
-| [citation-chip.md](citation-chip.md) | Numbered source note with optional PDF link | `CitationChip` |
+| [citation-chip.md](citation-chip.md) | Numbered source note; `/source` viewer highlights the cited passage | `CitationChip`, `app/source`, `lib/source/*` |
 | [special-chars-palette.md](special-chars-palette.md) | Math-character keypad (folded by the composer) | `SpecialCharsPalette` |
 
 ## Cross-cutting invariants
