@@ -1,8 +1,8 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-06",
-  "repo": "student-ui",
+  "generated_at": "2026-12-07",
+  "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -40,6 +40,7 @@
     "app/lib/auth.ts": "shell/auth-client",
     "app/page.tsx": "hoot/chat-home-page",
     "app/report/[id]/page.tsx": "hoot/report-viewer-page",
+    "app/source/page.tsx": "shared-ui/citation-chip",
     "app/styles/apollo-browse.css": "apollo/browse",
     "app/styles/apollo-progress.css": "apollo/progress-page",
     "app/styles/apollo-report.css": "apollo/report-panel",
@@ -55,6 +56,7 @@
     "app/styles/prose.css": "shared-ui/math-markdown",
     "app/styles/report-viewer.css": "hoot/report-viewer-page",
     "app/styles/shell.css": "shell/layout-and-design-system",
+    "app/styles/source-viewer.css": "shared-ui/citation-chip",
     "app/styles/tokens.css": "shell/layout-and-design-system",
     "app/styles/type.css": "shell/layout-and-design-system",
     "app/styles/waits.css": "shared-ui/wait-line",
@@ -96,8 +98,8 @@
     "components/shell/ClassSwitcher.tsx": "shell/app-chrome",
     "components/shell/MotionRoot.tsx": "shell/theme-and-motion",
     "components/shell/RunningHead.tsx": "shell/app-chrome",
-    "components/shell/ThemeScript.tsx": "shell/theme-and-motion",
     "components/shell/SideNav.tsx": "shell/app-chrome",
+    "components/shell/ThemeScript.tsx": "shell/theme-and-motion",
     "components/shell/TopBar.tsx": "shell/app-chrome",
     "components/shell/useTheme.ts": "shell/theme-and-motion",
     "components/ui/Cards.tsx": "shared-ui/ui-primitives",
@@ -119,6 +121,7 @@
     "lib/apollo/chatStream.ts": "apollo/api-client",
     "lib/flags.ts": "shell/feature-flags",
     "lib/motion.ts": "shell/layout-and-design-system",
+    "lib/source/highlight.ts": "shared-ui/citation-chip",
     "lib/sse.ts": "shell/sse-reader",
     "lib/text/asciiMath.ts": "shared-ui/text-preprocessing",
     "lib/text/citations.ts": "shared-ui/text-preprocessing",
@@ -154,7 +157,7 @@
     "apollo/browse": {
       "path": "docs/architecture/apollo/browse.md",
       "kind": "leaf",
-      "description": "ApolloBrowse courses → concepts → problems picker and its ApolloSidebar",
+      "description": "ApolloBrowse courses \u2192 concepts \u2192 problems picker and its ApolloSidebar",
       "owns": [
         "components/apollo/ApolloBrowse.tsx",
         "components/apollo/ApolloSidebar.tsx",
@@ -389,9 +392,12 @@
     "shared-ui/citation-chip": {
       "path": "docs/architecture/shared-ui/citation-chip.md",
       "kind": "leaf",
-      "description": "CitationChip boxed source chip with hover card and optional source-PDF link",
+      "description": "CitationChip boxed source chip and the /source viewer that opens the cited PDF page with the passage highlighted",
       "owns": [
-        "components/CitationChip.tsx"
+        "components/CitationChip.tsx",
+        "app/source/page.tsx",
+        "lib/source/highlight.ts",
+        "app/styles/source-viewer.css"
       ]
     },
     "shared-ui/entry-chrome": {
@@ -485,10 +491,10 @@
       "description": "Shared top bar, class switcher, app menu and running head",
       "owns": [
         "components/shell/TopBar.tsx",
-        "components/shell/SideNav.tsx",
         "components/shell/ClassSwitcher.tsx",
         "components/shell/AppMenu.tsx",
-        "components/shell/RunningHead.tsx"
+        "components/shell/RunningHead.tsx",
+        "components/shell/SideNav.tsx"
       ]
     },
     "shell/auth-client": {

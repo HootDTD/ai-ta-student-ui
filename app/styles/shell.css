@@ -49,24 +49,16 @@
 .sources > .t-label { display:block; margin:0 0 8px; }
 .sources ol, .prose .sources ol { list-style:none; padding:0; margin:0; }
 /* Source chips (3.10): a wrapping row of ruled boxes in mono capitals, full ink. The numeral cell answers the
-   superscript in the text. The hover card hangs under the whole row (anchored to .sources), so it can never run
-   off the column's right edge. */
-.sources { position:relative; }
+   superscript in the text. A linked chip opens the /source viewer; no hover card (it only repeated the label). */
 .sources ol, .prose .sources ol { display:flex; flex-wrap:wrap; gap:6px; }
 .sources li, .prose .sources li { display:flex; min-width:0; max-width:100%; margin:0; padding:0; }
 .prose .sources li::before { content:none; }
 .citation-chip__label { display:inline-flex; align-items:stretch; min-width:0; max-width:100%; margin:0; padding:0; appearance:none; border:1px solid var(--line-strong); border-radius:0; background:var(--bg); color:var(--text); font:700 11px/1.45 var(--mono); letter-spacing:.04em; text-transform:uppercase; text-align:left; transition:background var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease), border-color var(--dur-swap) var(--ease); }
 .citation-chip__num { flex:none; display:grid; place-items:center; min-width:24px; padding:4px 6px; border-right:1px solid var(--line-strong); font-variant-numeric:tabular-nums; transition:border-color var(--dur-swap) var(--ease); }
 .citation-chip__text { min-width:0; padding:4px 8px; overflow-wrap:anywhere; }
-.citation-chip__label--link { cursor:pointer; }
+.citation-chip__label--link { cursor:pointer; text-decoration:none; }
 .citation-chip__label--link:hover, .citation-chip__label--link:focus-visible { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
 .citation-chip__label--link:is(:hover, :focus-visible) .citation-chip__num { border-right-color:var(--on-accent); }
-.citation-chip__preview { position:absolute; left:0; top:calc(100% + 6px); z-index:30; display:none; gap:6px; width:min(18rem, 100%); padding:12px; border:1px solid var(--line-strong); background:var(--bg-panel); pointer-events:none; }
-.citation-chip:hover > .citation-chip__preview, .citation-chip:focus-within > .citation-chip__preview { display:grid; }
-.citation-chip__preview-eyebrow { font:400 11px/1.4 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
-.citation-chip__preview-file { font:400 15px/1.35 var(--serif); color:var(--text); overflow-wrap:anywhere; }
-.citation-chip__preview-page { font:400 12px/1.4 var(--mono); color:var(--muted); }
-.citation-chip__preview-thumb { position:relative; display:block; width:100%; aspect-ratio:16 / 10; border:1px solid var(--border); overflow:hidden; }
 /* In-layout rail column (ui/Sheet >=1200px): the clip animates width; the rail inside keeps its width. */
 .rail-clip { overflow:hidden; height:100%; min-height:0; display:flex; contain:paint; animation:fadein var(--dur-swap) var(--ease) backwards; } /* a rail that arrives with its page fades in with it instead of popping */
 .rail-clip[data-side=left] { justify-content:flex-end; }

@@ -20,7 +20,7 @@ import { resetState, summary } from "./lib/state.mjs";
 import { sleep } from "./lib/util.mjs";
 import { HOOT_ROUTES } from "./routes/hoot.mjs";
 import { APOLLO_ROUTES } from "./routes/apollo.mjs";
-import { samplePdf } from "./fixtures/ai-use-reports.mjs";
+import { materialPdf } from "./fixtures/citations.mjs";
 
 if (process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT) {
   console.error("mock-backend: refusing to start in a production environment.");
@@ -58,8 +58,8 @@ async function consumeFailure(req, res, pathname) {
 async function controlPlane(req, res, url) {
   const path = url.pathname.slice("/__mock".length) || "/";
   if (path === "/sample.pdf") {
-    const pdf = samplePdf("Hoot mock course material");
-    res.writeHead(200, { "Content-Type": "application/pdf", "Content-Length": pdf.length, ...CORS_HEADERS });
+    const pdf = materialPdf(url.searchParams.get("upload_id"));
+    res.writeHead(200, { "Content-Type": "application/pdf", "Content-Length": pdf.length, "Accept-Ranges": "none", ...CORS_HEADERS });
     res.end(pdf);
     return;
   }

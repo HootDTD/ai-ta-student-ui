@@ -9,7 +9,7 @@ owns:
   - postcss.config.mjs
   - .github/workflows/ci.yml
 related: [shell/layout-and-design-system, shell/feature-flags]
-last_verified: 2026-12-06
+last_verified: 2026-12-07
 stub: false
 ---
 
@@ -22,7 +22,9 @@ stub: false
   next ^15.5.9, react/react-dom 19.1.0, framer-motion, lucide-react,
   react-dropzone, and the math stack (react-markdown + remark-math +
   remark-gfm + rehype-katex + katex; `react-katex` was removed in the UI
-  revamp, all math renders through `MathMarkdown`). Dev deps: tailwindcss ^4 (via
+  revamp, all math renders through `MathMarkdown`), and pdfjs-dist ^6 (the
+  `/source` citation viewer; dynamically imported in the browser only, its
+  worker emitted as a static asset via `new URL(…, import.meta.url)`). Dev deps: tailwindcss ^4 (via
   `@tailwindcss/postcss`), eslint ^9 + eslint-config-next 15.5.3, typescript ^5.
 - **`tsconfig.json`** — `strict`, `moduleResolution: bundler`, path alias
   `@/*` → repo root (so `@/components`, `@/lib`; `app/lib/auth` is imported both
