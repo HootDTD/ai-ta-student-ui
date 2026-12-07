@@ -392,7 +392,7 @@
     "shared-ui/citation-chip": {
       "path": "docs/architecture/shared-ui/citation-chip.md",
       "kind": "leaf",
-      "description": "CitationChip boxed source chip and the /source viewer that opens the cited PDF page with the passage highlighted",
+      "description": "CitationChip boxed source chip and the /source viewer that opens the cited PDF, scrollable, with the passage highlighted",
       "owns": [
         "components/CitationChip.tsx",
         "app/source/page.tsx",
