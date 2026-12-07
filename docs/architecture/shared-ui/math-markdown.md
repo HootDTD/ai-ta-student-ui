@@ -1,53 +1,68 @@
 ---
 doc: shared-ui/math-markdown
-description: MathMarkdown + normalizeMath
+description: The single text renderer (MathMarkdown kinds), prose.css and math.css
 owns:
   - components/MathMarkdown.tsx
-related: [hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/kg-panel]
-last_verified: 2026-08-23
+  - app/styles/prose.css
+  - app/styles/math.css
+related: [shared-ui/text-preprocessing, shared-ui/chat-kit, shared-ui/citation-chip, hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/report-panel]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # MathMarkdown
 
-The shared markdown + KaTeX renderer — the **default** for any
-LLM-authored / evidence-quoted text.
+The one renderer for every user-visible text string that may hold markdown or
+math. `react-katex` is no longer used anywhere.
 
 ## Interface
-- default `memo(MathMarkdown)({children: string})` — `ReactMarkdown` with
-  `remark-math` + `rehype-katex` applied to `normalizeMath(children)`. Emits
-  **no wrapper element**, so callers supply their own container
-  (`.prose.md-body` in Apollo surfaces; `.prose.max-w-none` in the main chat).
-- named `normalizeMath(str)` — converts the delimiters LLMs emit — `\(..\)`,
-  `\[..\]`, and two bare-bracket TeX heuristics — into the `$..$` / `$$..$$` that
-  `remark-math` parses. Extracted verbatim from `app/page.tsx` so every surface
-  normalizes identically.
+- default `memo(MathMarkdown)({ children: string, kind?, streaming?, notes? })`.
+  `cite={false}` (model kind) leaves `[Title, p. N]` brackets and a trailing `Citations:` block as literal
+  text; the AI-use report viewer uses it because that document quotes student prompts.
+  | `kind` | Use for | Output |
+  |---|---|---|
+  | `"model"` (default) | LLM prose (Hoot answers, Apollo/aside replies, report narrative) | `<div class="prose">`: `react-markdown` + `remark-math` + `remark-gfm` + KaTeX. `[Title, p. N]` markers become numbered `sup.cite > button` notes (label in a small popover on focus/click) and, unless `notes={false}` or `streaming`, a trailing `section.sources` row of boxed, numbered source chips (same markup as `CitationChip`, labels only). A trailing `Citations: [...]` line is stripped. |
+  | `"inline"` | short LLM strings inside a sentence/label | `<span class="prose-inline">`, block elements flattened, so it is safe inside `<p>`, `<li>`, buttons, headings. Runs `upgradeAuthored` first, so a feedback line with ASCII math and no TeX is typeset too |
+  | `"plain"` | anything the student typed, machine text | `<span class="plain">`: no markdown; characters and line breaks kept; math only inside explicit `$..$` / `\(..\)` / `\[..\]` |
+  | `"authored"` | problem statements, reference text, topic/concept names | `plain` after `upgradeAuthored` (typesets the ASCII math inside the prose) |
+  `streaming` withholds an unterminated `$`, `$$`, `\(`, `\[` or `\begin{..}`
+  at the tail (a `pending` piece) until it closes. `skipHtml` is on.
+- named `normalizeMath(source, inline?, streaming?, labels?, prefix?)` —
+  tokenizes, numbers citations into `labels`, promotes lone/display math to
+  `$$` blocks (indented inside list items). Renderer-internal; no other module
+  imports it.
+- named `citationLabels(text)` — distinct citation labels in numeral order
+  (used by `chat/SourceNotes`).
 
-## Data flow
-KaTeX CSS is imported both here and globally in `app/layout.tsx`.
+## Rendering details
+- `safeKatex` wraps `rehype-katex` (`strict: "ignore"`): any expression that
+  fails to parse is replaced whole by `code.math-literal` showing the source,
+  never red KaTeX error text.
+- `span.katex-display` is a `Display` that becomes focusable (`tabIndex=0`,
+  `role="math"`) only when it overflows horizontally.
+- Tables are wrapped in a scrollable `.prose-table` region; `pre[data-lang]`;
+  `h2[data-section]` slug; links open in a new tab.
+- `prose.css` (components layer) styles `.prose`, `.prose-inline`, `.plain`,
+  tables, code. `math.css` is **unlayered** and imported in `app/layout.tsx`
+  after KaTeX's CSS (display overflow, mobile display indent, `.katex-error`).
 
 ## Invariants & gotchas
-- **`React.memo` is load-bearing (2026-08-23).** `react-markdown` v10 calls
-  `createProcessor(options)` in its render body with no memoization of its own,
-  so an un-memoized render rebuilds the unified pipeline **and** re-parses the
-  whole document. `ApolloChat` re-renders on every keystroke (the composer
-  draft is parent state), which meant re-parsing the entire KaTeX scrollback
-  per character typed.
-- The memo relies on the props shape staying exactly `{children: string}`, so
-  the default shallow compare is the correct predicate and no `areEqual` is
-  needed. **Every call site must pass one JSX expression child that evaluates
-  to a string** (audited 2026-08-23 across `app/page.tsx`, `ApolloChat`,
-  `ApolloBrowse`, `ApolloProblemPanel`, `ApolloReportPanel` — all conform).
-  Adding an object/array/callback prop, or splitting children across several
-  JSX children (which makes `children` a fresh array each render), silently
-  reverts the whole optimization.
-- **INVARIANT:** the repo intentionally has two math renderers — this markdown
-  pipeline (normalizes `\(..\)`/`\[..\]`) **and** `react-katex` `InlineMath` for
-  `$..$`-only equation nodes in `ApolloKGPanel` (+ the client printable report's
-  `mdToHtml` in `app/page.tsx`). Do not conflate them.
+- **`React.memo` is load-bearing.** `react-markdown` rebuilds its pipeline
+  every render; an un-memoized render re-parses the whole KaTeX scrollback.
+  Every call site passes **one string child and primitive props only**; an
+  object/array/callback prop or several JSX children defeats the memo.
+- `MathMarkdown` renders its own wrapper; do not wrap it in another `.prose`.
+- Choose `kind` by provenance (table above); student text is always `plain`.
+- The client printable report's `mdToHtml` in `app/page.tsx` is a separate
+  string → HTML path for a print window and does not use this renderer.
+- Backend content is ASCII math with no LaTeX at source; `upgradeAuthored`
+  typesets it on every `authored` and `inline` surface, so problem text, topic
+  names, reference statements and feedback lines all read the same.
+  `plain` (student text) is never upgraded: what the student typed stays
+  literal.
+- Tests: `node --test scripts/dev/tests/` (renderer fixtures in
+  `scripts/dev/tests/fixtures.json`).
 
 ## Related
-- Consumers: [chat-home-page.md](../hoot/chat-home-page.md),
-  [chat.md](../apollo/chat.md), [problem-panel.md](../apollo/problem-panel.md),
-  [report-panel.md](../apollo/report-panel.md).
-- [kg-panel.md](../apollo/kg-panel.md) — the `InlineMath` alternative.
+`shared-ui/text-preprocessing` (tokenizer, ASCII math, citation markers),
+`shared-ui/chat-kit` (`SourceNotes`).

@@ -1,0 +1,55 @@
+# Mock backend (local preview only)
+
+A dependency-free stand-in for the FastAPI backend and Supabase sign-in, so the student UI can be run and
+looked at with no secrets and no real services. It serves canned fixtures; nothing leaves your machine. It
+refuses to start when `NODE_ENV=production` or on Railway.
+
+## Run
+
+Terminal 1, from the repo root:
+
+```bash
+node scripts/dev/mock/mock-backend.mjs          # http://127.0.0.1:8787
+```
+
+Terminal 2:
+
+```bash
+AI_TA_API_BASE_URL=http://127.0.0.1:8787 \
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:8787 \
+NEXT_PUBLIC_SUPABASE_ANON_KEY=mock-anon-key \
+NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1 \
+npm run dev                                     # http://localhost:3001
+```
+
+Open http://localhost:3001 and sign in with any email and password. Apollo is at `/apollo`, progress at
+`/apollo/progress`. Add `NEXT_PUBLIC_APOLLO_ONLY=1` to the second command to preview the pilot (Apollo-only)
+deployment.
+
+## Check it
+
+```bash
+node scripts/dev/mock/verify.mjs                                    # mock only
+node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001       # + pages and /api proxies through Next
+node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001 --scenarios   # + magic words (~1.5 min)
+```
+
+## Switches
+
+Three ways, none needing a code edit (see `lib/config.mjs` for the full list and values):
+
+1. Environment at start: `MOCK_PORT`, `MOCK_HOST`, `MOCK_SPEED` (0 = no artificial delay).
+2. Control plane while running: `GET /__mock/state`, `GET /__mock/set?speed=0`, `…/set?empty=classes,chats`,
+   `…/set?done=<profile>`, `…/set?turn=slow|fast|normal`, `…/set?level=1..5`.
+3. Magic words typed into a composer, as `/word` or `/word arg` (stripped from the message before it is used):
+   - Hoot chat: `/slow`, `/drop` (stream dies mid-answer), `/err`, `/http <status>`.
+   - Apollo turn: `/slow`, `/fast`, `/long`, `/done` (auto-done turn), `/cover`, `/cover-all`, `/cover-dup`
+     (coverage celebrations), `/oos` (out-of-scope aside), `/lookupfail`, `/drop`, `/drop-after-reply`,
+     `/err <code>`, `/err-pre <code>`, `/err-after-reply <code>`.
+   - Grading on Done: `/band advanced|intermediate|beginner`, `/grade <profile>`, `/pending <band>`.
+
+## Layout
+
+`mock-backend.mjs` (server), `routes/{hoot,apollo}.mjs`, `lib/` (config, auth/GoTrue, http, state, errors),
+`fixtures/` (classes, chats, Hoot answers with math/tables/citations, Apollo problems in both ASCII and LaTeX,
+sessions, KG entries, Done reports per band, progress, AI-use reports), `verify.mjs`.

@@ -1,0 +1,15 @@
+.katex { font-size: 1.16em; color: var(--math-fg); text-rendering: auto; }
+.t-display .katex, .t-figure .katex, .t-h2 .katex, .t-h3 .katex, .prose h1 .katex, .prose h2 .katex, .prose h3 .katex { font-size: 1.05em; }
+.t-label .katex, .prose--answer h2 .katex { font-size: 1.1em; }
+.prose th .katex { font-size: 1.1em; }
+
+.katex-error { font: 400 0.88em/1 var(--mono); color: var(--text) !important; background: var(--math-error-bg); padding: 2px 5px; border-bottom: 1px dashed var(--math-error-rule); }
+
+.katex-display { display: block; margin: 1.1em 0 1.1em 28px; padding: 4px 0 8px; text-align: left;
+                 overflow-x: auto; overflow-y: hidden; max-width: calc(100% - 28px);
+                 scrollbar-width: thin; scrollbar-color: var(--border) transparent; overscroll-behavior-x: contain; }
+.katex-display > .katex { font-size: 1.21em; text-align: left; white-space: nowrap; }
+.katex-display > .katex > .katex-html { text-align: left; }
+.katex-display > .katex > .katex-html > .tag { position: static; margin-left: 2em; }     /* \tag follows the equation instead of pinning right over a scroll area */
+@media (max-width: 679.98px) { .katex-display { margin-left: 16px; max-width: calc(100% - 16px); } .katex-display > .katex { font-size: 1.12em; } }
+.math-literal { font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); background: var(--math-error-bg); }

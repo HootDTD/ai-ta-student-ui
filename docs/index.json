@@ -1,7 +1,7 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-08-23",
+  "generated_at": "2026-12-06",
   "repo": "student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
@@ -13,10 +13,6 @@
     "app/api/apollo/sessions/[id]/chat/stream/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/done/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/end/route.ts": "apollo/session-proxies",
-    "app/api/apollo/sessions/[id]/kg/[entry_id]/challenge/route.ts": "apollo/kg-proxies",
-    "app/api/apollo/sessions/[id]/kg/[entry_id]/paraphrase/route.ts": "apollo/kg-proxies",
-    "app/api/apollo/sessions/[id]/kg/[entry_id]/skip/route.ts": "apollo/kg-proxies",
-    "app/api/apollo/sessions/[id]/kg/[entry_id]/trace/route.ts": "apollo/kg-proxies",
     "app/api/apollo/sessions/[id]/next/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/restart_problem/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/retry/route.ts": "apollo/session-proxies",
@@ -44,35 +40,89 @@
     "app/lib/auth.ts": "shell/auth-client",
     "app/page.tsx": "hoot/chat-home-page",
     "app/report/[id]/page.tsx": "hoot/report-viewer-page",
+    "app/styles/apollo-browse.css": "apollo/browse",
+    "app/styles/apollo-progress.css": "apollo/progress-page",
+    "app/styles/apollo-report.css": "apollo/report-panel",
+    "app/styles/apollo-session.css": "apollo/chat-dock",
+    "app/styles/auth.css": "shared-ui/entry-chrome",
+    "app/styles/base.css": "shell/layout-and-design-system",
+    "app/styles/composer.css": "shared-ui/chat-kit",
+    "app/styles/hoot.css": "hoot/chat-shell",
+    "app/styles/math.css": "shared-ui/math-markdown",
+    "app/styles/motion.css": "shell/layout-and-design-system",
+    "app/styles/owl.css": "shared-ui/owl",
+    "app/styles/primitives.css": "shared-ui/ui-primitives",
+    "app/styles/prose.css": "shared-ui/math-markdown",
+    "app/styles/report-viewer.css": "hoot/report-viewer-page",
+    "app/styles/shell.css": "shell/layout-and-design-system",
+    "app/styles/tokens.css": "shell/layout-and-design-system",
+    "app/styles/type.css": "shell/layout-and-design-system",
+    "app/styles/waits.css": "shared-ui/wait-line",
     "components/AuthBrand.tsx": "shared-ui/entry-chrome",
     "components/BootScreen.tsx": "shared-ui/entry-chrome",
     "components/CitationChip.tsx": "shared-ui/citation-chip",
     "components/MathMarkdown.tsx": "shared-ui/math-markdown",
-    "components/OwlVideo.tsx": "shared-ui/entry-chrome",
     "components/SessionRefresher.tsx": "shell/session-refresh",
     "components/SpecialCharsPalette.tsx": "shared-ui/special-chars-palette",
     "components/apollo/ApolloBrowse.tsx": "apollo/browse",
     "components/apollo/ApolloChat.tsx": "apollo/chat",
     "components/apollo/ApolloCoverageCelebrations.tsx": "apollo/coverage-celebrations",
+    "components/apollo/ApolloCoverageMeter.tsx": "apollo/chat-dock",
     "components/apollo/ApolloErrorSurface.tsx": "apollo/error-surface",
+    "components/apollo/ApolloFinishLine.tsx": "apollo/chat-dock",
     "components/apollo/ApolloGradingProgress.tsx": "apollo/grading-progress",
-    "components/apollo/ApolloKGPanel.tsx": "apollo/kg-panel",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
     "components/apollo/ApolloProgressCard.tsx": "apollo/progress-card",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
-    "components/apollo/KGEntryDispute.tsx": "apollo/kg-entry-cards",
-    "components/apollo/KGEntryParaphrase.tsx": "apollo/kg-entry-cards",
-    "components/apollo/KGEntryPill.tsx": "apollo/kg-entry-pill",
-    "components/apollo/KGEntryTrace.tsx": "apollo/kg-entry-cards",
+    "components/apollo/ApolloTurnWait.tsx": "apollo/chat-dock",
     "components/apollo/echoGuard.ts": "apollo/echo-guard",
+    "components/chat/Composer.tsx": "shared-ui/chat-kit",
+    "components/chat/JumpToLatest.tsx": "shared-ui/chat-kit",
+    "components/chat/SourceNotes.tsx": "shared-ui/chat-kit",
+    "components/chat/Transcript.tsx": "shared-ui/chat-kit",
+    "components/chat/Turn.tsx": "shared-ui/chat-kit",
+    "components/hoot/HootChats.tsx": "hoot/chat-shell",
+    "components/hoot/HootCourses.tsx": "hoot/chat-shell",
+    "components/hoot/HootHistoryRail.tsx": "hoot/chat-shell",
+    "components/hoot/HootShell.tsx": "hoot/chat-shell",
+    "components/hoot/HootThinking.tsx": "hoot/chat-shell",
+    "components/hoot/SignInForm.tsx": "shared-ui/entry-chrome",
+    "components/owl/Owl.tsx": "shared-ui/owl",
+    "components/owl/OwlFilterDefs.tsx": "shared-ui/owl",
+    "components/owl/owlFrames.ts": "shared-ui/owl",
+    "components/shell/AppMenu.tsx": "shell/app-chrome",
+    "components/shell/ClassSwitcher.tsx": "shell/app-chrome",
+    "components/shell/MotionRoot.tsx": "shell/theme-and-motion",
+    "components/shell/RunningHead.tsx": "shell/app-chrome",
+    "components/shell/ThemeScript.tsx": "shell/theme-and-motion",
+    "components/shell/SideNav.tsx": "shell/app-chrome",
+    "components/shell/TopBar.tsx": "shell/app-chrome",
+    "components/shell/useTheme.ts": "shell/theme-and-motion",
+    "components/ui/Cards.tsx": "shared-ui/ui-primitives",
+    "components/ui/ConfirmInline.tsx": "shared-ui/ui-primitives",
+    "components/ui/Disclosure.tsx": "shared-ui/ui-primitives",
+    "components/ui/Menu.tsx": "shared-ui/ui-primitives",
+    "components/ui/Meter.tsx": "shared-ui/ui-primitives",
+    "components/ui/Notice.tsx": "shared-ui/ui-primitives",
+    "components/ui/Popover.tsx": "shared-ui/ui-primitives",
+    "components/ui/SegmentedControl.tsx": "shared-ui/ui-primitives",
+    "components/ui/Sheet.tsx": "shared-ui/ui-primitives",
+    "components/ui/Tally.tsx": "shared-ui/ui-primitives",
+    "components/wait/RollingLine.tsx": "shared-ui/wait-line",
+    "components/wait/StageTrail.tsx": "shared-ui/wait-line",
+    "components/wait/WaitLine.tsx": "shared-ui/wait-line",
     "eslint.config.mjs": "shell/build-config",
     "lib/apollo/api.ts": "apollo/api-client",
     "lib/apollo/bands.ts": "apollo/api-client",
     "lib/apollo/chatStream.ts": "apollo/api-client",
     "lib/flags.ts": "shell/feature-flags",
+    "lib/motion.ts": "shell/layout-and-design-system",
     "lib/sse.ts": "shell/sse-reader",
+    "lib/text/asciiMath.ts": "shared-ui/text-preprocessing",
+    "lib/text/citations.ts": "shared-ui/text-preprocessing",
+    "lib/text/preprocess.ts": "shared-ui/text-preprocessing",
     "next.config.ts": "shell/build-config",
     "package.json": "shell/build-config",
     "postcss.config.mjs": "shell/build-config",
@@ -104,24 +154,36 @@
     "apollo/browse": {
       "path": "docs/architecture/apollo/browse.md",
       "kind": "leaf",
-      "description": "ApolloBrowse + ApolloSidebar",
+      "description": "ApolloBrowse courses → concepts → problems picker and its ApolloSidebar",
       "owns": [
         "components/apollo/ApolloBrowse.tsx",
-        "components/apollo/ApolloSidebar.tsx"
+        "components/apollo/ApolloSidebar.tsx",
+        "app/styles/apollo-browse.css"
       ]
     },
     "apollo/chat": {
       "path": "docs/architecture/apollo/chat.md",
       "kind": "leaf",
-      "description": "ApolloChat",
+      "description": "ApolloChat teaching conversation, turn transport seam, Ask Hoot asides and the Done guard",
       "owns": [
         "components/apollo/ApolloChat.tsx"
+      ]
+    },
+    "apollo/chat-dock": {
+      "path": "docs/architecture/apollo/chat-dock.md",
+      "kind": "leaf",
+      "description": "Apollo dock pieces (turn wait body, coverage tally, finish line) and apollo-session.css",
+      "owns": [
+        "components/apollo/ApolloTurnWait.tsx",
+        "components/apollo/ApolloCoverageMeter.tsx",
+        "components/apollo/ApolloFinishLine.tsx",
+        "app/styles/apollo-session.css"
       ]
     },
     "apollo/coverage-celebrations": {
       "path": "docs/architecture/apollo/coverage-celebrations.md",
       "kind": "leaf",
-      "description": "ApolloCoverageCelebrations",
+      "description": "ApolloCoverageCelebrations running-head roll and covered-topics checklist portals",
       "owns": [
         "components/apollo/ApolloCoverageCelebrations.tsx"
       ]
@@ -137,7 +199,7 @@
     "apollo/error-surface": {
       "path": "docs/architecture/apollo/error-surface.md",
       "kind": "leaf",
-      "description": "ApolloErrorSurface",
+      "description": "ApolloErrorSurface error-code to copy mapping rendered as a danger notice",
       "owns": [
         "components/apollo/ApolloErrorSurface.tsx"
       ]
@@ -148,43 +210,6 @@
       "description": "ApolloGradingProgress staged Done wait",
       "owns": [
         "components/apollo/ApolloGradingProgress.tsx"
-      ]
-    },
-    "apollo/kg-entry-cards": {
-      "path": "docs/architecture/apollo/kg-entry-cards.md",
-      "kind": "leaf",
-      "description": "Dispute+Paraphrase+Trace cards",
-      "owns": [
-        "components/apollo/KGEntryDispute.tsx",
-        "components/apollo/KGEntryParaphrase.tsx",
-        "components/apollo/KGEntryTrace.tsx"
-      ]
-    },
-    "apollo/kg-entry-pill": {
-      "path": "docs/architecture/apollo/kg-entry-pill.md",
-      "kind": "leaf",
-      "description": "KGEntryPill",
-      "owns": [
-        "components/apollo/KGEntryPill.tsx"
-      ]
-    },
-    "apollo/kg-panel": {
-      "path": "docs/architecture/apollo/kg-panel.md",
-      "kind": "leaf",
-      "description": "ApolloKGPanel",
-      "owns": [
-        "components/apollo/ApolloKGPanel.tsx"
-      ]
-    },
-    "apollo/kg-proxies": {
-      "path": "docs/architecture/apollo/kg-proxies.md",
-      "kind": "leaf",
-      "description": "4 P3 negotiation proxies",
-      "owns": [
-        "app/api/apollo/sessions/[id]/kg/[entry_id]/challenge/route.ts",
-        "app/api/apollo/sessions/[id]/kg/[entry_id]/paraphrase/route.ts",
-        "app/api/apollo/sessions/[id]/kg/[entry_id]/skip/route.ts",
-        "app/api/apollo/sessions/[id]/kg/[entry_id]/trace/route.ts"
       ]
     },
     "apollo/practice-proxies": {
@@ -202,7 +227,7 @@
     "apollo/problem-panel": {
       "path": "docs/architecture/apollo/problem-panel.md",
       "kind": "leaf",
-      "description": "ApolloProblemPanel",
+      "description": "ApolloProblemPanel full-bleed problem band with optional two-line clamp",
       "owns": [
         "components/apollo/ApolloProblemPanel.tsx"
       ]
@@ -210,7 +235,7 @@
     "apollo/progress-card": {
       "path": "docs/architecture/apollo/progress-card.md",
       "kind": "leaf",
-      "description": "ApolloProgressCard",
+      "description": "ApolloProgressCard XP level figures and XP meter",
       "owns": [
         "components/apollo/ApolloProgressCard.tsx"
       ]
@@ -218,24 +243,26 @@
     "apollo/progress-page": {
       "path": "docs/architecture/apollo/progress-page.md",
       "kind": "leaf",
-      "description": "progress/page.tsx + ProgressClient.tsx",
+      "description": "Apollo progress route with mastery meters and recent attempts table",
       "owns": [
         "app/apollo/progress/page.tsx",
-        "app/apollo/progress/ProgressClient.tsx"
+        "app/apollo/progress/ProgressClient.tsx",
+        "app/styles/apollo-progress.css"
       ]
     },
     "apollo/report-panel": {
       "path": "docs/architecture/apollo/report-panel.md",
       "kind": "leaf",
-      "description": "ApolloReportPanel",
+      "description": "ApolloReportPanel band-only scorecard dashboard with staged reveal",
       "owns": [
-        "components/apollo/ApolloReportPanel.tsx"
+        "components/apollo/ApolloReportPanel.tsx",
+        "app/styles/apollo-report.css"
       ]
     },
     "apollo/session-page": {
       "path": "docs/architecture/apollo/session-page.md",
       "kind": "leaf",
-      "description": "page.tsx + ApolloPageClient.tsx",
+      "description": "Apollo session page orchestrator (ApolloPageClient) and its layout",
       "owns": [
         "app/apollo/page.tsx",
         "app/apollo/ApolloPageClient.tsx"
@@ -259,7 +286,7 @@
     "apollo/top-bar": {
       "path": "docs/architecture/apollo/top-bar.md",
       "kind": "leaf",
-      "description": "ApolloTopBar",
+      "description": "ApolloTopBar composing the shared top bar, class switcher and app menu",
       "owns": [
         "components/apollo/ApolloTopBar.tsx"
       ]
@@ -273,9 +300,22 @@
     "hoot/chat-home-page": {
       "path": "docs/architecture/hoot/chat-home-page.md",
       "kind": "leaf",
-      "description": "app/page.tsx (~1420 lines)",
+      "description": "Hoot chat home page (auth gate, class picker, streaming Q&A, history, report)",
       "owns": [
         "app/page.tsx"
+      ]
+    },
+    "hoot/chat-shell": {
+      "path": "docs/architecture/hoot/chat-shell.md",
+      "kind": "leaf",
+      "description": "Hoot home layout shell, sidebar (courses + recents), Courses and Chats views and staged thinking body, plus hoot.css",
+      "owns": [
+        "components/hoot/HootShell.tsx",
+        "components/hoot/HootHistoryRail.tsx",
+        "components/hoot/HootCourses.tsx",
+        "components/hoot/HootChats.tsx",
+        "components/hoot/HootThinking.tsx",
+        "app/styles/hoot.css"
       ]
     },
     "hoot/enrollment-proxies": {
@@ -290,7 +330,7 @@
     "hoot/join-page": {
       "path": "docs/architecture/hoot/join-page.md",
       "kind": "leaf",
-      "description": "app/join/[code]/page.tsx",
+      "description": "Invite-link join page (resolve, sign in, redeem)",
       "owns": [
         "app/join/[code]/page.tsx"
       ]
@@ -321,9 +361,10 @@
     "hoot/report-viewer-page": {
       "path": "docs/architecture/hoot/report-viewer-page.md",
       "kind": "leaf",
-      "description": "app/report/[id]/page.tsx",
+      "description": "Backend AI-use report viewer page and report-viewer.css",
       "owns": [
-        "app/report/[id]/page.tsx"
+        "app/report/[id]/page.tsx",
+        "app/styles/report-viewer.css"
       ]
     },
     "shared-ui/_index": {
@@ -332,10 +373,23 @@
       "description": "Shared presentational components router",
       "owns": []
     },
+    "shared-ui/chat-kit": {
+      "path": "docs/architecture/shared-ui/chat-kit.md",
+      "kind": "leaf",
+      "description": "Shared chat transcript, turn row, composer, jump link and source notes used by Hoot and Apollo",
+      "owns": [
+        "components/chat/Transcript.tsx",
+        "components/chat/Turn.tsx",
+        "components/chat/Composer.tsx",
+        "components/chat/JumpToLatest.tsx",
+        "components/chat/SourceNotes.tsx",
+        "app/styles/composer.css"
+      ]
+    },
     "shared-ui/citation-chip": {
       "path": "docs/architecture/shared-ui/citation-chip.md",
       "kind": "leaf",
-      "description": "CitationChip",
+      "description": "CitationChip boxed source chip with hover card and optional source-PDF link",
       "owns": [
         "components/CitationChip.tsx"
       ]
@@ -343,34 +397,99 @@
     "shared-ui/entry-chrome": {
       "path": "docs/architecture/shared-ui/entry-chrome.md",
       "kind": "leaf",
-      "description": "AuthBrand+BootScreen+OwlVideo",
+      "description": "Boot screen, entry wordmark and the sign-in form shared by the home and join pages",
       "owns": [
         "components/AuthBrand.tsx",
         "components/BootScreen.tsx",
-        "components/OwlVideo.tsx"
+        "components/hoot/SignInForm.tsx",
+        "app/styles/auth.css"
       ]
     },
     "shared-ui/math-markdown": {
       "path": "docs/architecture/shared-ui/math-markdown.md",
       "kind": "leaf",
-      "description": "MathMarkdown + normalizeMath",
+      "description": "The single text renderer (MathMarkdown kinds), prose.css and math.css",
       "owns": [
-        "components/MathMarkdown.tsx"
+        "components/MathMarkdown.tsx",
+        "app/styles/prose.css",
+        "app/styles/math.css"
+      ]
+    },
+    "shared-ui/owl": {
+      "path": "docs/architecture/shared-ui/owl.md",
+      "kind": "leaf",
+      "description": "Sprite owl mascot with poses, flight between perches and the dark-theme ink filter",
+      "owns": [
+        "components/owl/Owl.tsx",
+        "components/owl/OwlFilterDefs.tsx",
+        "components/owl/owlFrames.ts",
+        "app/styles/owl.css"
       ]
     },
     "shared-ui/special-chars-palette": {
       "path": "docs/architecture/shared-ui/special-chars-palette.md",
       "kind": "leaf",
-      "description": "SpecialCharsPalette",
+      "description": "SpecialCharsPalette math-character key grid used inside the shared composer",
       "owns": [
         "components/SpecialCharsPalette.tsx"
+      ]
+    },
+    "shared-ui/text-preprocessing": {
+      "path": "docs/architecture/shared-ui/text-preprocessing.md",
+      "kind": "leaf",
+      "description": "Import-free text tokenizer, ASCII-math upgrader and citation-marker helpers behind MathMarkdown",
+      "owns": [
+        "lib/text/preprocess.ts",
+        "lib/text/asciiMath.ts",
+        "lib/text/citations.ts"
+      ]
+    },
+    "shared-ui/ui-primitives": {
+      "path": "docs/architecture/shared-ui/ui-primitives.md",
+      "kind": "leaf",
+      "description": "Accessible UI primitives (menu, sheet, popover, disclosure, tabs, notices, meters) and primitives.css",
+      "owns": [
+        "components/ui/Menu.tsx",
+        "components/ui/Popover.tsx",
+        "components/ui/Sheet.tsx",
+        "components/ui/Disclosure.tsx",
+        "components/ui/SegmentedControl.tsx",
+        "components/ui/ConfirmInline.tsx",
+        "components/ui/Cards.tsx",
+        "components/ui/Notice.tsx",
+        "components/ui/Meter.tsx",
+        "components/ui/Tally.tsx",
+        "app/styles/primitives.css"
+      ]
+    },
+    "shared-ui/wait-line": {
+      "path": "docs/architecture/shared-ui/wait-line.md",
+      "kind": "leaf",
+      "description": "Shared wait row (rolling sentence, stage trail, flying owl) and waits.css",
+      "owns": [
+        "components/wait/WaitLine.tsx",
+        "components/wait/RollingLine.tsx",
+        "components/wait/StageTrail.tsx",
+        "app/styles/waits.css"
       ]
     },
     "shell/_index": {
       "path": "docs/architecture/shell/_index.md",
       "kind": "router",
-      "description": "Shell/build/auth/flags router",
+      "description": "Shell/build/auth/flags/design-system router",
       "owns": []
+    },
+    "shell/app-chrome": {
+      "path": "docs/architecture/shell/app-chrome.md",
+      "kind": "leaf",
+      "description": "Shared top bar, class switcher, app menu and running head",
+      "owns": [
+        "components/shell/TopBar.tsx",
+        "components/shell/SideNav.tsx",
+        "components/shell/ClassSwitcher.tsx",
+        "components/shell/AppMenu.tsx",
+        "components/shell/RunningHead.tsx"
+      ]
     },
     "shell/auth-client": {
       "path": "docs/architecture/shell/auth-client.md",
@@ -404,10 +523,16 @@
     "shell/layout-and-design-system": {
       "path": "docs/architecture/shell/layout-and-design-system.md",
       "kind": "leaf",
-      "description": "app/layout.tsx + globals.css (+assets)",
+      "description": "Root layout, fonts, tokens, cascade layers and the shared stylesheets",
       "owns": [
         "app/layout.tsx",
-        "app/globals.css"
+        "app/globals.css",
+        "app/styles/tokens.css",
+        "app/styles/base.css",
+        "app/styles/type.css",
+        "app/styles/motion.css",
+        "app/styles/shell.css",
+        "lib/motion.ts"
       ]
     },
     "shell/session-refresh": {
@@ -425,6 +550,16 @@
       "owns": [
         "lib/sse.ts"
       ]
+    },
+    "shell/theme-and-motion": {
+      "path": "docs/architecture/shell/theme-and-motion.md",
+      "kind": "leaf",
+      "description": "Theme bootstrap script, useTheme hook and the framer-motion config root",
+      "owns": [
+        "components/shell/ThemeScript.tsx",
+        "components/shell/useTheme.ts",
+        "components/shell/MotionRoot.tsx"
+      ]
     }
   },
   "indexes": {
@@ -434,14 +569,11 @@
         "apollo/api-client",
         "apollo/browse",
         "apollo/chat",
+        "apollo/chat-dock",
         "apollo/coverage-celebrations",
         "apollo/echo-guard",
         "apollo/error-surface",
         "apollo/grading-progress",
-        "apollo/kg-entry-cards",
-        "apollo/kg-entry-pill",
-        "apollo/kg-panel",
-        "apollo/kg-proxies",
         "apollo/practice-proxies",
         "apollo/problem-panel",
         "apollo/progress-card",
@@ -456,6 +588,7 @@
       "path": "docs/architecture/hoot/_index.md",
       "children": [
         "hoot/chat-home-page",
+        "hoot/chat-shell",
         "hoot/enrollment-proxies",
         "hoot/join-page",
         "hoot/qa-proxies",
@@ -466,21 +599,28 @@
     "shared-ui/_index": {
       "path": "docs/architecture/shared-ui/_index.md",
       "children": [
+        "shared-ui/chat-kit",
         "shared-ui/citation-chip",
         "shared-ui/entry-chrome",
         "shared-ui/math-markdown",
-        "shared-ui/special-chars-palette"
+        "shared-ui/owl",
+        "shared-ui/special-chars-palette",
+        "shared-ui/text-preprocessing",
+        "shared-ui/ui-primitives",
+        "shared-ui/wait-line"
       ]
     },
     "shell/_index": {
       "path": "docs/architecture/shell/_index.md",
       "children": [
+        "shell/app-chrome",
         "shell/auth-client",
         "shell/build-config",
         "shell/feature-flags",
         "shell/layout-and-design-system",
         "shell/session-refresh",
-        "shell/sse-reader"
+        "shell/sse-reader",
+        "shell/theme-and-motion"
       ]
     }
   }

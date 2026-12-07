@@ -1,38 +1,47 @@
 ---
 doc: shared-ui/entry-chrome
-description: AuthBrand+BootScreen+OwlVideo
+description: Boot screen, entry wordmark and the sign-in form shared by the home and join pages
 owns:
   - components/AuthBrand.tsx
   - components/BootScreen.tsx
-  - components/OwlVideo.tsx
-related: [hoot/chat-home-page, hoot/join-page, apollo/browse, apollo/chat]
-last_verified: 2026-07-25
+  - components/hoot/SignInForm.tsx
+  - app/styles/auth.css
+related: [hoot/chat-home-page, hoot/join-page, shared-ui/owl, shared-ui/ui-primitives]
+last_verified: 2026-12-06
 stub: false
 ---
 
-# Entry & loading chrome
+# Entry chrome
 
-Three tiny branded-chrome primitives grouped as one glue doc (all `"use client"`).
+`OwlVideo` and `public/thinking.mp4` are deleted; the mascot is now the sprite
+owl (`shared-ui/owl`).
 
 ## Interface
-- `OwlVideo({className?})` — the **base**: a decorative `/thinking.mp4` wrapper
-  (`autoPlay`/`loop`/`muted`/`playsInline`, `aria-hidden`). Hides itself via
-  `onError` state if the asset fails, so the wordmark stands alone.
-- `AuthBrand({subtitle="AI Teaching Assistant"})` — `OwlVideo` + "Hoot" wordmark
-  + subtitle (`.auth-brand*`). Used by the sign-in / config-error cards.
-- `BootScreen({label?})` — full-page loading state (owl + wordmark + shimmer
-  `.boot-screen__bar` + optional label).
+- **`BootScreen({ label? })`** (default export) — a full-page `.boot` root
+  (`aria-busy`, centred on `--bg`, fade-in) with `<Owl pose="flying"
+  size="md">`, the "Hoot" wordmark, and either a `.t-label` `role="status"`
+  label or an sr-only "Loading…". It is its own page root: callers must not wrap
+  it. For the first 600 ms (`BOOT_GRACE_MS`) it shows only the page colour
+  (still `aria-busy` + status), so a fast auth check never flashes it.
+- **`AuthBrand({ subtitle? })`** (default export) — `.entry__brand`: "Hoot"
+  wordmark plus a `.t-label` subtitle (default "AI Teaching Assistant"). No owl.
+- **`SignInForm(props)`** (default export, `components/hoot/`) —
+  presentation-only `<form class="entry__form">`. Props: `email`, `password`,
+  `onEmailChange`, `onPasswordChange`, `onSubmit`, `onSignUp`, `loading`,
+  `error`, `notice`, optional `heading` (join page title) and `footer` nodes.
+  Errors are a danger `.notice` with `role="alert"`, success notices
+  `role="status"`. Email/password `.field`s keep `autoComplete`
+  `email`/`current-password`. The submit `.btn--block` reads "Signing in…"
+  while loading, with the `peek` owl resting on its top edge
+  (`.entry__peek`); "New here? Create an account" is a `.link--ui` button
+  calling `onSignUp` ("Working…" while loading).
 
-## Data flow
-`AuthBrand` and `BootScreen` each compose `OwlVideo`; consumers render them
-directly. No fetching, no state beyond `OwlVideo`'s local `failed` flag.
+## auth.css
+`.boot*` and `.entry*` (centred entry column, brand, form, peek owl placement,
+64px top padding below 680px). Components layer.
 
 ## Invariants & gotchas
-- If `OwlVideo` fails to load it returns `null` rather than leaving a broken-media
-  box — the brand still reads.
-
-## Related
-- Consumers: [chat-home-page.md](../hoot/chat-home-page.md),
-  [join-page.md](../hoot/join-page.md) (auth cards / boot),
-  [browse.md](../apollo/browse.md), [chat.md](../apollo/chat.md) (bare
-  `OwlVideo`).
+- All auth state and handlers live in the pages (`app/page.tsx`,
+  `app/join/[code]/page.tsx`); these components are stateless.
+- `.entry__submit` leaves 56px above the button so the 46px peek owl clears the
+  password field.

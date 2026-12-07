@@ -1,0 +1,119 @@
+.shell { display: grid; height: 100dvh; grid-template-columns: auto minmax(0, 1fr) auto; }   /* rail | main | side */
+.main  { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; container: page / inline-size; } /* top bar | scroller | dock */
+.scroller { overflow-y: auto; overflow-x: clip; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.folio { width: 100%; max-width: var(--folio); margin-inline: auto; padding-inline: var(--gutter); }
+.dock  { background: var(--bg); padding-block: 12px 16px; }                                    /* pinned by the grid, not by position */
+/* Tight superscript numeral right after the word (3.10). line-height 0 keeps the line box unchanged. */
+.cite { font-size: inherit; line-height: 0; vertical-align: baseline; position: relative; top: 0; }
+.cite > button { display: inline; font: 400 0.7em/0 var(--mono); vertical-align: super; color: var(--text); background: none; border: 0; padding: 0; margin: 0 0 0 0.06em; position: relative; cursor: pointer; }
+.cite > button::after { content: ""; position: absolute; inset: -8px -6px; }      /* 24px+ target */
+.cite > button:hover { color: var(--muted); }
+.main { grid-column:2; }
+.topbar { position:relative; z-index:var(--z-topbar); background:var(--bg); }
+.topbar__inner,.topbar__actions { display:flex; align-items:center; }
+.topbar__inner { height:var(--topbar-h); gap:24px; justify-content:space-between; }
+.topbar__actions { gap:26px; margin-left:auto; }
+.topbar button.t-nav { min-height:44px; min-width:44px; display:inline-flex; align-items:center; gap:4px; justify-content:center; }
+.topbar button.t-nav:hover { color:var(--text); }
+/* Spacing pass: the last item's INK sits on the column's right edge (its 44px box centres the text, so pull the box out by half the slack), and the chrome link's 2px underline pad is balanced above so its label centres on the same line as the buttons. */
+.topbar__actions > :last-child > .t-nav, .topbar__actions > :last-child.t-nav { margin-inline:-6px; }
+.topbar__actions .link--chrome { padding-top:2px; }
+.topbar__class { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:18ch; }
+.topbar__chevron { transition:transform var(--dur-fold) var(--ease); }
+[aria-expanded=true] > .topbar__chevron { transform:rotate(180deg); }
+#running-head { flex:1; min-width:0; text-align:center; }
+#running-head .roll > span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.rail { width:var(--rail); background:var(--bg-soft); overflow:auto; }
+.row.turn[data-speaker=student] { background:var(--bg-soft); --code-bg:var(--bg); }
+.row.turn[data-speaker=hoot-aside] .row__body { border-left:1px solid var(--border); padding-left:20px; }
+.sources { margin-top:20px; }
+/* Repeated class = specificity (0,3,0), so these beat `.topbar button.t-nav` (0,2,1). */
+.topbar__mobile.topbar__mobile.topbar__mobile { display:none; }
+@media(max-width:679.98px) {
+  .topbar__mobile.topbar__mobile.topbar__mobile { display:inline-flex; }
+  .topbar__desktop.topbar__desktop.topbar__desktop { display:none; }
+  .topbar__class { max-width:12ch; }
+  .topbar__actions,.topbar__inner { gap:8px; }
+  /* Spacing pass: the 40/44px boxes centre an 14-18px glyph, so its ink sat 13-16px inside the gutter. Pull each end box out so the INK meets the 24px gutter line. */
+  .topbar__inner > .icon-btn:first-child { margin-left:-13px; }
+  .topbar__inner > .apollo-topbar__back { margin-left:-16px; }
+  .topbar__actions > :last-child > .t-nav, .topbar__actions > :last-child.t-nav { margin-inline:0 -16px; }
+}
+.rail { padding:16px 12px; }
+.rail__item { display:block; width:100%; min-height:44px; padding:10px 12px; text-align:left; font:400 15px/1.4 var(--sans); color:var(--muted); }
+.rail__item[aria-current=true],.rail__item:hover { color:var(--text); }
+.rail__item[aria-current=true]::before { content:""; display:inline-block; width:8px; height:8px; margin-right:8px; background:var(--text); }
+.row.turn[data-speaker=hoot-aside][data-in-scope=false] .row__body { border-left-style:dashed; }
+.dock { padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+.rail--side { width:var(--side); }
+.sources > .t-label { display:block; margin:0 0 8px; }
+.sources ol, .prose .sources ol { list-style:none; padding:0; margin:0; }
+/* Source chips (3.10): a wrapping row of ruled boxes in mono capitals, full ink. The numeral cell answers the
+   superscript in the text. The hover card hangs under the whole row (anchored to .sources), so it can never run
+   off the column's right edge. */
+.sources { position:relative; }
+.sources ol, .prose .sources ol { display:flex; flex-wrap:wrap; gap:6px; }
+.sources li, .prose .sources li { display:flex; min-width:0; max-width:100%; margin:0; padding:0; }
+.prose .sources li::before { content:none; }
+.citation-chip__label { display:inline-flex; align-items:stretch; min-width:0; max-width:100%; margin:0; padding:0; appearance:none; border:1px solid var(--line-strong); border-radius:0; background:var(--bg); color:var(--text); font:700 11px/1.45 var(--mono); letter-spacing:.04em; text-transform:uppercase; text-align:left; transition:background var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease), border-color var(--dur-swap) var(--ease); }
+.citation-chip__num { flex:none; display:grid; place-items:center; min-width:24px; padding:4px 6px; border-right:1px solid var(--line-strong); font-variant-numeric:tabular-nums; transition:border-color var(--dur-swap) var(--ease); }
+.citation-chip__text { min-width:0; padding:4px 8px; overflow-wrap:anywhere; }
+.citation-chip__label--link { cursor:pointer; }
+.citation-chip__label--link:hover, .citation-chip__label--link:focus-visible { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+.citation-chip__label--link:is(:hover, :focus-visible) .citation-chip__num { border-right-color:var(--on-accent); }
+.citation-chip__preview { position:absolute; left:0; top:calc(100% + 6px); z-index:30; display:none; gap:6px; width:min(18rem, 100%); padding:12px; border:1px solid var(--line-strong); background:var(--bg-panel); pointer-events:none; }
+.citation-chip:hover > .citation-chip__preview, .citation-chip:focus-within > .citation-chip__preview { display:grid; }
+.citation-chip__preview-eyebrow { font:400 11px/1.4 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.citation-chip__preview-file { font:400 15px/1.35 var(--serif); color:var(--text); overflow-wrap:anywhere; }
+.citation-chip__preview-page { font:400 12px/1.4 var(--mono); color:var(--muted); }
+.citation-chip__preview-thumb { position:relative; display:block; width:100%; aspect-ratio:16 / 10; border:1px solid var(--border); overflow:hidden; }
+/* In-layout rail column (ui/Sheet >=1200px): the clip animates width; the rail inside keeps its width. */
+.rail-clip { overflow:hidden; height:100%; min-height:0; display:flex; contain:paint; animation:fadein var(--dur-swap) var(--ease) backwards; } /* a rail that arrives with its page fades in with it instead of popping */
+.rail-clip[data-side=left] { justify-content:flex-end; }
+.rail-clip > .rail { flex:none; height:100%; }
+/* Route continuity (B). In shells that carry a left rail, the folio (top bar, column, dock) is centred on the
+   VIEWPORT and only pushed right when the rail would overlap it, so the wordmark and actions sit in the same place
+   on Hoot, Apollo browse, session and progress, and stay put while a rail opens or closes (>=1264px exactly;
+   1200-1263 moves at most the overlap). 100vw-100cqw = the rail's live width, so this tracks the rail animation. */
+@media (min-width: 1200px) {
+  .hoot > .main .folio, .apollo-browse > .main .folio {
+    margin-left: clamp(calc(var(--gutter) / -2), calc((100vw - var(--folio)) / 2 - (100vw - 100cqw)), max(0px, calc(100cqw - var(--folio))));
+    margin-right: 0;
+  }
+}
+/* One entrance for every view (route change, boot/auth -> app, loading -> content): a short fade/rise of what is
+   below the top bar. The top bar itself never animates, so the frame holds still. Reduced motion collapses it. */
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+.main > :not(.topbar), .apollo-progress-shell > :not(.topbar), .view-in { animation: view-in var(--dur-view) var(--ease-out) backwards; }
+/* Top-bar content that arrives after a route's placeholder frame (class switcher, menu, page actions, running head)
+   fades in with the view instead of popping. The bar box and the wordmark never animate; the actions cluster is
+   right-aligned (margin-left:auto), so nothing already on screen moves when it arrives. */
+.topbar__actions > *, #running-head { animation: fadein var(--dur-view) var(--ease) backwards; }
+/* The wordmark is the fixed anchor at the folio's left edge on every desktop route; per-page leading controls
+   (history toggle, back link) follow it, so they never push it around between pages. Mobile keeps [≡] Hoot (4.1). */
+@media (min-width: 680px) { .topbar__inner > .wordmark { order: -1; } }
+/* Spacing pass: a perched owl standing alone above a heading is registered on the column's left edge by its INK (the
+   reserved box is 1.06x wide and centres the picture, which put the ink 5-13px inside the heading's left edge). */
+.hoot-empty .owl:not([data-pose="flying"]) > img, .apollo-browse__welcome .owl:not([data-pose="flying"]) > img,
+.apollo-progress__empty .owl:not([data-pose="flying"]) > img, .apollo-page-note .owl:not([data-pose="flying"]) > img { place-self: end start; margin-left: -2px; }
+
+/* Side nav (shell/SideNav): the left navigation of Hoot and Apollo. One line per row, icon + label; sections fold. */
+.sidenav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }   /* minmax(0): a long name must not widen the rail */
+.sidenav__group { display: grid; }
+.sidenav__note { margin: 0; padding: 8px 12px; }
+.sidenav__row { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; text-align: left; font: 400 15px/1.4 var(--sans); color: var(--muted); background: none; border: 0; transition: color var(--dur-swap) var(--ease), background-color var(--dur-swap) var(--ease); }
+.sidenav__row > svg { flex: none; }
+.sidenav__row:hover:not(:disabled), .sidenav__row[aria-current] { color: var(--text); }
+.sidenav__row[aria-current] { background: var(--bg); }   /* current = ink on the page tone; no mark */
+.sidenav__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidenav .sidenav__label > * { display: inline; margin: 0; white-space: inherit; font-size: inherit; line-height: inherit; }   /* a rendered (MathMarkdown) name stays on the row's one line, at its size */
+.sidenav .sidenav__label p { display: inline; margin: 0; }
+.sidenav__heading { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; background: none; border: 0; transition: color var(--dur-swap) var(--ease); }
+.sidenav__heading:hover { color: var(--text); }
+.sidenav__chevron { transition: transform var(--dur-fold) var(--ease); }
+.sidenav__section[data-open="false"] .sidenav__chevron { transform: rotate(-90deg); }
+.sidenav__panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }   /* folds like .disclosure__panel */
+.sidenav__section[data-open="true"] .sidenav__panel { grid-template-rows: 1fr; }
+.sidenav__panel > div { overflow: hidden; min-height: 0; }
+.sidenav__more { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; }
+@media (prefers-reduced-motion: reduce) { .sidenav__panel, .sidenav__chevron { transition: none; } }

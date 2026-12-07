@@ -1,29 +1,30 @@
 ---
 doc: shared-ui/special-chars-palette
-description: SpecialCharsPalette
+description: SpecialCharsPalette math-character key grid used inside the shared composer
 owns:
   - components/SpecialCharsPalette.tsx
-related: [hoot/chat-home-page, apollo/chat]
-last_verified: 2026-07-25
+related: [shared-ui/chat-kit]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # SpecialCharsPalette
 
-Collapsible math-character keypad for textareas.
+Math-character keypad. It no longer has its own toggle: the shared
+`chat/Composer` folds it open and closed ("Symbols" toggle) and makes it
+`inert` while folded.
 
 ## Interface
-- default `SpecialCharsPalette({onInsert: (ch: string) => void})`.
-
-## Data flow
-A `Σ` toggle reveals grouped rows — Greek, powers/subscripts, operators,
-relations, brackets. Each key fires `onInsert(ch)`; the consumer inserts the
-character at the textarea caret.
+- default `SpecialCharsPalette({ onInsert: (ch: string) => void })` →
+  `.char-palette > .char-palette__grid[role=group]` with one
+  `.char-palette__row` per group (Greek, Powers, Operators, Relations,
+  Brackets): a `.t-label` group name then `.char-palette__key` buttons
+  (`aria-label="Insert {ch}"`).
 
 ## Invariants & gotchas
-- Keys use `onMouseDown` + `preventDefault()` so the textarea keeps focus while
-  inserting.
+- Keys use `onMouseDown` + `preventDefault()` so the textarea keeps focus;
+  the composer inserts the character at the caret.
+- Styling lives in `app/styles/composer.css` (no standalone palette CSS).
 
 ## Related
-- Consumers: [chat-home-page.md](../hoot/chat-home-page.md) (Hoot composer),
-  [chat.md](../apollo/chat.md) (Apollo composer).
+`shared-ui/chat-kit` (sole consumer: `Composer`).

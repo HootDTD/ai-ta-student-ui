@@ -3,7 +3,7 @@ doc: ai-ta-student-ui/_overview
 description: Root router (client-only auth, /api proxies)
 owns: []
 related: []
-last_verified: 2026-07-25
+last_verified: 2026-12-06
 stub: false
 ---
 
@@ -20,8 +20,8 @@ leaf docs. Resolve any source file to its owning doc via `docs/index.json`.
 ## Domains
 | Domain | Index | Covers |
 |---|---|---|
-| shell | [shell/_index.md](shell/_index.md) | build/CI config, root layout + design system, auth client, session refresh, feature flags |
-| shared-ui | [shared-ui/_index.md](shared-ui/_index.md) | presentational components reused by both surfaces |
+| shell | [shell/_index.md](shell/_index.md) | build/CI config, root layout + design system, theme + motion, top-bar chrome, auth client, session refresh, feature flags |
+| shared-ui | [shared-ui/_index.md](shared-ui/_index.md) | UI primitives, owl, wait line, chat kit, entry chrome, the text renderer |
 | hoot | [hoot/_index.md](hoot/_index.md) | RAG chat home, join, report viewer + their `/api` proxies |
 | apollo | [apollo/_index.md](apollo/_index.md) | teach-back pages, components, API client + proxies |
 
@@ -34,5 +34,9 @@ leaf docs. Resolve any source file to its owning doc via `docs/index.json`.
   GoTrue REST client storing the session in `localStorage` (key
   `hoot_auth_session_v1`) — no SSR, no middleware, no `@supabase/supabase-js`.
   Env is per-deployment; never name a Supabase project in these docs.
-- **Two math renderers coexist by design** — `MathMarkdown` (markdown + KaTeX)
-  and `react-katex` `InlineMath` in `ApolloKGPanel`; do not conflate them.
+- **One text renderer.** Every user-visible string with markdown or math goes
+  through `MathMarkdown` (`kind` by provenance); `react-katex` is gone. The printable report's `mdToHtml` is
+  the only other string → HTML path.
+- **Flat design system** in `app/styles/*` behind the cascade index
+  `app/globals.css` (unlayered tokens; no shadows, radius or blur); see
+  `shell/layout-and-design-system.md`.

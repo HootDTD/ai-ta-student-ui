@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { ApolloApiError, sendChat } from "@/lib/apollo/api";
-import type { ApolloKG, ChatAside, ChatResponse, CoveredTopic, DoneResponse } from "@/lib/apollo/api";
+import type { ChatAside, ChatResponse, CoveredTopic, DoneResponse } from "@/lib/apollo/api";
 import { GRADING_STAGE, sendChatStreamed } from "@/lib/apollo/chatStream";
 import { apolloTurnStreamingEnabled } from "@/lib/flags";
-import SpecialCharsPalette from "@/components/SpecialCharsPalette";
-import OwlVideo from "@/components/OwlVideo";
 import MathMarkdown from "@/components/MathMarkdown";
-import { CitationChip } from "@/components/CitationChip";
+import { SourceNotes } from "@/components/chat/SourceNotes";
+import { Owl } from "@/components/owl/Owl";
+import { Transcript } from "@/components/chat/Transcript";
+import { Turn } from "@/components/chat/Turn";
+import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import { Notice } from "@/components/ui/Notice";
+import { DUR, EASE } from "@/lib/motion";
 import ApolloErrorSurface from "./ApolloErrorSurface";
-import ApolloGradingProgress from "./ApolloGradingProgress";
+import ApolloGradingProgress, { GRADING_PANEL_DELAY_MS } from "./ApolloGradingProgress";
+import ApolloTurnWait, { nextTrail } from "./ApolloTurnWait";
+import ApolloFinishLine from "./ApolloFinishLine";
 import { isEchoOfApolloTurn } from "./echoGuard";
 
 // A chat turn. `intent`/`aside` are only ever set on apollo-role turns:
@@ -22,6 +29,11 @@ import { isEchoOfApolloTurn } from "./echoGuard";
 // metadata; asides persisted before the backend stored that metadata reload
 // with the `intent` tag but no citations.
 export interface ChatMessage {
+  // Client-only stable row key (DESIGN.md 5.3 "Rise"): set at creation, never
+  // sent to the backend. The provisional streamed reply keeps the in-flight
+  // row's id, and the settled turn keeps it again, so the wait row, the
+  // provisional reply and the settled reply are one keyed row.
+  id?: string;
   role: string;
   content: string;
   intent?: string;
@@ -34,6 +46,10 @@ export interface ChatMessage {
 // once Apollo's text is in the transcript; `grading` latches when the turn
 // turns out to be an auto-done and grading is running behind the reply.
 interface TurnProgress {
+  // Stable id of the in-flight row (wait → provisional reply → settled).
+  id: string;
+  // Trail words reached so far, from the `working` stage token.
+  stages: string[];
   note: string | null;
   replied: boolean;
   grading: boolean;
@@ -72,7 +88,6 @@ interface Props {
   // the button — the backend would silently treat ask_hoot as a normal
   // teaching turn. Missing field (older backend) reads as hidden.
   askHootAvailable?: boolean;
-  onKgUpdate: (kg: ApolloKG) => void;
   onCoverageSnapshot: (topics: CoveredTopic[]) => void;
   onDoneClicked: () => void;
   // Item #5: when chat detects a "done" intent and the student affirms,
@@ -94,6 +109,14 @@ interface Props {
   // both the staged-progress panel and the Done button's loading state, so the
   // two can never disagree about whether a grade is running.
   grading?: boolean;
+  // Presentation only: tells the page whether the transcript has any turn
+  // yet, so the problem band can collapse to its two-line clamp.
+  onHasConversation?: (has: boolean) => void;
+  // A session-action failure owned by the page (Done with nothing taught,
+  // Start over). Shown in the chat's one small error line, so the page has
+  // no error row of its own to push the stage around.
+  pageError?: ApolloApiError | Error | null;
+  onDismissPageError?: () => void;
 }
 
 // P2.2 pre-Done coverage. Both counts come from the chat response; the meter
@@ -134,50 +157,49 @@ export function doneWarningText(open: number): string {
   return `${subject} — Apollo's last question is one of them. Grade anyway?`;
 }
 
-// The owl animates only while Apollo is processing a turn; settled turns
-// hold the first frame so old answers don't read as still "thinking".
-function ApolloAvatar({ thinking = false }: { thinking?: boolean }) {
-  const ref = useRef<HTMLVideoElement | null>(null);
+function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
 
+function withIds(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((m) => (m.id ? m : { ...m, id: newId() }));
+}
+
+// Grace mirror for the dock swap: the composer stays (disabled) for the same
+// 600ms the grading panel hides its visible row, so a fast grade never
+// flashes the dock. Purely presentational; the grading component keeps its
+// own timers and contract.
+function useGraceElapsed(active: boolean): boolean {
+  const [fired, setFired] = useState(false);
   useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    if (thinking) {
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-    }
-  }, [thinking]);
-
-  return (
-    <video
-      ref={ref}
-      className="apollo-avatar"
-      src="/thinking.mp4"
-      autoPlay={thinking}
-      loop
-      muted
-      playsInline
-      preload="auto"
-      aria-hidden
-    />
-  );
+    if (!active) return;
+    const t = setTimeout(() => setFired(true), GRADING_PANEL_DELAY_MS);
+    return () => {
+      clearTimeout(t);
+      setFired(false);
+    };
+  }, [active]);
+  return active && fired;
 }
 
 export default function ApolloChat({
   sessionId,
   initialMessages,
   askHootAvailable = false,
-  onKgUpdate,
   onCoverageSnapshot,
   onDoneClicked,
   onDoneFromChat,
   initialCoverage = null,
   disabled,
   grading = false,
+  onHasConversation,
+  pageError = null,
+  onDismissPageError,
 }: Props) {
-  const [messages, setMessages] = useState(initialMessages);
-  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState(() => withIds(initialMessages));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
   const [askMode, setAskMode] = useState(false);
@@ -193,10 +215,14 @@ export default function ApolloChat({
   // meter and silently un-guard Done.
   const [coverage, setCoverage] = useState<GradedCoverage | null>(initialCoverage);
   const [confirmingDone, setConfirmingDone] = useState(false);
-  // Streamed-turn progress; null whenever a turn is not streaming.
+  // Streamed (or blocking) turn progress; null between turns.
   const [turn, setTurn] = useState<TurnProgress | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerRef = useRef<ComposerHandle | null>(null);
+  // The composer unmounts while the grading row is up. Its draft is mirrored here so a failed
+  // grade hands the student back what they had typed (the draft used to live in this component).
+  const draftStore = useRef("");
+  const dockRef = useRef<HTMLDivElement | null>(null);
   const keepTeachingRef = useRef<HTMLButtonElement | null>(null);
   const ASK_HOOT_CAP = 3;
   const askHootCapped = asideCount >= ASK_HOOT_CAP;
@@ -217,11 +243,9 @@ export default function ApolloChat({
 
   // Done is guarded, never blocked: with open graded topics a click opens the
   // warning, and grading requires an explicit "Grade anyway". The Done button
-  // itself is disabled while the warning is up, so a double-click (or a
-  // double-Enter — the button neither moves nor loses focus when the notice
-  // appears above the bottom-pinned band) can't blow past a warning the
-  // student never read. No coverage snapshot (older backend) ⇒ straight
-  // through, as before.
+  // itself is disabled while the warning is up, so a double-click can't blow
+  // past a warning the student never read. No coverage snapshot (older
+  // backend) ⇒ straight through, as before.
   function handleDoneClick() {
     if (coverage && coverage.open > 0) {
       setConfirmingDone(true);
@@ -234,30 +258,17 @@ export default function ApolloChat({
   // promises — instead of stranding it on the just-disabled Done button.
   function dismissDoneGuard() {
     setConfirmingDone(false);
-    requestAnimationFrame(() => textareaRef.current?.focus());
+    requestAnimationFrame(() => composerRef.current?.focus());
   }
 
-  function insertChar(ch: string) {
-    const ta = textareaRef.current;
-    if (!ta) {
-      setDraft((d) => d + ch);
-      return;
-    }
-    const start = ta.selectionStart ?? draft.length;
-    const end = ta.selectionEnd ?? draft.length;
-    const next = draft.slice(0, start) + ch + draft.slice(end);
-    setDraft(next);
-    requestAnimationFrame(() => {
-      ta.focus();
-      ta.setSelectionRange(start + ch.length, start + ch.length);
-    });
-  }
-
+  // Re-pin the transcript to the bottom on every change that adds height:
+  // a new row, the wait row, a new trail word, the reply landing.
+  const trailLength = turn?.stages.length ?? 0;
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [messages, sending]);
+  }, [messages, sending, trailLength]);
 
   // Move focus into the guard when it opens: the Done button goes disabled at
   // the same moment, and a keyboard student left focused on a disabled control
@@ -266,9 +277,10 @@ export default function ApolloChat({
     if (doneGuardOpen) keepTeachingRef.current?.focus();
   }, [doneGuardOpen]);
 
-  async function handleSend() {
-    if (!draft.trim() || sending) return;
-    const myMsg = draft.trim();
+  async function handleSend(rawDraft: string) {
+    if (disabled) return;
+    if (!rawDraft.trim() || sending) return;
+    const myMsg = rawDraft.trim();
     // Echo guard (P0.6): a message that is essentially Apollo's own last turn
     // copied back would be graded as the student's words. Confirm-gated, not
     // a hard block — window.confirm matches the restart precedent — and the
@@ -285,20 +297,25 @@ export default function ApolloChat({
       return;
     }
     const wasAskMode = askMode;
-    setDraft("");
+    composerRef.current?.clear();
+    draftStore.current = "";
     setError(null);
+    onDismissPageError?.();
     // The student kept teaching, so any pending Done warning is stale.
     setConfirmingDone(false);
-    setMessages((m) => [...m, { role: "student", content: myMsg }]);
+    setMessages((m) => [...m, { id: newId(), role: "student", content: myMsg }]);
     setSending(true);
 
     // The ONLY thing the kill switch changes is which awaited call produces
     // the `ChatResponse`. Everything downstream of it — the settled-turn
     // reconciliation, the error surface, the rollback rule — is one
-    // implementation shared by both transports, so the blocking path can
-    // never drift out from under the streaming one.
+    // implementation shared by both transports.
     const streaming = apolloTurnStreamingEnabled();
-    setTurn(streaming ? { note: null, replied: false, grading: false } : null);
+    // One id for the in-flight row on BOTH transports: the wait row, the
+    // provisional streamed reply and the first settled message share it, so
+    // the reply takes over the wait's row instead of replacing it.
+    const turnId = newId();
+    setTurn({ id: turnId, stages: [], note: null, replied: false, grading: false });
     // Local mirror of `turn.replied`: the settle and catch paths below need it
     // synchronously, and a React state read here would be one render behind.
     let replied = false;
@@ -308,15 +325,19 @@ export default function ApolloChat({
         ? await sendChatStreamed(sessionId, myMsg, wasAskMode, {
             onWorking: (stage, note) =>
               setTurn((t) =>
-                t ? { ...t, note, grading: t.grading || stage === GRADING_STAGE } : t,
+                t
+                  ? {
+                      ...t,
+                      note,
+                      stages: nextTrail(t.stages, stage),
+                      grading: t.grading || stage === GRADING_STAGE,
+                    }
+                  : t,
               ),
             onReply: (text) => {
-              // Guard, not an assertion: the contract says exactly one `reply`
-              // precedes the terminal event, but a second one would append a
-              // second provisional bubble while the settle path only ever
-              // slices ONE off — decapitating the turn before it. Ignore any
-              // repeat rather than let a backend regression corrupt the
-              // transcript.
+              // Guard, not an assertion: a second `reply` would append a
+              // second provisional row while the settle path only ever slices
+              // ONE off. Ignore any repeat.
               if (replied) return;
               replied = true;
               // Apollo's text is final at this point, so it goes into the
@@ -325,6 +346,7 @@ export default function ApolloChat({
               setMessages((m) => [
                 ...m,
                 {
+                  id: turnId,
                   role: "apollo",
                   content: text,
                   intent: wasAskMode ? "hoot_answer" : undefined,
@@ -337,12 +359,14 @@ export default function ApolloChat({
 
       // Reconcile from the terminal payload exactly as the blocking path
       // reconciles from its response body — they are the same object. The
-      // provisional streamed bubble is dropped first, because the settled
-      // shape may be two turns (a reference aside) rather than one.
-      setMessages((m) => [
-        ...(replied ? m.slice(0, -1) : m),
-        ...apolloTurnMessages(resp, wasAskMode),
-      ]);
+      // provisional streamed row is dropped first, because the settled shape
+      // may be two turns (a reference aside) rather than one. The first
+      // settled message keeps the in-flight row's id.
+      const settled = apolloTurnMessages(resp, wasAskMode).map((msg, i) => ({
+        ...msg,
+        id: i === 0 ? turnId : newId(),
+      }));
+      setMessages((m) => [...(replied ? m.slice(0, -1) : m), ...settled]);
       if (
         resp.message_kind === "reference_aside" &&
         resp.aside &&
@@ -350,12 +374,8 @@ export default function ApolloChat({
       ) {
         setAsideCount(resp.intent_executed.aside_count);
       }
-      // Ask-mode always exits once the response lands, aside or not: a submit
-      // that fell through to a normal teaching turn (flag off, or the concept
-      // isn't reference-eligible) is not an error, it just keeps the Hoot
-      // attribution for this live turn via `apolloTurnMessages`.
+      // Ask-mode always exits once the response lands, aside or not.
       if (wasAskMode) setAskMode(false);
-      onKgUpdate(resp.kg);
       onCoverageSnapshot(resp.covered_topics ?? []);
       const nextCoverage = readGradedCoverage(resp);
       if (nextCoverage) setCoverage(nextCoverage);
@@ -371,12 +391,11 @@ export default function ApolloChat({
       // the screen would be the dishonest option, not the safe one.
       //
       // `replied` is the RIGHT key for that rule, and the ordering is what
-      // makes it right: backend `chat.py` emits the reply phase (916), then
-      // persists the reply row (918 → `_persist_apollo_reply`, 322), and only
-      // then can any later failure raise an in-band `error` frame. So a reply
-      // the student has seen is already durable, and an error arriving after
-      // it does not un-persist the turn. Do not "fix" this to roll back
-      // unconditionally — that would delete a turn a refresh will show.
+      // makes it right: backend `chat.py` emits the reply phase, then
+      // persists the reply row, and only then can any later failure raise an
+      // in-band `error` frame. So a reply the student has seen is already
+      // durable. Do not "fix" this to roll back unconditionally — that would
+      // delete a turn a refresh will show.
       if (!replied) setMessages((m) => m.slice(0, -1));
     } finally {
       setSending(false);
@@ -385,262 +404,285 @@ export default function ApolloChat({
   }
 
   const hasConversation = messages.length > 0 || sending;
+  useEffect(() => {
+    onHasConversation?.(hasConversation);
+  }, [hasConversation, onHasConversation]);
   // Grading runs for a clicked Done (parent-owned `grading`) and for an
   // auto-done turn, which the stream announces mid-turn as `working(grading)`.
   // Both mount the SAME staged panel — mount/unmount is its whole API.
   const showGradingPanel = grading || turn?.grading === true;
+  const gradingVisible = useGraceElapsed(showGradingPanel);
+  // Keyboard focus must not fall to <body> when the compose block (Done button, textarea)
+  // unmounts for the grading row: park it on the dock, and hand it back to the composer if
+  // grading fails and the compose block returns.
+  const wasGradingVisible = useRef(false);
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (gradingVisible) {
+      wasGradingVisible.current = true;
+      if (dock && dock.contains(document.activeElement)) dock.focus({ preventScroll: true });
+    } else if (wasGradingVisible.current) {
+      wasGradingVisible.current = false;
+      const active = document.activeElement;
+      if (active === dock || active === document.body) requestAnimationFrame(() => composerRef.current?.focus());
+    }
+  }, [gradingVisible]);
   // The in-flight placeholder is the pre-reply affordance. Once Apollo's reply
   // is on screen it disappears — unless a LATER phase reports in (the contract
   // allows `working` after `reply`), in which case it comes back carrying that
-  // phase's copy. The grading phase is excluded because the staged panel below
-  // is already narrating it; two narrations of one wait is noise.
+  // phase's copy. The grading phase is excluded because the staged panel in
+  // the dock is already narrating it; two narrations of one wait is noise.
   const showThinkingTurn = !showGradingPanel && (!turn?.replied || turn.note !== null);
+  const waiting = sending && showThinkingTurn && turn !== null;
+  // Existing fallback copy until the first frame (the whole wait on the
+  // blocking transport).
+  const waitSentence = turn?.note ?? "thinking…";
+
+  // The one owl: on the wait row while waiting, in the dock once the grading
+  // row is visible, otherwise standing at the latest Apollo/Hoot row.
+  const lastReplyId = [...messages].reverse().find((m) => m.role !== "student")?.id;
+  const owlRowId = gradingVisible ? null : waiting ? "__wait__" : lastReplyId;
+
+  // One flat keyed array, so the wait row and the reply that replaces it are
+  // the same element to React and to AnimatePresence.
+  const rows: React.ReactNode[] = messages.map((m) => {
+    const id = m.id ?? "";
+    if (m.role === "student") {
+      return (
+        <Turn key={id} speaker="student" label="You">
+          <MathMarkdown kind="plain">{m.content}</MathMarkdown>
+        </Turn>
+      );
+    }
+    const owl =
+      owlRowId === id ? (
+        <Owl pose="stand" size="sm" flight="turn" className="turn__owl" />
+      ) : undefined;
+    const body = (
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.div
+          key="reply"
+          className="apollo-turn__reply"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.2, ease: EASE.out }}
+        >
+          {m.intent === "reference_aside" || m.intent === "hoot_answer" ? (
+            <div role="note" aria-label="Hoot — from the course materials">
+              <MathMarkdown kind="model" notes={false}>{m.content}</MathMarkdown>
+              <SourceNotes text={m.content} citations={m.aside?.citations ?? []} linkable={false} />
+            </div>
+          ) : (
+            <MathMarkdown kind="model">{m.content}</MathMarkdown>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    );
+    if (m.intent === "reference_aside" || m.intent === "hoot_answer") {
+      const inScope = m.aside ? m.aside.in_scope : true;
+      return (
+        <Turn
+          key={id}
+          speaker="hoot-aside"
+          label="Hoot"
+          sublabel={m.intent === "reference_aside" && inScope ? "from the course materials" : undefined}
+          inScope={inScope}
+          owl={owl}
+        >
+          {body}
+        </Turn>
+      );
+    }
+    return (
+      <Turn key={id} speaker="apollo" label="Apollo" owl={owl}>
+        {body}
+      </Turn>
+    );
+  });
+  if (waiting && turn) {
+    // Before the reply this row carries the in-flight id, so the reply
+    // takes over this exact row; a phase reported AFTER the reply gets its
+    // own row below it.
+    const waitKey = turn.replied ? `${turn.id}:later` : turn.id;
+    rows.push(
+      <Turn
+        key={waitKey}
+        // askMode is still true while an ask-mode send is in flight, so it
+        // names the speaker the student is actually waiting on.
+        speaker={askMode ? "hoot-aside" : "apollo"}
+        label={askMode ? "Hoot" : "Apollo"}
+        busy
+        owl={<Owl pose="flying" size="sm" flight="turn" className="turn__owl" />}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key="wait"
+            exit={{ opacity: 0, y: "-100%", transition: { duration: 0.2 } }}
+          >
+            <ApolloTurnWait sentence={waitSentence} stages={turn.stages} />
+          </motion.div>
+        </AnimatePresence>
+      </Turn>,
+    );
+  }
+
+  const sendLabel = sending ? "Sending…" : askMode ? "Ask" : "Send";
 
   return (
-    <section className="apollo-chat">
-      <div ref={scrollRef} className="apollo-chat__scroll">
-        {hasConversation ? (
-          <div className="apollo-scrollback">
-            {messages.map((m, i) => {
-              if (m.role === "student") {
-                return (
-                  <div key={i} className="apollo-turn apollo-turn--student">
-                    <div className="msg-user prose md-body">
-                      <MathMarkdown>{m.content}</MathMarkdown>
-                    </div>
-                  </div>
-                );
-              }
-              if (m.intent === "reference_aside" || m.intent === "hoot_answer") {
-                return (
-                  <div key={i} className="apollo-turn apollo-turn--apollo">
-                    <ApolloAvatar />
-                    <div
-                      className="apollo-turn__body apollo-aside"
-                      role="note"
-                      aria-label="Hoot — from the course materials"
-                      data-in-scope={m.aside ? m.aside.in_scope : true}
-                    >
-                      <span className="eyebrow" aria-hidden>
-                        {m.intent === "reference_aside"
-                          ? "Hoot — from the course materials"
-                          : "Hoot"}
-                      </span>
-                      <div className="prose md-body">
-                        <MathMarkdown>{m.content}</MathMarkdown>
-                      </div>
-                      {m.aside && m.aside.citations.length > 0 && (
-                        <div className="msg-ai__sources">
-                          <span className="msg-ai__sources-label">
-                            Sources referenced
-                          </span>
-                          {m.aside.citations.map((c, ci) => (
-                            <CitationChip key={ci} meta={c} />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div key={i} className="apollo-turn apollo-turn--apollo">
-                  <ApolloAvatar />
-                  <div className="apollo-turn__body msg-ai">
-                    <span className="eyebrow">Apollo</span>
-                    <div className="prose md-body">
-                      <MathMarkdown>{m.content}</MathMarkdown>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            {sending && showThinkingTurn && (
-              <div className="apollo-turn apollo-turn--apollo" aria-live="polite">
-                <ApolloAvatar thinking />
-                {/* askMode is still true while an ask-mode send is in flight
-                    (it only resets after the response), so it names the
-                    speaker the student is actually waiting on. */}
-                <div className={`apollo-turn__body ${askMode ? "apollo-aside" : "msg-ai"}`}>
-                  <span className="eyebrow">{askMode ? "Hoot" : "Apollo"}</span>
-                  {/* Streamed turns replace the static word with the backend's
-                      own phase copy, which is why activity is visible inside a
-                      second instead of after the whole 10-17s turn. The
-                      blocking path (and the gap before the first frame) keeps
-                      "thinking…" exactly as before. */}
-                  <em className="note" style={{ margin: 0 }}>
-                    {turn?.note ?? "thinking…"}
-                  </em>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="apollo-chat__welcome">
-            <OwlVideo className="empty-greeting__owl" />
-            <p className="empty-greeting__note">
-              I&apos;m listening — walk me through your thinking.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="apollo-chat__composer">
-        <ApolloErrorSurface error={error} onDismiss={() => setError(null)} />
-
-        <SpecialCharsPalette onInsert={insertChar} />
-
-        <textarea
-          ref={textareaRef}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={
-            askMode
-              ? "Ask a question about the course material…"
-              : "Teach Apollo in your own words…"
-          }
-          rows={3}
-          disabled={disabled || sending}
-          className={`textarea ${askMode ? "apollo-textarea--ask-mode" : ""}`}
-        />
-
-        <div className="apollo-chat__send-row">
-          {askHootAvailable && (
-          <div className="apollo-ask-hoot" aria-live="polite">
-            {askMode ? (
-              <>
-                <span className="apollo-ask-hoot__status">
-                  Type in your question above and click &apos;Ask&apos;
-                </span>
-                <button
-                  onClick={cancelAskMode}
-                  type="button"
-                  className="ui-button ui-button--ghost ui-button--small"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={enterAskMode}
-                disabled={disabled || sending || askHootCapped}
-                type="button"
-                title={
-                  askHootCapped
-                    ? "You've used all 3 Ask Hoot questions for this session."
-                    : undefined
-                }
-                aria-label={
-                  askHootCapped
-                    ? "Unsure? Ask Hoot! You've used all 3 Ask Hoot questions for this session."
-                    : "Unsure? Ask Hoot!"
-                }
-                className="ui-button ui-button--small apollo-ask-hoot__button"
-              >
-                Unsure? Ask Hoot!
-              </button>
-            )}
-          </div>
-          )}
-          <button
-            onClick={handleSend}
-            disabled={disabled || sending || !draft.trim()}
-            type="button"
-            className="ui-button ui-button--primary ui-button--small"
-          >
-            {sending ? "Sending…" : askMode ? "Ask" : "Send"}
-          </button>
-        </div>
-
-        {doneGuardOpen && coverage && (
-          <div className="notice apollo-finish-confirm" data-tone="warning" role="alert">
-            <span className="eyebrow">Before you finish</span>
-            <p className="apollo-finish-confirm__text">{doneWarningText(coverage.open)}</p>
-            <div className="apollo-finish-confirm__actions">
-              <button
-                ref={keepTeachingRef}
-                onClick={dismissDoneGuard}
-                type="button"
-                className="ui-button ui-button--primary ui-button--small"
-              >
-                Keep teaching
-              </button>
-              <button
-                onClick={() => {
-                  setConfirmingDone(false);
-                  onDoneClicked();
-                }}
-                disabled={disabled || sending}
-                type="button"
-                className="ui-button ui-button--ghost ui-button--small"
-              >
-                Grade anyway
-              </button>
+    <section className="apollo-stage apollo-chat">
+      <motion.div ref={scrollRef} className="scroller" layoutScroll>
+        <div className="folio">
+          {!hasConversation && (
+            // Apollo and its opening line sit together: the owl, and the line as a
+            // speech bubble coming from it. The owl carries `flight`, so it flies
+            // from here to its first transcript row.
+            <div className="apollo-chat__welcome">
+              <Owl pose="stand" size="md" flight="turn" />
+              <p className="apollo-bubble">I&apos;m listening — walk me through your thinking.</p>
             </div>
-          </div>
-        )}
-
-        {/* Staged progress for the 6-20s grade. Mounted only while a grade is
-            actually in flight, so its own timers start and stop with it; the
-            reveal is this unmounting when the parent swaps in the report.
-            Two mount sites, one component: the clicked-Done request (parent
-            `grading`) and an auto-done turn, whose stream announces grading
-            after it has already released Apollo's reply. Nothing below
-            changes — the Done button keeps its spinner and label, and the
-            meter/guard are untouched. */}
-        {showGradingPanel && <ApolloGradingProgress />}
-
-        <div className="apollo-finish">
-          <div className="apollo-finish__copy">
-            <span className="eyebrow">Finished teaching?</span>
-            <p className="apollo-finish__note">
-              Apollo will try to solve the problem using only what you taught
-              it.
-            </p>
-            {coverage && (
-              <div className="apollo-finish__meter" data-open={coverage.open > 0}>
-                <div
-                  className="apollo-finish__meter-track"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={coverage.total}
-                  aria-valuenow={coverage.total - coverage.open}
-                  aria-label="Topics addressed"
-                >
-                  <div
-                    className="apollo-finish__meter-fill"
-                    style={{
-                      width: `${Math.round(
-                        ((coverage.total - coverage.open) / coverage.total) * 100,
-                      )}%`,
-                    }}
-                  />
-                </div>
-                <span className="apollo-finish__meter-label">
-                  {coverageMeterLabel(coverage)}
-                </span>
-              </div>
-            )}
-          </div>
-          <button
-            onClick={handleDoneClick}
-            disabled={disabled || sending || doneGuardOpen}
-            type="button"
-            className="ui-button ui-button--done"
+          )}
+          {/* Always mounted: its role="status" paragraph must exist, empty,
+              before the first wait sentence arrives or it is not announced. */}
+          <Transcript
+            conversationKey={`apollo-${sessionId}`}
+            status={waiting ? waitSentence.replaceAll("...", "…") : ""}
           >
-            {/* Keyed on `showGradingPanel`, NOT `busy`. `busy` is also raised
-                by "Start over", which made the button claim "Grading your
-                teaching…" during a restart; and it is NOT raised by an
-                auto-done, which left it reading "I'm done teaching" while a
-                grade was actually running. The same condition that mounts the
-                staged panel is the honest one for this label — the button and
-                the panel now always agree about whether a grade is in
-                flight. */}
-            {showGradingPanel && <span className="ui-button__spinner" aria-hidden />}
-            {showGradingPanel ? "Grading your teaching…" : "I'm done teaching"}
-          </button>
+            {rows}
+          </Transcript>
         </div>
-      </div>
+      </motion.div>
+
+      {/* layout="position": the dock's height change slides its top edge. A
+          full `layout` animates size by scale and visibly stretched the
+          composer and the grading row during the swap. */}
+      <motion.div ref={dockRef} tabIndex={-1} layout="position" className="dock apollo-dock" transition={{ layout: { duration: DUR.roll, ease: EASE.out } }}>
+        <div className="folio apollo-dock__inner">
+          <AnimatePresence initial={false}>
+            {doneGuardOpen && coverage && (
+              <Notice key="done-guard" tone="warning" role="alert" label="Before you finish">
+                <p className="apollo-guard__text">{doneWarningText(coverage.open)}</p>
+                <div className="confirm__actions">
+                  <button
+                    ref={keepTeachingRef}
+                    onClick={dismissDoneGuard}
+                    type="button"
+                    className="btn btn--sm"
+                  >
+                    Keep teaching
+                  </button>
+                  <button
+                    onClick={() => {
+                      setConfirmingDone(false);
+                      onDoneClicked();
+                    }}
+                    disabled={disabled || sending}
+                    type="button"
+                    className="link link--ui"
+                  >
+                    Grade anyway
+                  </button>
+                </div>
+              </Notice>
+            )}
+          </AnimatePresence>
+
+          {/* One small line floating just above the dock's content: it fades in
+              place and takes no room, so nothing moves when an error arrives. */}
+          <div className="apollo-error-slot">
+            <ApolloErrorSurface
+              compact
+              error={error ?? pageError}
+              onDismiss={() => {
+                setError(null);
+                onDismissPageError?.();
+              }}
+            />
+          </div>
+
+          {/* Staged progress for the 6-20s grade. Mounted at t=0 of the grade
+              (its live region must exist, empty, from the start); its visible
+              row appears after its own 600ms grace. ONE mount site for both
+              drivers: the clicked-Done request (parent `grading`) and an
+              auto-done turn (`turn.grading`). Never `busy`. */}
+          {showGradingPanel && <ApolloGradingProgress />}
+
+          <AnimatePresence mode="popLayout" initial={false}>
+            {!gradingVisible && (
+              <motion.div
+                key="compose"
+                className="apollo-dock__compose"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: DUR.swap }}
+              >
+                <Composer
+                  ref={composerRef}
+                  draftStore={draftStore}
+                  onSend={(text) => void handleSend(text)}
+                  placeholder={
+                    askMode
+                      ? "Ask a question about the course material…"
+                      : "Teach Apollo in your own words…"
+                  }
+                  busy={disabled || sending}
+                  inputDisabled={disabled || sending}
+                  sendLabel={sendLabel}
+                  mode={askMode ? "ask" : undefined}
+                  header={
+                    askHootAvailable ? (
+                      // Folds open/closed (grid rows) instead of mounting, so the composer
+                      // grows by the line rather than jumping. The live region stays
+                      // separate and only carries text while ask mode is on.
+                      <div className="apollo-ask-fold" data-open={askMode}>
+                        <div inert={!askMode || undefined} aria-hidden={!askMode || undefined}>
+                          <div className="apollo-ask-status t-label">
+                            <span>Type in your question above and click &apos;Ask&apos;</span>
+                            <button onClick={cancelAskMode} type="button" className="link link--ui">
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                        <span className="sr-only" aria-live="polite">
+                          {askMode ? "Type in your question above and click 'Ask'" : ""}
+                        </span>
+                      </div>
+                    ) : undefined
+                  }
+                  extraActions={
+                    askHootAvailable && !askMode ? (
+                      <button
+                        onClick={enterAskMode}
+                        disabled={disabled || sending || askHootCapped}
+                        type="button"
+                        title={
+                          askHootCapped
+                            ? "You've used all 3 Ask Hoot questions for this session."
+                            : undefined
+                        }
+                        aria-label={
+                          askHootCapped
+                            ? "Unsure? Ask Hoot! You've used all 3 Ask Hoot questions for this session."
+                            : "Unsure? Ask Hoot!"
+                        }
+                        className="link link--ui apollo-ask-hoot"
+                      >
+                        Unsure? Ask Hoot!
+                      </button>
+                    ) : undefined
+                  }
+                />
+                <ApolloFinishLine
+                  coverage={coverage}
+                  grading={showGradingPanel}
+                  doneDisabled={!!disabled || sending || doneGuardOpen}
+                  onDone={handleDoneClick}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </motion.div>
     </section>
   );
 }

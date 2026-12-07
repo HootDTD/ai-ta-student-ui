@@ -3,7 +3,7 @@ doc: hoot/_index
 description: Hoot QA pages + proxies router (documents shared proxy pattern)
 owns: []
 related: []
-last_verified: 2026-07-25
+last_verified: 2026-12-06
 stub: false
 ---
 
@@ -11,12 +11,16 @@ stub: false
 
 | Doc | One-liner | Owns |
 |---|---|---|
-| [chat-home-page.md](chat-home-page.md) | The big multi-purpose home (auth, class picker, streaming Q&A, sidebar, report) | `app/page.tsx` |
+| [chat-home-page.md](chat-home-page.md) | The big multi-purpose home (auth, class picker, streaming Q&A, history, report) | `app/page.tsx` |
+| [chat-shell.md](chat-shell.md) | Hoot layout shell, sidebar, Courses and Chats views, staged thinking body | `components/hoot/{HootShell,HootHistoryRail,HootCourses,HootChats,HootThinking}`, `hoot.css` |
 | [join-page.md](join-page.md) | Invite-link redemption | `app/join/[code]/page.tsx` |
-| [report-viewer-page.md](report-viewer-page.md) | Backend AI-use report viewer | `app/report/[id]/page.tsx` |
+| [report-viewer-page.md](report-viewer-page.md) | Backend AI-use report viewer | `app/report/[id]/page.tsx`, `report-viewer.css` |
 | [qa-proxies.md](qa-proxies.md) | 6 ask/chats/classes proxies | `ask`, `ask/stream`, `chats`, `chats/[chat_id]`, `classes`, `my-classes` |
 | [enrollment-proxies.md](enrollment-proxies.md) | 2 invite-links proxies | `invite-links/resolve/[code]`, `invite-links/redeem/[code]` |
 | [report-proxies.md](report-proxies.md) | 2 reports/ai-use proxies | `reports/ai-use/[id]`, `reports/ai-use/[id]/pdf` |
+
+`components/hoot/SignInForm.tsx` is shared with the join page and documented in
+`shared-ui/entry-chrome`.
 
 ## Shared proxy pattern (all 26 `app/api/**` handlers, hoot + apollo)
 Every proxy leaf references this — the leaf lists only route→backend path plus

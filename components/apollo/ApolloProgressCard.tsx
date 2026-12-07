@@ -1,6 +1,8 @@
 "use client";
 
 import type { StudentProgress } from "@/lib/apollo/api";
+import { Meter } from "@/components/ui/Meter";
+import { WaitLine } from "@/components/wait/WaitLine";
 
 // Tier thresholds mirror apollo/overseer/xp.py::LEVEL_TIERS. If you change
 // one, change both — drift here silently miscomputes the progress bar.
@@ -29,15 +31,7 @@ export default function ApolloProgressCard({ progress }: Props) {
         data-loading="true"
         aria-label="Loading your Apollo progress"
       >
-        <div className="apollo-progress-card__row">
-          <div className="apollo-progress-card__identity">
-            <span className="apollo-progress-card__title">Loading progress…</span>
-          </div>
-          <div className="apollo-progress-card__bar-track" aria-hidden>
-            <div className="apollo-progress-card__bar-fill" style={{ width: "0%" }} />
-          </div>
-          <div className="apollo-progress-card__meta" aria-hidden>&nbsp;</div>
-        </div>
+        <WaitLine text="Loading progress…" />
       </section>
     );
   }
@@ -70,37 +64,28 @@ export default function ApolloProgressCard({ progress }: Props) {
       data-max={isMax ? "true" : "false"}
       aria-label={`${progress.title}, level ${level}, ${progress.xp_total} experience points`}
     >
-      <div className="apollo-progress-card__row">
-        <div className="apollo-progress-card__identity">
-          <span className="apollo-progress-card__title">{progress.title}</span>
-          <span className="apollo-progress-card__level">
-            Level {level}
-            {isMax && " · Max"}
-          </span>
-        </div>
+      <div className="apollo-progress-card__figure">
+        <span className="t-figure">{progress.title}</span>
+        <span className="t-small">
+          Level {level}
+          {isMax && " · Max"}
+        </span>
+      </div>
 
-        <div
-          className="apollo-progress-card__bar-track"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(percentFilled)}
-        >
-          <div
-            className="apollo-progress-card__bar-fill"
-            style={{ width: `${percentFilled}%` }}
+      <div className="apollo-progress-card__figure">
+        <span className="t-figure">{formatXp(progress.xp_total)} XP</span>
+        <span className="t-small">
+          {isMax
+            ? "Highest tier reached"
+            : `${formatXp(xpToNext)} to ${nextTier.title}`}
+        </span>
+        {/* XP progress is allowed to carry a quantity (not a grade). */}
+        <div className="apollo-progress-card__bar">
+          <Meter
+            value={Math.round(percentFilled)}
+            max={100}
+            label={isMax ? "Highest tier reached" : `Progress to ${nextTier.title}`}
           />
-        </div>
-
-        <div className="apollo-progress-card__meta">
-          <span className="apollo-progress-card__xp">
-            {formatXp(progress.xp_total)} XP
-          </span>
-          <span className="apollo-progress-card__next">
-            {isMax
-              ? "Highest tier reached"
-              : `${formatXp(xpToNext)} to ${nextTier.title}`}
-          </span>
         </div>
       </div>
     </section>

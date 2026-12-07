@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import Dropzone from 'react-dropzone';
-import { Send, X, ImagePlus, Paperclip, ChevronDown, MoreVertical, Sun, Moon, Plus, MessageSquare, PanelLeftClose, PanelLeft, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { PanelLeft } from 'lucide-react';
 import Image from 'next/image';
 import MathMarkdown from '@/components/MathMarkdown';
 import {
@@ -17,17 +16,35 @@ import {
   signUpWithPassword,
   type StoredSession,
 } from './lib/auth';
-import { CitationChip, type CitationMeta } from '@/components/CitationChip';
-import SpecialCharsPalette from '@/components/SpecialCharsPalette';
+import type { CitationMeta } from '@/components/CitationChip';
+import { SourceNotes } from '@/components/chat/SourceNotes';
 import AuthBrand from '@/components/AuthBrand';
 import BootScreen from '@/components/BootScreen';
-import OwlVideo from '@/components/OwlVideo';
-import { startSessionFromHoot, listMyClasses, ApolloApiError } from '@/lib/apollo/api';
+import SignInForm from '@/components/hoot/SignInForm';
+import { Owl } from '@/components/owl/Owl';
+import { TopBar } from '@/components/shell/TopBar';
+import { AppMenu } from '@/components/shell/AppMenu';
+import { Notice } from '@/components/ui/Notice';
+import { Transcript } from '@/components/chat/Transcript';
+import { Turn } from '@/components/chat/Turn';
+import { Composer, type ComposerHandle } from '@/components/chat/Composer';
+import { JumpToLatest } from '@/components/chat/JumpToLatest';
+import { HootShell } from '@/components/hoot/HootShell';
+import { sheetIsModal } from '@/components/ui/Sheet';
+import { HootHistoryRail } from '@/components/hoot/HootHistoryRail';
+import { HootCourses } from '@/components/hoot/HootCourses';
+import { HootChats } from '@/components/hoot/HootChats';
+import { HootThinking, HOOT_STAGE_WORDS } from '@/components/hoot/HootThinking';
+import { StageTrail } from '@/components/wait/StageTrail';
+import { DUR, EASE } from '@/lib/motion';
+import { listMyClasses } from '@/lib/apollo/api';
 import { APOLLO_ONLY } from '@/lib/flags';
 import { readSseFrames } from '@/lib/sse';
 
 type Attachment = { name: string; type: string; dataUrl: string; size: number };
 type Message = {
+  /** Client-only stable id for row keys and enter animations (never sent to the backend). */
+  id: string;
   role: 'user' | 'assistant';
   content: string;
   attachments?: Attachment[];
@@ -138,6 +155,16 @@ function parseAnswer(fullText: string): ParsedAnswer {
   return { answerText, citations: citations && citations.length ? citations : null, results };
 }
 
+function newMessageId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Error turns the stream/HTTP/network paths already produce (presentation only). */
+function isErrorContent(content: string): boolean {
+  return content.startsWith('[error]') || content === 'Error connecting to AI service.';
+}
+
 async function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -191,7 +218,6 @@ export default function Page() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState('');
@@ -199,73 +225,39 @@ export default function Page() {
   const [classesLoading, setClassesLoading] = useState(true);
   const [classesError, setClassesError] = useState<string | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
-  const [classDropdownOpen, setClassDropdownOpen] = useState(false);
-  const classDropdownRef = useRef<HTMLDivElement>(null);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
-  const headerMenuRef = useRef<HTMLDivElement>(null);
-  const [darkMode, setDarkMode] = useState(false);
+  const [waitStages, setWaitStages] = useState<string[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Main column: the chatbot, the Courses view (every course as a card), or the Chats view (past chats by course).
+  const [view, setView] = useState<'chat' | 'courses' | 'chats'>('chat');
+  // Chats view: the one course shown, or null for all courses.
+  const [chatsFilter, setChatsFilter] = useState<number | null>(null);
   const [chatList, setChatList] = useState<ChatSummary[]>([]);
   const [chatListLoading, setChatListLoading] = useState(false);
   const [loadingChatId, setLoadingChatId] = useState<string | null>(null);
-  const [apolloError, setApolloError] = useState<string | null>(null);
-  const [apolloStarting, setApolloStarting] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    const stored = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark = stored ? stored === 'dark' : prefersDark;
-    setDarkMode(isDark);
-    document.documentElement.classList.toggle('dark', isDark);
-  }, []);
-
-  const toggleTheme = () => {
-    const next = !darkMode;
-    document.documentElement.classList.add('theme-transition');
-    setDarkMode(next);
-    document.documentElement.classList.toggle('dark', next);
-    localStorage.setItem('theme', next ? 'dark' : 'light');
-    setTimeout(() => document.documentElement.classList.remove('theme-transition'), 450);
-  };
   const [formError, setFormError] = useState<string | null>(null);
   const [chatId, setChatId] = useState<string>('');
   const SHOW_PREVIEWS =
     (process.env.NEXT_PUBLIC_SHOW_CITATION_PREVIEWS || '').toString().trim() === '1';
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const composerRef = useRef<ComposerHandle>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
 
-  function insertChar(ch: string) {
-    const ta = inputRef.current;
-    if (!ta) {
-      setInput((d) => d + ch);
-      return;
-    }
-    const start = ta.selectionStart ?? input.length;
-    const end = ta.selectionEnd ?? input.length;
-    const next = input.slice(0, start) + ch + input.slice(end);
-    setInput(next);
-    requestAnimationFrame(() => {
-      ta.focus();
-      ta.setSelectionRange(start + ch.length, start + ch.length);
-    });
+  // On wide screens the rail starts open: set during the render that first mounts the signed-in shell (React
+  // re-renders before committing), so the in-layout column is present from its first frame with no opening
+  // animation. authReady is only set in an effect, so this never runs during hydration; below 1200px the
+  // modal sheet stays closed.
+  const [railDefaulted, setRailDefaulted] = useState(false);
+  if (authReady && session && SUPABASE_AUTH_ENABLED && !APOLLO_ONLY && !railDefaulted) {
+    setRailDefaulted(true);
+    if (!sheetIsModal()) setSidebarOpen(true);
   }
 
   const selectedClassObj = classOptions.find((c) => c.id === selectedClassId);
   const accessToken = session?.access_token || '';
   const accountLabel = session?.user_email || session?.user_id || 'this account';
-
-  const APOLLO_VERBS = [
-    'scouring', 'flying', 'soaring', 'diving', 'gliding', 'swooping',
-    'searching', 'scanning', 'fluttering', 'burrowing', 'navigating',
-    'rummaging', 'combing', 'rifling', 'hunting', 'perching on',
-    'hooting at', 'pecking through', 'roosting in', 'nesting in',
-  ];
-  const apolloVerb = useMemo(
-    () => APOLLO_VERBS[Math.floor(Math.random() * APOLLO_VERBS.length)],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loading],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -303,22 +295,38 @@ export default function Page() {
     };
   }, []);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (classDropdownRef.current && !classDropdownRef.current.contains(e.target as Node)) {
-        setClassDropdownOpen(false);
-      }
-      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target as Node)) {
-        setHeaderMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+  // Follow mode: stick to the bottom only while the reader is within 80px of it.
+  const onScrollerScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight <= 80;
+    followRef.current = near;
+    setShowJump(!near);
   }, []);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages]);
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (el && view === 'chat' && followRef.current) el.scrollTop = el.scrollHeight;
+  }, [messages, waitStages, view]);
+  // The scroller is shared by the views: Courses and Chats open at their top, the chat comes back pinned to its end.
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    if (view === 'chat') {
+      followRef.current = true;
+      setShowJump(false);
+      el.scrollTop = el.scrollHeight;
+    } else {
+      el.scrollTop = 0;
+    }
+  }, [view]);
+  const jumpToLatest = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    followRef.current = true;
+    setShowJump(false);
+  }, []);
 
   useEffect(() => {
     if (!authReady) return;
@@ -388,14 +396,15 @@ export default function Page() {
     createNewChatId();
   }, [session, createNewChatId]);
 
+  // Every chat of the user, across classes (each row carries its search_space_id); the rail groups them by class.
   const fetchChatList = useCallback(async () => {
-    if (!accessToken || !selectedClassId) {
+    if (!accessToken) {
       setChatList([]);
       return;
     }
     setChatListLoading(true);
     try {
-      const resp = await fetch(`/api/chats?search_space_id=${selectedClassId}`, {
+      const resp = await fetch('/api/chats', {
         cache: 'no-store',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -407,15 +416,15 @@ export default function Page() {
     } finally {
       setChatListLoading(false);
     }
-  }, [accessToken, selectedClassId]);
+  }, [accessToken]);
 
   useEffect(() => {
-    if (!authReady || !accessToken || !selectedClassId) {
+    if (!authReady || !accessToken) {
       setChatList([]);
       return;
     }
     void fetchChatList();
-  }, [authReady, accessToken, selectedClassId, fetchChatList]);
+  }, [authReady, accessToken, fetchChatList]);
 
   // Pick up proactive token refreshes: <SessionRefresher /> (app/layout.tsx)
   // keeps the localStorage session fresh; this page holds the token in React
@@ -457,17 +466,50 @@ export default function Page() {
     };
   }, [authReady, session, router]);
 
+  // Picking a chat only dismisses the rail when it is a modal sheet covering the page (narrow screens).
+  // As the in-layout sidebar it stays open until the student presses the sidebar button.
+  const dismissRailSheet = useCallback(() => {
+    if (sheetIsModal()) setSidebarOpen(false);
+  }, []);
+
+  // A chat belongs to its course: the backend rejects a chat sent under another course ("search_space_id
+  // mismatch"), so switching course always starts a fresh chat there.
   const handleNewChat = useCallback(() => {
     createNewChatId();
-    setSidebarOpen(false);
-  }, [createNewChatId]);
+    setFormError(null);
+    setView('chat');
+    dismissRailSheet();
+  }, [createNewChatId, dismissRailSheet]);
 
-  const handleLoadChat = useCallback(async (targetChatId: string) => {
+  // Sidebar course row or Courses card: open that course's chatbot. The current course keeps its open chat.
+  const handleSelectClass = useCallback((classId: number) => {
+    if (classId !== selectedClassId) {
+      setSelectedClassId(classId);
+      createNewChatId();
+      setFormError(null);
+    }
+    setView('chat');
+    dismissRailSheet();
+  }, [selectedClassId, createNewChatId, dismissRailSheet]);
+
+  const handleOpenCourses = useCallback(() => {
+    setView('courses');
+    dismissRailSheet();
+  }, [dismissRailSheet]);
+
+  const handleOpenChats = useCallback((classId: number | null) => {
+    setChatsFilter(classId);
+    setView('chats');
+    dismissRailSheet();
+  }, [dismissRailSheet]);
+
+  const handleLoadChat = useCallback(async (targetChatId: string, classId: number) => {
     if (!accessToken) {
       return;
     }
     if (targetChatId === chatId) {
-      setSidebarOpen(false);
+      setView('chat');
+      dismissRailSheet();
       return;
     }
     setLoadingChatId(targetChatId);
@@ -487,21 +529,24 @@ export default function Page() {
         citations?: CitationMeta[];
       }>;
       const loadedMessages: Message[] = turns.map((t) => ({
+        id: newMessageId(),
         role: t.role as 'user' | 'assistant',
         content: t.content || '',
         created_at: t.created_at || '',
         attachments: t.attachments,
         citations: Array.isArray(t.citations) ? t.citations : [],
       }));
+      setSelectedClassId(classId);
       setChatId(targetChatId);
       setMessages(loadedMessages);
-      setSidebarOpen(false);
+      setView('chat');
+      dismissRailSheet();
     } catch {
       setFormError('Failed to load chat history.');
     } finally {
       setLoadingChatId(null);
     }
-  }, [accessToken, chatId]);
+  }, [accessToken, chatId, dismissRailSheet]);
 
   const handleDeleteChat = useCallback(async (targetChatId: string) => {
     if (!accessToken) return;
@@ -536,15 +581,6 @@ export default function Page() {
     );
     setAttachments((prev) => [...prev, ...converted]);
   }, []);
-
-  const onPaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = Array.from(e.clipboardData.items);
-    const files = items
-      .filter((i) => i.type.startsWith('image/'))
-      .map((i) => i.getAsFile())
-      .filter(Boolean) as File[];
-    if (files.length) await addFiles(files);
-  };
 
   const removeAttachment = (idx: number) =>
     setAttachments((prev) => prev.filter((_, i) => i !== idx));
@@ -600,42 +636,21 @@ export default function Page() {
     }
   };
 
-  const startApollo = async () => {
-    setApolloError(null);
-    setApolloStarting(true);
-    try {
-      if (!selectedClassId) {
-        setApolloError('Pick a class before starting Apollo.');
-        return;
-      }
-      const transcript = messages.map((m) => `${m.role}: ${m.content}`).join('\n');
-      const { session_id } = await startSessionFromHoot(selectedClassId, transcript);
-      router.push(`/apollo?session=${session_id}&class=${selectedClassId}`);
-    } catch (err) {
-      if (err instanceof ApolloApiError && err.errorCode === 'no_matching_concept') {
-        setApolloError("Apollo doesn't cover this topic yet.");
-      } else {
-        setApolloError((err as Error).message);
-      }
-    } finally {
-      setApolloStarting(false);
-    }
-  };
-
   const handleSignOut = () => {
     clearStoredSession();
     setSession(null);
     setMessages([]);
-    setInput('');
+    composerRef.current?.clear();
     setAttachments([]);
     setClassOptions([]);
     setSelectedClassId(null);
     setChatId('');
     setChatList([]);
     setSidebarOpen(false);
+    setView('chat');
   };
 
-  const send = async () => {
+  const send = async (input: string) => {
     const questionText = input.trim();
     const attachmentsToSend = attachments;
     if (!questionText && attachmentsToSend.length === 0) return;
@@ -655,17 +670,20 @@ export default function Page() {
 
     const now = new Date().toISOString();
     const userMessage: Message = {
+      id: newMessageId(),
       role: 'user',
       content: questionText,
       attachments: attachmentsToSend,
       created_at: now,
     };
-    const assistantPlaceholder: Message = { role: 'assistant', content: '', created_at: now };
+    const assistantPlaceholder: Message = { id: newMessageId(), role: 'assistant', content: '', created_at: now };
     const nextMessages = [...messages, userMessage, assistantPlaceholder];
     const aiIndex = messages.length + 1;
 
     setMessages(nextMessages);
-    setInput('');
+    composerRef.current?.clear();
+    followRef.current = true;
+    setWaitStages([]);
     setAttachments([]);
     setLoading(true);
 
@@ -714,10 +732,13 @@ export default function Page() {
           const payload = JSON.parse(frame.data);
           if (frame.event === 'status') {
             setLoadingStatus(payload.message || '');
+            const word = typeof payload.stage === 'string' ? HOOT_STAGE_WORDS[payload.stage] : undefined;
+            if (word) setWaitStages((prev) => (prev.includes(word) ? prev : [...prev, word]));
           } else if (frame.event === 'reasoning') {
             // Reasoning deltas are intentionally not surfaced to students.
           } else if (frame.event === 'token') {
             streamedAnswer += typeof payload.text === 'string' ? payload.text : '';
+            setWaitStages((prev) => (prev.includes('Writing') ? prev : [...prev, 'Writing']));
             setMessages((prev) =>
               prev.map((m, idx) => (idx === aiIndex ? { ...m, content: streamedAnswer } : m)),
             );
@@ -743,14 +764,8 @@ export default function Page() {
     } finally {
       setLoading(false);
       setLoadingStatus('');
+      setWaitStages([]);
       void fetchChatList();
-    }
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      send();
     }
   };
 
@@ -916,60 +931,35 @@ export default function Page() {
   };
 
   if (!authReady) {
-    return (
-      <div className="auth-screen">
-        <BootScreen />
-      </div>
-    );
+    return <BootScreen />;
   }
 
   if (!SUPABASE_AUTH_ENABLED) {
     return (
-      <div className="auth-screen">
-        <div className="auth-card">
-          <AuthBrand />
-          <div className="notice" data-tone="danger">Hoot isn&apos;t fully set up yet. Please contact your administrator.</div>
-        </div>
-      </div>
+      <main className="entry">
+        <AuthBrand />
+        <div className="notice" data-tone="danger" role="alert">Hoot isn&apos;t fully set up yet. Please contact your administrator.</div>
+      </main>
     );
   }
 
   if (!session) {
     return (
-      <div className="auth-screen">
-        <form onSubmit={handleSignIn} className="auth-card">
-          <AuthBrand />
-          {authError && <div className="notice" data-tone="danger">{authError}</div>}
-          {authNotice && <div className="notice" data-tone="success">{authNotice}</div>}
-          <label className="field-label">
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              className="input"
-            />
-          </label>
-          <label className="field-label">
-            Password
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              className="input"
-            />
-          </label>
-          <button type="submit" disabled={authLoading} className="ui-button ui-button--primary ui-button--full">
-            {authLoading ? 'Signing in…' : 'Sign in'}
-          </button>
-          <button type="button" disabled={authLoading} onClick={handleSignUp} className="ui-button ui-button--ghost ui-button--full">
-            {authLoading ? 'Working…' : 'New here? Create an account'}
-          </button>
-          <p className="note" style={{ textAlign: 'center', margin: 0 }}>Joining a class? Use the invite link from your instructor.</p>
-        </form>
-      </div>
+      <main className="entry">
+        <AuthBrand />
+        <SignInForm
+          email={email}
+          password={password}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onSubmit={handleSignIn}
+          onSignUp={handleSignUp}
+          loading={authLoading}
+          error={authError}
+          notice={authNotice}
+          footer={<p className="t-small entry__foot">Joining a class? Use the invite link from your instructor.</p>}
+        />
+      </main>
     );
   }
 
@@ -977,426 +967,209 @@ export default function Page() {
   // being redirected to /apollo by the effect above — show the boot screen
   // instead of flashing the chat UI.
   if (APOLLO_ONLY) {
-    return (
-      <div className="auth-screen">
-        <BootScreen />
-      </div>
-    );
+    return <BootScreen />;
   }
 
-  const formatRelativeTime = (isoDate: string | null) => {
-    if (!isoDate) return '';
-    const date = new Date(isoDate);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    if (diffMins < 1) return 'Just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString();
-  };
+  const waiting = loading && !messages[messages.length - 1]?.content;
+  const liveStatus = waiting ? (loadingStatus || 'Thinking…').replaceAll('...', '…') : '';
+  const goApollo = () => router.push(`/apollo?class=${selectedClassId}`);
+
+  const topBar = (
+    <TopBar
+      brand="Hoot"
+      leading={
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+          aria-expanded={sidebarOpen}
+          onClick={() => setSidebarOpen((o) => !o)}
+        >
+          <PanelLeft size={18} aria-hidden="true" />
+        </button>
+      }
+    >
+      <AppMenu
+        app="Hoot"
+        accountLabel={accountLabel}
+        onSignOut={handleSignOut}
+        onGenerateReport={generateReport}
+      />
+    </TopBar>
+  );
+
+  const rail = (
+    <HootHistoryRail
+      classes={classOptions}
+      chats={chatList}
+      currentClassId={selectedClassId}
+      currentChatId={chatId}
+      view={view}
+      loading={chatListLoading}
+      classesLoading={classesLoading}
+      loadingChatId={loadingChatId}
+      onNewChat={handleNewChat}
+      onOpenChats={handleOpenChats}
+      onOpenCourses={handleOpenCourses}
+      onTeachApollo={selectedClassId != null ? goApollo : undefined}
+      onSelectClass={handleSelectClass}
+      onLoadChat={(id) => {
+        if (selectedClassId != null) void handleLoadChat(id, selectedClassId);
+      }}
+      onDeleteChat={(id) => {
+        void handleDeleteChat(id);
+      }}
+    />
+  );
+
+  const chatCounts = new Map<number, number>();
+  for (const c of chatList) chatCounts.set(c.search_space_id, (chatCounts.get(c.search_space_id) ?? 0) + 1);
+
+  const lastAssistantIdx = (() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) if (messages[i].role === 'assistant') return i;
+    return -1;
+  })();
 
   return (
-    <div className="min-h-screen flex">
-      {/* Sidebar overlay on mobile */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/30 z-30 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+    <HootShell
+      topBar={topBar}
+      rail={rail}
+      railOpen={sidebarOpen}
+      onCloseRail={() => setSidebarOpen(false)}
+      scrollerRef={scrollerRef}
+      onScroll={onScrollerScroll}
+      overlay={<JumpToLatest visible={showJump && messages.length > 0} onJump={jumpToLatest} />}
+      dock={view !== 'chat' ? undefined : (
+        <>
+          <AnimatePresence initial={false}>
+            {formError && (
+              <motion.div key="form-error" className="hoot-dock__notice" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: DUR.fold, ease: EASE.std }}>
+                <Notice tone="danger" role="alert">{formError}</Notice>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {/* Temporarily removed — kept for a possible future re-add. The
+              "Teach Apollo what you just learned" hand-off from a chat into an
+              Apollo session. Its handler and state (startApollo / apolloStarting, using
+              startSessionFromHoot) were removed as unused; restore them from git history first:
+          {messages.length > 0 && (
+            <button onClick={startApollo} disabled={apolloStarting} className="link link--chrome" type="button">
+              {apolloStarting ? 'Starting…' : 'Teach Apollo what you just learned'}
+            </button>
+          )}
+          */}
+          <Composer
+            ref={composerRef}
+            onSend={(text) => {
+              void send(text);
+            }}
+            busy={loading}
+            blocked={selectedClassId == null}
+            attachments={attachments}
+            onAddFiles={addFiles}
+            onRemoveAttachment={removeAttachment}
+            placeholder={selectedClassObj?.name ? `Ask anything about ${selectedClassObj.name}…` : undefined}
+          />
+        </>
+      )}
+    >
+      {classesError && (
+        <div className="hoot-empty">
+          <Notice tone="danger" role="alert">{classesError}</Notice>
+        </div>
+      )}
+      {view === 'courses' && !classesError && (
+        <HootCourses
+          classes={classOptions}
+          chatCounts={chatCounts}
+          currentClassId={selectedClassId}
+          loading={classesLoading}
+          onSelect={handleSelectClass}
+          onOpenChats={handleOpenChats}
         />
       )}
-
-      {/* Chat sidebar */}
-      <aside
-        className={`chat-sidebar ${sidebarOpen ? 'chat-sidebar--open' : ''}`}
-      >
-        <div className="flex items-center justify-between p-3 border-b border-[var(--border)]">
-          <button
-            onClick={handleNewChat}
-            className="text-sm flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-transparent hover:bg-[var(--card-fill)] transition-colors"
-            type="button"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            New chat
-          </button>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="p-1.5 rounded-md hover:bg-[var(--card-fill)] transition-colors"
-            type="button"
-            aria-label="Close sidebar"
-          >
-            <PanelLeftClose className="h-4 w-4" />
-          </button>
+      {view === 'chats' && !classesError && (
+        <HootChats
+          classes={classOptions}
+          chats={chatList}
+          filterClassId={chatsFilter}
+          onFilterChange={setChatsFilter}
+          currentChatId={chatId}
+          loading={chatListLoading || classesLoading}
+          loadingChatId={loadingChatId}
+          onLoadChat={(id, classId) => {
+            void handleLoadChat(id, classId);
+          }}
+        />
+      )}
+      {view === 'chat' && messages.length === 0 && !classesError && !classesLoading && !loadingChatId && (
+        <div className="hoot-empty">
+          <Owl pose="wave" size="lg" />
+          <h1 className="t-display hoot-empty__title">What are we learning today?</h1>
+          <p className="t-lead hoot-empty__lead">Ask anything about your course — Hoot answers from your actual class materials, with citations.</p>
         </div>
-        <div className="flex-1 overflow-y-auto">
-          {chatListLoading && (
-            <div className="p-3 text-xs text-[var(--muted)]">Loading chats…</div>
-          )}
-          {!chatListLoading && chatList.length === 0 && (
-            <div className="p-3 text-xs text-[var(--muted)]">No previous chats</div>
-          )}
-          {chatList.map((chat) => {
-            const isActive = chat.chat_id === chatId;
-            const isLoading = loadingChatId === chat.chat_id;
+      )}
+      {view === 'chat' && <Transcript conversationKey={chatId || 'new'} status={liveStatus}>
+        {messages.map((m, idx) => {
+          const isLast = idx === messages.length - 1;
+          if (m.role === 'user') {
             return (
-              <div
-                key={chat.chat_id}
-                className={`chat-sidebar-item ${isActive ? 'chat-sidebar-item--active' : ''}`}
-                onClick={() => {
-                  void handleLoadChat(chat.chat_id);
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <MessageSquare className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <div className="truncate text-sm">
-                    {isLoading ? 'Loading…' : (chat.title || 'Untitled chat')}
-                  </div>
-                  <div className="text-xs text-[var(--muted)]">
-                    {formatRelativeTime(chat.updated_at)}
-                  </div>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void handleDeleteChat(chat.chat_id);
-                  }}
-                  className="chat-sidebar-delete shrink-0 p-1 rounded-md hover:bg-[var(--danger-bg)] transition-colors"
-                  type="button"
-                  aria-label="Delete chat"
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-[var(--muted)]" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
-      <header className="site-header">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-1.5 relative">
-          <div className="flex items-center gap-2 relative z-[1]">
-            {!sidebarOpen && (
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="p-1.5 rounded-md hover:bg-[var(--card-fill)] transition-colors"
-                type="button"
-                aria-label="Open chat history"
-              >
-                <PanelLeft className="h-4 w-4" />
-              </button>
-            )}
-            <div ref={classDropdownRef} className="dropdown">
-              <button
-                onClick={() => setClassDropdownOpen((prev) => !prev)}
-                disabled={classesLoading}
-                className="dropdown-trigger !h-8 !min-h-8 !w-auto !px-3 !py-1.5 text-sm"
-                type="button"
-              >
-                <span className="max-w-[160px] truncate">
-                  {classesLoading
-                    ? 'Loading…'
-                    : classOptions.find((c) => c.id === selectedClassId)?.name || 'Select class'}
-                </span>
-                <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
-                    classDropdownOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              <AnimatePresence>
-                {classDropdownOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                    transition={{ duration: 0.16, ease: 'easeOut' }}
-                    className="dropdown-menu"
-                  >
-                    {classOptions.map((c) => (
-                      <button
-                        key={c.id}
-                        onClick={() => {
-                          setSelectedClassId(c.id);
-                          setFormError(null);
-                          setClassDropdownOpen(false);
-                        }}
-                        className="dropdown-item text-sm"
-                        data-active={c.id === selectedClassId}
-                        type="button"
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                    {!classesLoading && classOptions.length === 0 && (
-                      <div className="dropdown-item text-sm">No classes available</div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="site-brand">Hoot</div>
-          </div>
-          <div className="flex items-center gap-2 relative z-[1]">
-            {selectedClassId != null && (
-              <button
-                onClick={() => router.push(`/apollo?class=${selectedClassId}`)}
-                className="ui-button ui-button--small !h-8 !min-h-8 !px-3 !py-1.5 text-sm whitespace-nowrap"
-                type="button"
-              >
-                Practice with Apollo
-              </button>
-            )}
-          <div ref={headerMenuRef} className="relative">
-            <button
-              onClick={() => setHeaderMenuOpen((prev) => !prev)}
-              className="header-menu-trigger"
-              type="button"
-              aria-label="Menu"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
-            <AnimatePresence>
-              {headerMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                  transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="header-menu"
-                >
-                  <button
-                    onClick={toggleTheme}
-                    className="dropdown-item text-sm flex items-center gap-2"
-                    type="button"
-                  >
-                    {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-                    {darkMode ? 'Light mode' : 'Dark mode'}
-                  </button>
-                  <button
-                    onClick={() => { generateReport(); setHeaderMenuOpen(false); }}
-                    className="dropdown-item text-sm"
-                    type="button"
-                  >
-                    Generate report
-                  </button>
-                  <button
-                    onClick={() => { handleSignOut(); setHeaderMenuOpen(false); }}
-                    className="dropdown-item text-sm"
-                    type="button"
-                  >
-                    Sign out of {accountLabel}
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 mx-auto w-full max-w-3xl px-4 pt-3 pb-4 space-y-4">
-        <div className="grid gap-4">
-          <div className="space-y-4">
-            {classesError && (
-              <div className="notice" data-tone="danger">
-                {classesError}
-              </div>
-            )}
-            {messages.length === 0 && !classesError && !classesLoading && !loadingChatId && (
-              <div className="empty-greeting">
-                <OwlVideo className="empty-greeting__owl" />
-                <div className="empty-greeting__title">What are we learning today?</div>
-                <p className="empty-greeting__note">Ask anything about your course — Hoot answers from your actual class materials, with citations.</p>
-              </div>
-            )}
-            {messages.map((m, idx) => {
-              if (m.role === 'assistant' && !m.content && !m.attachments?.length) return null;
-              return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={m.role === 'user' ? 'flex justify-end' : ''}
-              >
-              <div className={m.role === 'user' ? 'msg-user' : 'msg-ai'}>
-                <div className="prose max-w-none">
-                  {m.role === 'assistant' ? (
-                    <MathMarkdown>{parseAnswer(m.content).answerText}</MathMarkdown>
-                  ) : (
-                    <span className="whitespace-pre-wrap">{m.content}</span>
-                  )}
-                </div>
-                {SHOW_PREVIEWS && m.role === 'assistant' && Array.isArray(m.citations) && m.citations.length > 0 && (
-                  <div className="msg-ai__sources">
-                    <span className="msg-ai__sources-label">Sources referenced</span>
-                    {m.citations.map((c, i) => (
-                      <CitationChip key={i} meta={c} />
-                    ))}
-                  </div>
-                )}
+              <Turn key={m.id} speaker="student" label="You">
+                {m.content && <MathMarkdown kind="plain">{m.content}</MathMarkdown>}
                 {!!m.attachments?.length && (
-                  <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="turn__images">
                     {m.attachments.map((a, i) => (
-                      <div key={i} className="relative h-24 w-full border border-[var(--border)] bg-[var(--img-placeholder)]">
-                        <Image
-                          src={a.dataUrl}
-                          alt={a.name}
-                          fill
-                          className="object-cover"
-                          sizes="(max-width: 640px) 33vw, 200px"
-                          unoptimized
-                        />
+                      <div key={i} className="turn__image">
+                        <Image src={a.dataUrl} alt={a.name} fill className="turn__img" sizes="96px" unoptimized />
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
-              </motion.div>
-              );
-            })}
-            {loading && !messages[messages.length - 1]?.content && (
-              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="thinking-indicator">
-                <video
-                  src="/thinking.mp4"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="thinking-indicator__video"
-                />
-                <div className="flex flex-col">
-                  <span className="text-sm">
-                    Apollo is {apolloVerb} through all resources
-                    <span className="dot-1">.</span>
-                    <span className="dot-2">.</span>
-                    <span className="dot-3">.</span>
-                  </span>
-                  {loadingStatus && <span className="note italic text-xs">{loadingStatus}</span>}
-                </div>
-              </motion.div>
-            )}
-            <div ref={bottomRef} />
-          </div>
-        </div>
-      </main>
-
-      <div className="border-t border-[var(--border)] bg-[var(--bar-bg)]">
-        <div className="mx-auto max-w-3xl px-4 py-3">
-          {apolloError && (
-            <div role="alert" className="mb-3 notice" data-tone="danger">
-              {apolloError}
-            </div>
-          )}
-          {/* Temporarily removed \u2014 kept for a possible future re-add. The
-              "Teach Apollo what you just learned" hand-off from a chat into an
-              Apollo session:
-          {messages.length > 0 && (
-            <div className="mb-3 flex justify-end">
-              <button
-                onClick={startApollo}
-                disabled={apolloStarting}
-                className="ui-button ui-button--apollo ui-button--small"
-                type="button"
-              >
-                {apolloStarting ? 'Starting\u2026' : 'Teach Apollo what you just learned'}
-              </button>
-            </div>
-          )}
-          */}
-          {formError && (
-            <div className="mb-3 notice" data-tone="danger">
-              {formError}
-            </div>
-          )}
-          <Dropzone onDrop={(files) => addFiles(files)}>
-            {({ getRootProps, getInputProps, isDragActive }) => (
-              <div
-                {...getRootProps()}
-                className="upload-zone mb-2 text-sm"
-                data-active={isDragActive}
-              >
-                <input {...getInputProps()} accept="image/*" />
-                <ImagePlus className="h-4 w-4" />
-                {isDragActive
-                  ? 'Drop your screenshots…'
-                  : 'Drag & drop screenshots, click to upload, or paste into the box below.'}
-              </div>
-            )}
-          </Dropzone>
-
-          {!!attachments.length && (
-            <div className="mb-2 flex flex-wrap gap-2">
-              {attachments.map((a, i) => (
-                <div key={i} className="relative">
-                  <div className="relative h-16 w-16 border border-[var(--border)] bg-[var(--img-placeholder)]">
-                    <Image
-                      src={a.dataUrl}
-                      alt={a.name}
-                      fill
-                      className="object-cover"
-                      sizes="64px"
-                      unoptimized
-                    />
-                  </div>
-                  <button
-                    onClick={() => removeAttachment(i)}
-                    className="absolute -top-2 -right-2 ui-button ui-button--small ui-button--icon !h-6 !w-6 !p-0"
-                    aria-label="Remove"
-                    type="button"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="mb-2">
-            <SpecialCharsPalette onInsert={insertChar} />
-          </div>
-
-          <div className="flex items-end gap-2">
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onPaste={onPaste}
-              onKeyDown={onKeyDown}
-              rows={3}
-              placeholder="Ask anything about your course…"
-              className="textarea flex-1"
-            />
-            <button
-              onClick={send}
-              disabled={loading || (!input.trim() && attachments.length === 0) || selectedClassId == null}
-              className="ui-button ui-button--primary ui-button--icon"
-              aria-label="Send"
-              title="Send"
-              type="button"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-xs note gap-3">
-            <div className="flex items-center gap-2">
-              <Paperclip className="h-3.5 w-3.5" />
-              PNG/JPG up to ~5MB each • max 6 images
-            </div>
-            <div>{loading ? loadingStatus || 'Thinking…' : 'Press ⌘/Ctrl + Enter to send'}</div>
-          </div>
-        </div>
-      </div>
-      </div>{/* end main content wrapper */}
-    </div>
+              </Turn>
+            );
+          }
+          const isWait = isLast && waiting && !m.content;
+          // Empty-placeholder rule (unchanged): an empty assistant message renders nothing unless it is the live wait.
+          if (!isWait && !m.content && !m.attachments?.length) return null;
+          const streaming = isLast && loading;
+          const owl =
+            idx === lastAssistantIdx ? (
+              <Owl pose={isWait ? 'flying' : 'stand'} size="sm" flight="turn" className="turn__owl" />
+            ) : null;
+          const errored = !streaming && isErrorContent(m.content);
+          return (
+            <Turn key={m.id} speaker="hoot" label="Hoot" owl={owl} busy={streaming}>
+              <AnimatePresence mode="popLayout" initial={false}>
+                {isWait ? (
+                  <motion.div key="wait" exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.2, ease: EASE.out }}>
+                    <HootThinking message={loadingStatus || 'Thinking…'} stages={waitStages} />
+                  </motion.div>
+                ) : errored ? (
+                  <motion.div key="error" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: DUR.fold }}>
+                    <Notice tone="danger" role="alert">{m.content}</Notice>
+                  </motion.div>
+                ) : (
+                  <motion.div key="answer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                    <MathMarkdown kind="model" streaming={streaming} notes={!SHOW_PREVIEWS}>{parseAnswer(m.content).answerText}</MathMarkdown>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {streaming && !isWait && waitStages.length > 0 && (
+                  <motion.div key="trail" className="hoot-answer__trail" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: DUR.swap }}>
+                    <StageTrail stages={waitStages} />
+                  </motion.div>
+                )}
+                {!streaming && SHOW_PREVIEWS && (
+                  <motion.div key="sources" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: DUR.fold }}>
+                    <SourceNotes text={parseAnswer(m.content).answerText} citations={Array.isArray(m.citations) ? m.citations : []} linkable />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Turn>
+          );
+        })}
+      </Transcript>}
+    </HootShell>
   );
 }

@@ -1,0 +1,14 @@
+.wait__line  { font: 400 17px/1.6 var(--sans); color: var(--text); }
+.wait__trail { display: flex; flex-wrap: wrap; gap: 0 8px; min-height: 17px; margin-top: 4px; font: 400 12px/1.4 var(--mono); letter-spacing: .04em; color: var(--muted); list-style: none; padding: 0; }
+.wait__trail > li + li::before { content: "·"; margin-right: 8px; }
+.wait__trail > li[aria-current="step"] { color: var(--text); }
+.wait__note  { margin-top: 12px; }
+.wait__trail li { animation:fadein var(--dur-swap); }
+.wait[data-simple=true] {
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+}
+.wait[data-simple=true] .turn__owl { position:static; margin:0; --owl-size:28px; }
+/* A simple loading line has a short grace: a load that resolves inside it hands straight to the content (which rises
+   in with view-in), so the line never blinks on for a frame. Reduced motion zeroes the delay (base.css). */
+.wait[data-simple=true] { animation: fadein var(--dur-swap) var(--ease) 200ms backwards; }

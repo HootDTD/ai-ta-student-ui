@@ -1,0 +1,68 @@
+---
+doc: shared-ui/chat-kit
+description: Shared chat transcript, turn row, composer, jump link and source notes used by Hoot and Apollo
+owns:
+  - components/chat/Transcript.tsx
+  - components/chat/Turn.tsx
+  - components/chat/Composer.tsx
+  - components/chat/JumpToLatest.tsx
+  - components/chat/SourceNotes.tsx
+  - app/styles/composer.css
+related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
+last_verified: 2026-12-06
+stub: false
+---
+
+# Chat kit (`components/chat/`)
+
+Both chats (Hoot home in `app/page.tsx`, Apollo in `ApolloChat`) render with
+these pieces; each page keeps its own state, transports and handlers.
+
+## Interface
+- **`Transcript({ conversationKey, status, children })`** — the single
+  persistent `sr-only <p role="status" aria-live="polite">` (mounted empty;
+  `status` is the stage sentence while waiting and `''` otherwise) plus
+  `.rows.transcript`. Switching `conversationKey` fades the whole transcript
+  (`AnimatePresence mode="wait"`); rows sit in an inner `AnimatePresence`.
+- **`Turn({ speaker, label, sublabel?, owl?, busy?, inScope?, children })`**
+  (forwardRef) — `motion.div.row.turn[data-speaker]`, speaker ∈
+  `student|hoot|apollo|hoot-aside`; rises in, fades out,
+  `layout="position"`. Student rows get `.band`; `busy` sets `aria-busy` on the
+  body; `inScope={false}` sets `data-in-scope=false` (dashed aside rule). The
+  label text is wrapped in `span.row__name` so a page can hide the name
+  visually while keeping the owl (Apollo's bubble transcript does).
+  Must be a direct child of Transcript's `AnimatePresence`, keyed by a stable
+  message id.
+- **`Composer`** (forwardRef → `ComposerHandle { clear(); focus() }`) — owns its
+  draft so typing never re-renders the transcript. Props: `onSend(text)`,
+  `placeholder?`, `busy?`, `blocked?`, `attachments?`, `onAddFiles?`,
+  `onRemoveAttachment?`, `symbols?` (default true; folds
+  `SpecialCharsPalette` in controlled mode), and Apollo's additive
+  `sendLabel?`, `extraActions?`, `header?`, `mode?` (`data-mode`, `"ask"` =
+  dashed frame), `inputDisabled?`, `draftStore?` (a parent ref mirroring the
+  draft, so an unmounted composer remounts with it). SEND is disabled when
+  `busy || blocked || (!draft.trim() && no attachments)`; Cmd/Ctrl+Enter sends.
+  The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette.
+  With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
+  Image toggle appears. The parent calls `clear()` once it accepts the send.
+- **`JumpToLatest({ visible, onJump })`** — fading `.link--ui`
+  "Jump to latest ↓"; needs a `position: relative` parent (`.dock__inner`).
+  Used by Hoot only (Apollo always re-pins).
+- **`SourceNotes({ text, citations, linkable })`** — the single row of
+  numbered source chips (`section.sources`) under a `kind="model"` answer. Chips follow the order of the
+  bracket markers in `text` (`citationLabels` from `MathMarkdown`), matched to
+  `citations` metadata by normalized label; uncited metadata follows. Each is a
+  `CitationChip` with its numeral; `linkable={false}` strips metadata. Pair with
+  `<MathMarkdown notes={false}>` so only one list renders.
+
+## Invariants & gotchas
+- One live region per transcript (this one). Wait rows use
+  `WaitLine externalStatus` / `aria-hidden` bodies, never their own region.
+- Hoot renders `SourceNotes linkable` only under
+  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS` (with `notes={false}` on the answer);
+  without the flag the renderer's own plain list shows. Apollo asides always
+  use `SourceNotes linkable={false}`.
+- `composer.css` (components layer) styles `.composer*` and overrides the
+  palette grid inside it.
+
+The ⌘↵ hint is a `<kbd class="composer__hint">` inside the Send button (`.composer__send`; hidden below 680px); the button's accessible name stays `sendLabel` and `#composer-hint` still describes the textarea.

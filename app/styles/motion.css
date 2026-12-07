@@ -1,0 +1,22 @@
+:root {
+--dur-swap: 160ms;   /* opacity swaps, menus, view fades        (site fadein) */
+--dur-fold: 180ms;   /* disclosures, notices, chevrons, "+"     (site FAQ) */
+--dur-roll: 280ms;   /* one-line roll, row enter */
+--dur-view: 220ms;   /* view / route entrance (view-in), browse view swap */
+--dur-page: 360ms;   /* sheets, side column, owl flight */
+--dur-fill: 600ms;   /* meter and bar fills */
+--ease:     ease;                              /* chrome, as on the site */
+--ease-out: cubic-bezier(0.22, 1, 0.36, 1);    /* entrances and fills */
+--linear:   linear;                            /* the owl, always */
+}
+@keyframes fadein { from { opacity:0; } }
+@keyframes roll-in { from { transform:translateY(100%); opacity:0; } }
+.roll { display:grid; position:relative; overflow:clip; min-height:1lh; }
+.roll > span { grid-area:1/1; }
+.fold { overflow:clip; }
+.roll:not(:has([style])) > span { animation:roll-in var(--dur-roll) var(--ease-out); }
+/* Hover / pressed / selected: one shared colour swap for every control, so states never snap (segmented-control
+   selection, menu rows, rail items, chrome links, buttons). Colours only: no movement on hover. */
+.btn, .seg__item, .link, .icon-btn, .menu__item, .rail__item, .composer__toggle, .t-nav, .chip, .disclosure__summary, .char-palette__key {
+  transition: background-color var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease), border-color var(--dur-swap) var(--ease);
+}

@@ -1,55 +1,57 @@
 ---
 doc: shared-ui/citation-chip
-description: CitationChip
+description: CitationChip boxed source chip with hover card and optional source-PDF link
 owns:
   - components/CitationChip.tsx
-related: [hoot/chat-home-page, apollo/chat, apollo/api-client]
-last_verified: 2026-07-30
+related: [shared-ui/chat-kit, hoot/chat-home-page, apollo/report-panel, apollo/api-client, hoot/qa-proxies]
+last_verified: 2026-12-06
 stub: false
 ---
 
 # CitationChip
 
-RAG citation pill with a pure-CSS hover preview and (when the meta carries a
-source id) a click-to-open source-PDF link.
+One boxed source chip in a `.sources` row: mono capitals in a ruled box, full
+ink (never muted), the same look the pre-revamp chips had. Used everywhere a
+source is listed.
 
 ## Interface
-- named `CitationChip({meta: CitationMeta})`.
+- named `CitationChip({ meta: CitationMeta, index?: number })` →
+  `<li class="citation-chip">` holding a `.citation-chip__label` (a `<button
+  class="…--link">` when the source resolves, else a `<span>`) with an optional
+  `.citation-chip__num` cell (`index`, the superscript numeral it answers to;
+  omit when nothing in the text points at the chip) and `.citation-chip__text`.
+  Surrounding `[ ]` on the label are dropped (the box is the bracket).
+- When the meta has `doc_type`, `file`, a page, an OCR confidence or a
+  `thumb`, an `aria-hidden` `.citation-chip__preview` hover card follows:
+  eyebrow (`doc_type || "Reference"`), file, "p. N · OCR x%", and the
+  `next/image` thumbnail.
 - `CitationMeta = {label, doc_type?, file?, page?, ocr_conf?, bbox?, thumb?,
   teacher_upload_id?, upload_id?, doc_id?}` (type exported here). The last
-  three are the optional link keys: structured citations arrive with
-  `teacher_upload_id` (stringified `app.uploads.id`); report review chips pass
-  `upload_id`/`doc_id` from `TopicReviewPointer`.
+  three are the optional link keys: structured citations carry
+  `teacher_upload_id`; report review pointers pass `upload_id`/`doc_id`.
 
 ## Data flow
-Renders the `label` plus a CSS-driven `.citation-chip__preview` card showing doc
-type, file, `p. N`, `OCR NN%`, and an optional thumbnail via `next/image`
-(`unoptimized`). **No fetch on hover** — everything comes from `meta`.
-
-**Source link (2026-07-30):** when `sourceQuery` resolves a numeric id
-(`upload_id ?? teacher_upload_id`, else numeric `doc_id` — non-numeric
-chunk-id fallbacks stay unlinked), the label renders as a `<button
-class="citation-chip__label citation-chip__label--link">`. Click: open a
-blank tab synchronously (popup blockers need the gesture), authenticated
-fetch to `/api/materials/file-url?upload_id=|doc_id=`
-([qa-proxies.md](../hoot/qa-proxies.md)) mints a short-lived signed URL, tab
-navigates to it with `#page=N` appended when the meta has a page (deep-links
-in built-in browser PDF viewers). Any failure closes the tab quietly — the
-chip itself is the graceful fallback. No-id chips render the plain `<span>`
-label exactly as before.
+When `sourceQuery` resolves a numeric id (`upload_id ?? teacher_upload_id`,
+else numeric `doc_id`), the label is a button ("Open the source PDF in a new
+tab") that inverts to the ink block on hover/focus. Click: open a blank tab
+synchronously (popup blockers need the gesture), authenticated fetch to
+`/api/materials/file-url?upload_id=|doc_id=` mints a short-lived signed URL,
+the tab navigates to it with `#page=N` when the meta has a page. Any failure
+closes the tab quietly. Without an id the chip is a static box.
 
 ## Invariants & gotchas
-- Consumed by `app/page.tsx` under assistant messages (gated on
-  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1`), and by `ApolloChat`
-  ([apollo/chat.md](../apollo/chat.md)) inside INTERACTION4 reference-aside
-  cards — **not** flag-gated there; the aside always shows its citations.
-- Uses the mono "technical" label voice — one of the two intentional exceptions
-  to the `.eyebrow` label rule.
+- Consumers: `components/chat/SourceNotes` (Hoot answers under
+  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`, linkable; Apollo asides, never
+  linkable) and the review pointers in `ApolloReportPanel` (no numeral).
+  `MathMarkdown`'s built-in sources list writes the same markup by hand (it
+  has labels only), so every source list looks the same.
+- Styles (`.citation-chip*`, `.sources`) live in `app/styles/shell.css`. The
+  hover card is positioned against `.sources`, not the chip: it hangs under
+  the whole row, so it cannot run off the column's right edge.
 
 ## Env flags
-`NEXT_PUBLIC_SHOW_CITATION_PREVIEWS` (gates the chip only on the Hoot chat home).
+`NEXT_PUBLIC_SHOW_CITATION_PREVIEWS` (read by `app/page.tsx`): on, Hoot
+answers get linkable chips with hover cards; off, the label-only chips.
 
 ## Related
-- [chat-home-page.md](../hoot/chat-home-page.md) — flag-gated consumer.
-- [apollo/chat.md](../apollo/chat.md) — unconditional consumer (aside citations).
-- [apollo/api-client.md](../apollo/api-client.md) — `ChatAside.citations: CitationMeta[]`.
+`shared-ui/chat-kit`, `apollo/report-panel`, `hoot/qa-proxies` (file-url proxy).

@@ -1,0 +1,90 @@
+/* app/styles/tokens.css — unlayered, loaded first */
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg:        #ece3d2;   /* page */
+  --bg-soft:   #e4d9c3;   /* band: student turns, rails, problem band, code */
+  --bg-panel:  #fbf6ea;   /* paper: inputs, composer, menus, popovers */
+
+  /* ink */
+  --text:      #1a1612;
+  --muted:     #5a4f40;
+  --accent:         #000000;   /* the solid ink block */
+  --accent-hover:   #1a1612;
+  --accent-pressed: #5a4f40;
+  --on-accent:      #ece3d2;
+
+  /* lines */
+  --border:      #c9bba1;      /* decorative hairline only (1.48:1) */
+  --line-strong: #80725c;      /* control boundary, >= 3:1 on all three surfaces */
+  --focus:       #1a1612;
+
+  --selection-bg: #1a1612;
+  --selection-fg: #ece3d2;
+
+  /* grade families: -ink (text), -solid (marks, rules, bar fills), -bg (flat tint), -border */
+  --grade-a-ink:#1e5a33; --grade-a-solid:#2f7045; --grade-a-bg:#d2d3be; --grade-a-border:#97af93;
+  --grade-b-ink:#465712; --grade-b-solid:#66791f; --grade-b-bg:#d9d4b9; --grade-b-border:#b0b381;
+  --grade-c-ink:#6b4e00; --grade-c-solid:#94700f; --grade-c-bg:#e0d3b7; --grade-c-border:#c4af7a;
+  --grade-d-ink:#7d3a10; --grade-d-solid:#a85a22; --grade-d-bg:#e2d0b9; --grade-d-border:#cda583;
+  --grade-f-ink:#8a2b12; --grade-f-solid:#a33a1c; --grade-f-bg:#e2cbb9; --grade-f-border:#cb9780;
+
+  /* status = aliases, one source of truth */
+  --success-ink:var(--grade-a-ink); --success-solid:var(--grade-a-solid); --success-bg:var(--grade-a-bg); --success-border:var(--grade-a-border);
+  --warning-ink:var(--grade-c-ink); --warning-solid:var(--grade-c-solid); --warning-bg:var(--grade-c-bg); --warning-border:var(--grade-c-border);
+  --danger-ink: var(--grade-f-ink); --danger-solid: var(--grade-f-solid); --danger-bg: var(--grade-f-bg); --danger-border: var(--grade-f-border);
+
+  /* code and math */
+  --code-bg:  var(--bg-soft);   /* flips to var(--bg) inside a band, see 3.6 */
+  --code-fg:  var(--text);
+  --math-fg:  currentColor;
+  --math-error-bg: var(--bg-soft);
+  --math-error-rule: var(--line-strong);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg:#1a1612; --bg-soft:#100d0a; --bg-panel:#2a241c;
+  --text:#ece3d2; --muted:#ada18b;
+  --accent:#ece3d2; --accent-hover:#fbf6ea; --accent-pressed:#ada18b; --on-accent:#1a1612;
+  --border:#453b2f; --line-strong:#857862; --focus:#ece3d2;
+  --selection-bg:#ece3d2; --selection-fg:#1a1612;
+
+  --grade-a-ink:#8fc79f; --grade-a-solid:#6fae82; --grade-a-bg:#282e24; --grade-a-border:#405a44;
+  --grade-b-ink:#b5c475; --grade-b-solid:#98a957; --grade-b-bg:#2e2e1d; --grade-b-border:#535831;
+  --grade-c-ink:#d9b65c; --grade-c-solid:#c09a3c; --grade-c-bg:#352b19; --grade-c-border:#655125;
+  --grade-d-ink:#dfa06a; --grade-d-solid:#c9824a; --grade-d-bg:#36271b; --grade-d-border:#69472b;
+  --grade-f-ink:#e39a80; --grade-f-solid:#cf7355; --grade-f-bg:#37251d; --grade-f-border:#6b4030;
+}
+
+:root {
+--serif: var(--face-serif), "Source Serif 4", "Iowan Old Style", "Times New Roman", serif;
+--sans:  var(--face-sans), "Inter", "Helvetica Neue", Arial, sans-serif;
+--mono:  var(--face-mono), "JetBrains Mono", ui-monospace, Menlo, monospace;
+--sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
+--sp-7:32px; --sp-8:44px; --sp-9:64px; --sp-10:80px; --sp-11:96px;
+
+--folio: 760px;          /* column max-width (site) */
+--gutter: 24px;          /* column side padding at every width (site) */
+--measure: 62ch;         /* prose cap (site) */
+--label-col: 112px;      /* hanging label column of a row */
+--row-gap: 20px;         /* label to body (site) */
+--row-pad: 14px;         /* row vertical padding (site), so 28px between turns */
+--rail: 264px;           /* contents rail (history, concepts) */
+--side: 360px;           /* side rail width */
+--topbar-h: 56px;        /* 52px under 680 */
+--hit: 44px;             /* minimum touch target */
+--z-band:0; --z-owl:1; --z-content:2; --z-topbar:50; --z-sheet:60; --z-popover:70;
+}
+@media (max-width:679.98px){ :root { --topbar-h:52px; } }
+@theme inline {
+  --color-bg: var(--bg); --color-soft: var(--bg-soft); --color-panel: var(--bg-panel);
+  --color-ink: var(--text); --color-muted: var(--muted); --color-line: var(--border); --color-line-strong: var(--line-strong);
+  --font-serif: var(--serif); --font-sans: var(--sans); --font-mono: var(--mono);
+  --breakpoint-sm: 42.5rem; --breakpoint-lg: 75rem;
+  --radius-*: initial;           /* no radius utilities exist */
+  --shadow-*: initial;           /* no shadow utilities exist */
+  --blur-*: initial;
+}
+@custom-variant dark (&:where(.dark, .dark *));

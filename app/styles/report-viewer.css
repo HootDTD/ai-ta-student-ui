@@ -1,0 +1,10 @@
+/* /report/[id] document page (DESIGN 4.4). Components layer. */
+.report-viewer__page { padding-top: var(--sp-9); display: grid; gap: var(--sp-6); align-content: start; }
+.report-viewer__page > .t-display { margin: 0; }
+.report-viewer__log { margin-top: 40px; display: grid; gap: var(--sp-3); }   /* 24 + 40 = 64px */
+.report-viewer__log .t-h2 { margin: 0; }
+.report-viewer__anchors { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-4); font-family: var(--mono); font-size: 13px; }
+.report-viewer__colophon { margin-top: 40px; padding-block: var(--sp-7) var(--sp-9); }
+.report-viewer__colophon dl, .report-viewer__colophon dd { margin: 0; }
+.report-viewer__colophon .row__body { font: 400 12px/1.5 var(--mono); overflow-wrap: anywhere; padding-top: 5px; }
+@media (max-width: 679.98px) { .report-viewer .topbar__actions { flex-wrap: wrap; gap: var(--sp-2); } }

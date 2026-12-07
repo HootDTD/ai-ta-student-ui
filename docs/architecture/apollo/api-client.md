@@ -5,8 +5,8 @@ owns:
   - lib/apollo/api.ts
   - lib/apollo/bands.ts
   - lib/apollo/chatStream.ts
-related: [shell/auth-client, shell/sse-reader, shell/feature-flags, apollo/error-surface, apollo/session-proxies, apollo/practice-proxies, apollo/kg-proxies, hoot/qa-proxies, apollo/progress-card, apollo/chat]
-last_verified: 2026-08-23
+related: [shell/auth-client, shell/sse-reader, shell/feature-flags, apollo/error-surface, apollo/session-proxies, apollo/practice-proxies, hoot/qa-proxies, apollo/progress-card, apollo/chat]
+last_verified: 2026-12-06
 stub: false
 ---
 
@@ -19,21 +19,16 @@ types rather than redefining them.
 ## Interface
 **Types.** `ApolloErrorCode` union (`parser_could_not_extract | filter_rejected |
 malformed_equation | no_matching_concept | pool_exhausted | session_frozen |
-coverage_grading_failed | kg_entry_not_found | problem_not_found | unknown`) — **mirrors backend
+coverage_grading_failed | problem_not_found | unknown`) — **mirrors backend
 `error_code` strings** (change both sides together). Class `ApolloApiError(message, errorCode,
-status, extra)`. Domain models: `ApolloProblem` (carries `target_unknown` + `given_values`), the
-`ApolloNode` discriminated union (equation / condition / simplification / definition /
-variable_mapping / procedure_step, each with typed `content`) over `ApolloNodeBase` (`node_id`,
-`attempt_id`, `source` parser|reference|system, `parser_confidence?`, `status`
-ACCEPTED|DISPUTED|DUAL, `student_belief?`), `ApolloEdge` (PRECEDES|USES|DEPENDS_ON|SCOPES),
-`ApolloKG {nodes, edges}`, `ApolloSessionState` (`phase`
+status, extra)`. Domain models: `ApolloProblem` (carries `target_unknown` + `given_values`), `ApolloSessionState` (`phase`
 INIT|TEACHING|PROBLEM_REVEAL|SOLVING|REPORT|BETWEEN, `messages[].intent?` — reload tag, e.g.
 `"reference_aside"` — and `messages[].aside?:ChatAside`, the citation payload the backend rebuilds
 from stored row metadata so reloaded aside cards keep their chips; absent on pre-metadata rows;
 plus optional `graded_topic_total?`/`open_graded_topics?` mirroring the chat response so a reload
 rehydrates the P2.2 meter/Done guard), `CoveredTopic`, `ChatAside` (INTERACTION4: `text`,
 `citations:CitationMeta[]` — reuses Hoot's `/ask` citation type rather than redefining it,
-`in_scope`), `ChatResponse` (`apollo_reply`, `kg`, `covered_topics?`,
+`in_scope`), `ChatResponse` (`apollo_reply`, `covered_topics?`,
 `graded_topic_total?`/`open_graded_topics?` (P2.2 grading-fix contract, 2026-08-07 — graded
 reference nodes in total vs still-open in the tally; both optional so an older backend just hides
 the meter), `intent_pending?`, `intent_executed?{intent:'done', result:DoneResponse} |
@@ -91,7 +86,8 @@ and `GRADING_STAGE`.
   payloads fail closed.
 - Standalone browse/practice: `listConcepts`, `listProblems`, `startSession`, `nextProblem`,
   `restartProblem`, `getStudentProgressDetailed`.
-- P3 negotiation: `challengeEntry`, `paraphraseEntry`, `skipEntry`, `getEntryTrace`.
+- The knowledge-graph ("Understanding") types and negotiation fetchers were removed; the
+  backend still sends `kg` on session/chat payloads, which the client now ignores.
 - `listMyClasses()` hits **Hoot's** `/api/my-classes` and hand-rolls its own `res.ok` check (that
   route lacks the `{error_code, message}` shape).
 
@@ -151,7 +147,7 @@ the student, which is what lets the caller decide between rolling the turn back 
 ## Related
 - [auth-client.md](../shell/auth-client.md) — token source.
 - [error-surface.md](error-surface.md); the proxy leaves ([session-proxies.md](session-proxies.md),
-  [practice-proxies.md](practice-proxies.md), [kg-proxies.md](kg-proxies.md));
+  [practice-proxies.md](practice-proxies.md));
   [qa-proxies.md](../hoot/qa-proxies.md) (`/api/my-classes`); [progress-card.md](progress-card.md).
 - [citation-chip.md](../shared-ui/citation-chip.md) — `CitationMeta`, reused by
   `ChatAside.citations`.
