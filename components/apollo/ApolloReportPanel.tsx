@@ -3,13 +3,12 @@
 import { useState } from "react";
 import MathMarkdown from "@/components/MathMarkdown";
 import { CitationChip } from "@/components/CitationChip";
-import type { CitationMeta } from "@/components/CitationChip";
 import type {
   DoneResponse,
   TopicCredit,
   TopicFeedbackItem,
-  TopicReviewPointer,
 } from "@/lib/apollo/api";
+import { reviewChipMeta } from "@/lib/apollo/reviewPointer";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Owl } from "@/components/owl/Owl";
@@ -48,29 +47,6 @@ function resolveQuote(
 ): string | null {
   if (hasFeedback) return feedbackItem?.quote ?? null;
   return topic.evidence_span ?? null;
-}
-
-// INTERACTION3 review pointers render as the same citation chips the Hoot
-// answering engine uses ("[YOUNG ET AL. 2020, P. 3]"). Labels arrive
-// marker-shaped with the page usually already inside, so only append the
-// page when the label doesn't carry it. doc_id is deliberately unused here;
-// it's kept on the type for a future deep-link, not rendered in v1.
-function reviewChipMeta(r: TopicReviewPointer): CitationMeta {
-  const bare = r.label.replace(/^\[/, "").replace(/\]$/, "");
-  const label =
-    typeof r.page === "number" && !bare.includes(`p. ${r.page}`)
-      ? `[${bare}, p. ${r.page}]`
-      : `[${bare}]`;
-  return {
-    label,
-    doc_type: "Course material",
-    file: bare,
-    page: r.page,
-    // Source-link keys: upload_id when the backend stored the source PDF,
-    // doc_id as the chip's fallback; either makes the chip clickable.
-    upload_id: r.upload_id ?? null,
-    doc_id: r.doc_id,
-  };
 }
 
 // Staged reveal (DESIGN.md 6.3 steps 3–8). Pure CSS: every step is a

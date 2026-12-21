@@ -195,8 +195,8 @@ export interface TopicCredit {
 // even though `topics` is present. Never assume `feedback` implies `topics`
 // is non-empty, but the reverse (feedback present ⇒ topics present) holds.
 // INTERACTION3: pointers back to the course material each weak-topic note
-// drew on. `doc_id` is unused for now (kept typed for a future deep-link;
-// v1 renders label + page only). Optional, max 3 entries.
+// drew on. Optional, max 3 entries. `lib/apollo/reviewPointer.ts` maps one to
+// a citation chip.
 export interface TopicReviewPointer {
   doc_id: string | number;
   label: string;
@@ -205,6 +205,13 @@ export interface TopicReviewPointer {
   // citation chip's file link (GET /materials/file-url). Absent/null on
   // older backends and pre-storage ingestion paths.
   upload_id?: number | null;
+  // Web-textbook section (no page, no PDF): its own link, its printed number
+  // ("8.2") and the stored passages the note drew on. `doc_id` is then the
+  // document the section view opens. For every other source the backend sends
+  // null, null and []; older backends omit all three.
+  source_url?: string | null;
+  section?: string | null;
+  chunk_ids?: number[] | null;
 }
 
 export interface TopicFeedbackItem {

@@ -3,9 +3,10 @@ doc: apollo/report-panel
 description: ApolloReportPanel band-only scorecard dashboard with staged reveal
 owns:
   - components/apollo/ApolloReportPanel.tsx
+  - lib/apollo/reviewPointer.ts
   - app/styles/apollo-report.css
 related: [apollo/api-client, apollo/session-page, shared-ui/math-markdown, shared-ui/ui-primitives, shared-ui/citation-chip, shared-ui/owl]
-last_verified: 2026-12-06
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -50,8 +51,8 @@ Render ladder for the body, best-available first:
    (`resolveQuote`; `kind="plain"` in `<q>`), the (runtime-dead)
    misconception list printing "corrected"/"not corrected", "Where to
    review" (that topic's `review` pointers as a `.sources` row of boxed
-   `CitationChip`s via `reviewChipMeta`, no numerals), and "What full credit
-   looks like" as a closed `ui/Disclosure` with `reference_text`
+   `CitationChip`s via the pure `reviewChipMeta` (`lib/apollo/reviewPointer.ts`; a web
+   section's fields make its chip open the section view; no numerals), and "What full credit looks like" as a closed `ui/Disclosure` with `reference_text`
    (`kind="authored"`, so its ASCII math is typeset; a part repeated across
    the backend's " — " join is shown once),
    pinned to the card's foot. Unprobed cards are outlined, muted and say
