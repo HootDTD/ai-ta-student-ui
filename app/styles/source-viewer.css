@@ -16,3 +16,15 @@
 .source-viewer__legend { display: flex; align-items: center; gap: var(--sp-2); }
 .source-viewer__swatch { display: inline-block; width: 14px; height: 10px; background: rgb(255 214 10); mix-blend-mode: normal; }
 .source-viewer .link:disabled { opacity: .45; cursor: not-allowed; }
+/* /source/section: a web-sourced section as stored, set as prose in the theme's own colours (there is no paper
+   sheet), so the highlighter is a translucent wash plus a rule instead of a multiply. */
+.section-viewer__body { min-width: 0; min-height: 40vh; display: grid; gap: var(--sp-2); align-content: start; }
+.section-viewer__body[aria-busy=true] { background: var(--bg-soft); }
+.section-viewer__chunk { min-width: 0; padding: var(--sp-3) var(--sp-4); border-left: 3px solid transparent; }
+.section-viewer__chunk--cited { background: rgb(255 214 10 / .16); border-left-color: rgb(255 214 10); animation: fadein var(--dur-swap) var(--ease) backwards; }
+.section-viewer__heading { margin: 0 0 var(--sp-3); }
+/* The graph is the textbook's own page in a frame; it draws on white, so it gets a white plate in both themes. */
+.section-viewer__graph { margin: var(--sp-4) 0; display: grid; gap: var(--sp-2); }
+.section-viewer__graph iframe { display: block; width: 100%; aspect-ratio: 8 / 5; min-height: 420px; border: 1px solid var(--border); background: #fff; }
+.section-viewer__graph figcaption { margin: 0; }
+.section-viewer a.btn { text-decoration: none; }

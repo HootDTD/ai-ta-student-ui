@@ -3,7 +3,7 @@ doc: hoot/_index
 description: Hoot QA pages + proxies router (documents shared proxy pattern)
 owns: []
 related: []
-last_verified: 2026-12-06
+last_verified: 2026-12-19
 stub: false
 ---
 
@@ -15,7 +15,7 @@ stub: false
 | [chat-shell.md](chat-shell.md) | Hoot layout shell, sidebar, Courses and Chats views, staged thinking body | `components/hoot/{HootShell,HootHistoryRail,HootCourses,HootChats,HootThinking}`, `hoot.css` |
 | [join-page.md](join-page.md) | Invite-link redemption | `app/join/[code]/page.tsx` |
 | [report-viewer-page.md](report-viewer-page.md) | Backend AI-use report viewer | `app/report/[id]/page.tsx`, `report-viewer.css` |
-| [qa-proxies.md](qa-proxies.md) | 6 ask/chats/classes proxies | `ask`, `ask/stream`, `chats`, `chats/[chat_id]`, `classes`, `my-classes` |
+| [qa-proxies.md](qa-proxies.md) | 8 ask/chats/classes/materials proxies | `ask`, `ask/stream`, `chats`, `chats/[chat_id]`, `classes`, `my-classes`, `materials/file-url`, `materials/section` |
 | [enrollment-proxies.md](enrollment-proxies.md) | 2 invite-links proxies | `invite-links/resolve/[code]`, `invite-links/redeem/[code]` |
 | [report-proxies.md](report-proxies.md) | 2 reports/ai-use proxies | `reports/ai-use/[id]`, `reports/ai-use/[id]/pdf` |
 

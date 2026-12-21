@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import katex from "katex";
 import { upgradeAuthored, symbolicToTex } from "../../../lib/text/asciiMath.ts";
 import { tokenize } from "../../../lib/text/preprocess.ts";
+import { citationLabel, externalSourceUrl } from "../../../lib/text/citations.ts";
 
 // Load the actual TSX entry points. Node strips types but does not compile JSX.
 registerHooks({
@@ -120,6 +121,56 @@ test("ASCII mathematics inside authored prose",()=>{
   assert.equal(equations(html("i think u = x^2 and b_n -> 0","plain")),0);
 });
 
+test("citation markers: page and section locators",()=>{
+  assert.equal(citationLabel("[Textbook, p. 12]"),"Textbook, p. 12");
+  assert.equal(citationLabel("[Week 3 Slides, Week 3, p. 8-9]"),"Week 3 Slides, Week 3, p. 8-9");
+  assert.equal(citationLabel("[Demand Functions for Cobb-Doug, §8.2]"),"Demand Functions for Cobb-Doug, §8.2");
+  assert.equal(citationLabel("[Partial Derivatives, §A.3]"),"Partial Derivatives, §A.3");
+  assert.equal(citationLabel("[Title, § 4.13]"),"Title, § 4.13");
+  // Brackets that are mathematics or prose are never citations.
+  for (const marker of ["[0, 1]","[a, b]","[x_0, x_n]","[Title, §]","[Title, §8.2, more]","[Intermediate Micro]","[Title, §8.2"]) assert.equal(citationLabel(marker),null,marker);
+});
+test("a section-anchored citation becomes a numbered note and its trailer is stripped",()=>{
+  const marker="[Demand Functions for Cobb-Doug, §8.2]";
+  const result=html("You spend a fixed share of income on each good. "+marker+"\n\nThe interval [0, 1] stays text. [Budget Sets, p. 4]\n\nCitations: "+marker+", [Budget Sets, p. 4]");
+  assert.match(result,/Source 1: Demand Functions for Cobb-Doug, §8\.2/);
+  assert.match(result,/Source 2: Budget Sets, p\. 4/);
+  assert.doesNotMatch(result,/Citations:/);
+  assert.ok(result.includes("[0, 1]"));
+  assert.equal((result.match(/class="citation-chip"/g) ?? []).length,2);
+});
+test("source chip links: PDF viewer, web section page, or plain label",async()=>{
+  const {CitationChip}=await import("../../../components/CitationChip.tsx");
+  const chip=meta=>renderToStaticMarkup(React.createElement(CitationChip,{meta,index:1}));
+  const url="https://book.example/textbooks/micro/consumer/demand/cobb_douglas";
+  // A web section whose document is known opens Hoot's section view, with the cited chunks in the hash.
+  const section=chip({label:"[Demand Functions for Cobb-Doug, §8.2]",source_url:url,section:"8.2",page:null,teacher_upload_id:null,doc_id:31,chunk_ids:[101,102]});
+  assert.match(section,/href="\/source\/section\?doc_id=31#c=101%2C102&amp;t=Demand\+Functions\+for\+Cobb-Doug%2C\+%C2%A78\.2"/);
+  assert.match(section,/rel="noopener"/);
+  assert.doesNotMatch(section,/noreferrer|book\.example/);
+  assert.match(chip({label:"[T, §1.1]",source_url:url,doc_id:"31",chunk_ids:null}),/href="\/source\/section\?doc_id=31#t=/);
+  // Without a document id (older payloads) the chip links straight to the original page.
+  const web=chip({label:"[Demand Functions for Cobb-Doug, §8.2]",source_url:url,section:"8.2",page:null,teacher_upload_id:null});
+  assert.ok(web.includes('href="'+url+'"'));
+  assert.match(web,/target="_blank"/);
+  assert.match(web,/rel="noopener noreferrer"/);
+  assert.match(web,/Demand Functions for Cobb-Doug, §8\.2/);
+  assert.doesNotMatch(web,/\[Demand/);
+  // A web section whose URL the chip would not link still opens the section view (the PDF viewer has no file for it).
+  assert.match(chip({label:"[T, §1.1]",source_url:"https://x.example/a b",section:"1.1",doc_id:31}),/href="\/source\/section\?doc_id=31#/);
+  assert.match(chip({label:"[T, §1.1]",section:"1.1",doc_id:31}),/href="\/source\/section\?doc_id=31#/);
+  // A document id without a web URL is a PDF review pointer: the PDF viewer, as before.
+  assert.match(chip({label:"[Notes, p. 2]",page:2,doc_id:91}),/href="\/source\?doc_id=91&amp;page=2#/);
+  // An uploaded PDF still opens in the /source viewer, even when a URL is also present.
+  const pdf=chip({label:"[Budget Sets, p. 4]",page:4,teacher_upload_id:"17",source_url:url,doc_id:31});
+  assert.match(pdf,/href="\/source\?upload_id=17&amp;page=4#/);
+  // Anything that is not an absolute http(s) URL never becomes a link.
+  for (const bad of ["javascript:alert(1)","/relative","data:text/html,x","ftp://x.example/a","https://x.example/a b","",null,undefined,5]) {
+    assert.equal(externalSourceUrl(bad),null,String(bad));
+    assert.doesNotMatch(chip({label:"[T, §1.1]",source_url:bad}),/<a /,String(bad));
+  }
+  assert.equal(externalSourceUrl(" "+url+" "),url);
+});
 test("entire authored problem corpus and distinct symbolic equations",t=>{
   const dir = process.env.HOOT_BACKEND_ROOT ?? fileURLToPath(new URL("../../../../ai-ta-backend/",import.meta.url));
   const files=globSync("apollo/subjects/**/problems/*.json",{cwd:dir});

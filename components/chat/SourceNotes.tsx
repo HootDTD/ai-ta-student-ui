@@ -3,7 +3,7 @@
 import { CitationChip, type CitationMeta } from "@/components/CitationChip";
 import { citationLabels } from "@/components/MathMarkdown";
 
-const norm = (s: string) => s.replace(/\s+/g, " ").trim().replace(/^\[(.*)\]$/, "$1").trim().toLowerCase();
+const norm = (s: string) => s.replace(/\s+/g, " ").trim().replace(/^\[(.*)\]$/, "$1").trim().replace(/§ /g, "§").toLowerCase();
 
 /**
  * The single row of numbered source chips under a `kind="model"` answer whose caller

@@ -9,7 +9,7 @@ owns:
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-07
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -51,7 +51,8 @@ these pieces; each page keeps its own state, transports and handlers.
 - **`SourceNotes({ text, citations, linkable })`** — the single row of
   numbered source chips (`section.sources`) under a `kind="model"` answer. Chips follow the order of the
   bracket markers in `text` (`citationLabels` from `MathMarkdown`), matched to
-  `citations` metadata by normalized label; uncited metadata follows. Each is a
+  `citations` metadata by normalized label (case, whitespace and a space
+  after `§` ignored); uncited metadata follows. Each is a
   `CitationChip` with its numeral; `linkable={false}` strips metadata. Pair with
   `<MathMarkdown notes={false}>` so only one list renders.
 

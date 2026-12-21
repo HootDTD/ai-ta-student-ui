@@ -1,13 +1,13 @@
 ---
 doc: shared-ui/citation-chip
-description: CitationChip boxed source chip and the /source viewer that opens the cited PDF, scrollable, with the passage highlighted
+description: CitationChip boxed source chip (links to the /source PDF viewer, or to a web source's section page) and the /source viewer that highlights the cited passage
 owns:
   - components/CitationChip.tsx
   - app/source/page.tsx
   - lib/source/highlight.ts
   - app/styles/source-viewer.css
 related: [shared-ui/chat-kit, hoot/chat-home-page, apollo/report-panel, apollo/api-client, hoot/qa-proxies]
-last_verified: 2026-12-07
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -24,16 +24,24 @@ repeated the label (removed 2026-12-07).
   with an optional `.citation-chip__num` cell (`index`, the superscript numeral
   it answers to) and `.citation-chip__text`. Surrounding `[ ]` are dropped.
 - `CitationMeta = {label, doc_type?, file?, page?, ocr_conf?, bbox?, thumb?,
-  excerpts?, teacher_upload_id?, upload_id?, doc_id?}` (exported here). Link
+  excerpts?, teacher_upload_id?, upload_id?, doc_id?, source_url?, section?,
+  chunk_ids?}`
+  (exported here). Link
   keys: structured citations carry `teacher_upload_id`; report review pointers
   pass `upload_id`/`doc_id`. `excerpts` is the cited chunk text (backend
-  `citations/formatter.py`, ≤4 per page, ≤600 chars each).
+  `citations/formatter.py`, ≤4 per page, ≤600 chars each). `source_url` /
+  `section` come with web-sourced material that has no PDF (a web textbook
+  lesson): the lesson's own URL and its printed number ("8.2").
 - `/source?upload_id=N|doc_id=N&page=P#q=<JSON excerpts>&t=<title>` — the
   viewer page. Excerpts and title ride in the hash so they never reach a server.
 - `highlightRects(items, excerpts) → PdfRect[]` (`lib/source/highlight.ts`,
   pure, tested in `scripts/dev/tests/highlight.test.mjs`).
 
 ## Data flow
+Web source (`source_url` set, label `Title, §8.2`): with a `doc_id` the chip
+opens `/source/section?doc_id=N#c=<chunk_ids>&t=<label>`
+(`shared-ui/section-viewer`); without one (older payloads) it links straight
+to that page in a new tab (`rel="noopener noreferrer"`).
 Chip with an id → link to `/source`. The viewer: `ensureActiveSession`, then
 `/api/materials/file-url` mints a 5-minute signed URL, `pdfjs-dist` (dynamic
 import; worker via `new URL('pdfjs-dist/build/pdf.worker.min.mjs',
@@ -56,6 +64,18 @@ shares with the page stay unpainted. Character ranges are spread evenly over an
 item's width, and touching boxes on one line are merged.
 
 ## Invariants & gotchas
+- Order in `chipLink`: an upload id (PDF viewer) wins; then a web citation
+  with a `doc_id` (section viewer; "web" means any `section` or `source_url`,
+  even a URL the chip would not link, because the PDF viewer has no file for
+  it); then a bare `doc_id` (PDF viewer, review pointers); then `source_url`
+  alone. `source_url` is linked only when `externalSourceUrl`
+  (`lib/text/citations.ts`) accepts it: an absolute http(s) URL that parses,
+  with no whitespace, quotes or angle brackets. Anything else leaves the chip
+  a plain label.
+- Known gap: an Apollo review pointer carries a `doc_id` and no `source_url`
+  or `section`, so for a web document it opens the PDF viewer and gets "no
+  stored source file". The pointer needs one of those fields.
+  The web page is opened as is: no highlight, no excerpt in the URL.
 - `bbox` cannot place the highlight: `app.chunks` has no bbox column, so it is
   always null. Text matching is the only locator.
 - Excerpts found nowhere → a neutral Notice and no highlight. Mathpix-only

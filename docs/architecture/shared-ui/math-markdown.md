@@ -6,7 +6,7 @@ owns:
   - app/styles/prose.css
   - app/styles/math.css
 related: [shared-ui/text-preprocessing, shared-ui/chat-kit, shared-ui/citation-chip, hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/report-panel]
-last_verified: 2026-12-06
+last_verified: 2026-12-19
 stub: false
 ---
 
@@ -17,11 +17,11 @@ math. `react-katex` is no longer used anywhere.
 
 ## Interface
 - default `memo(MathMarkdown)({ children: string, kind?, streaming?, notes? })`.
-  `cite={false}` (model kind) leaves `[Title, p. N]` brackets and a trailing `Citations:` block as literal
+  `cite={false}` (model kind) leaves `[Title, p. N]` / `[Title, §8.2]` brackets and a trailing `Citations:` block as literal
   text; the AI-use report viewer uses it because that document quotes student prompts.
   | `kind` | Use for | Output |
   |---|---|---|
-  | `"model"` (default) | LLM prose (Hoot answers, Apollo/aside replies, report narrative) | `<div class="prose">`: `react-markdown` + `remark-math` + `remark-gfm` + KaTeX. `[Title, p. N]` markers become numbered `sup.cite > button` notes (label in a small popover on focus/click) and, unless `notes={false}` or `streaming`, a trailing `section.sources` row of boxed, numbered source chips (same markup as `CitationChip`, labels only). A trailing `Citations: [...]` line is stripped. |
+  | `"model"` (default) | LLM prose (Hoot answers, Apollo/aside replies, report narrative) | `<div class="prose">`: `react-markdown` + `remark-math` + `remark-gfm` + KaTeX. `[Title, p. N]` markers (and the page-less `[Title, §8.2]` shape of web sources) become numbered `sup.cite > button` notes (label in a small popover on focus/click) and, unless `notes={false}` or `streaming`, a trailing `section.sources` row of boxed, numbered source chips (same markup as `CitationChip`, labels only). A trailing `Citations: [...]` line is stripped. |
   | `"inline"` | short LLM strings inside a sentence/label | `<span class="prose-inline">`, block elements flattened, so it is safe inside `<p>`, `<li>`, buttons, headings. Runs `upgradeAuthored` first, so a feedback line with ASCII math and no TeX is typeset too |
   | `"plain"` | anything the student typed, machine text | `<span class="plain">`: no markdown; characters and line breaks kept; math only inside explicit `$..$` / `\(..\)` / `\[..\]` |
   | `"authored"` | problem statements, reference text, topic/concept names | `plain` after `upgradeAuthored` (typesets the ASCII math inside the prose) |
