@@ -8,7 +8,7 @@ import rehypeKatex from "rehype-katex";
 import type { Element, Root } from "hast";
 import type { VFile } from "vfile";
 import { upgradeAuthored } from "../lib/text/asciiMath";
-import { citationLabel, citationNumber } from "../lib/text/citations";
+import { CITATION_LOCATOR, citationLabel, citationNumber } from "../lib/text/citations";
 import { tokenize, literalMarkdown, mathMarkdown } from "../lib/text/preprocess";
 
 type Kind = "model" | "inline" | "plain" | "authored";
@@ -121,7 +121,7 @@ export function normalizeMath(source: string, inline = false, streaming = false,
   return out;
 }
 
-const CITATION_TRAILER = /(?:^|\n+)Citations:\s*(?:\[[^\]\n]+, p\. \d+\][,;\s]*)+$/i;
+const CITATION_TRAILER = new RegExp(String.raw`(?:^|\n+)Citations:\s*(?:\[[^\]\n]+,\s*${CITATION_LOCATOR}\][,;\s]*)+$`, "i");
 
 /** The distinct citation labels of a `kind="model"` text, in superscript-numeral order. */
 export function citationLabels(text: string): string[] {

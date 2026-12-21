@@ -3,7 +3,7 @@ doc: shared-ui/_index
 description: Shared presentational components router
 owns: []
 related: []
-last_verified: 2026-12-07
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -22,7 +22,8 @@ pieces under `hoot/`.
 | [entry-chrome.md](entry-chrome.md) | Boot screen, entry wordmark, sign-in form | `AuthBrand`, `BootScreen`, `SignInForm`, `auth.css` |
 | [math-markdown.md](math-markdown.md) | The single text renderer (kinds) | `MathMarkdown`, `prose.css`, `math.css` |
 | [text-preprocessing.md](text-preprocessing.md) | Tokenizer, ASCII-math upgrader, citation markers | `lib/text/*` |
-| [citation-chip.md](citation-chip.md) | Numbered source note; `/source` viewer highlights the cited passage | `CitationChip`, `app/source`, `lib/source/*` |
+| [citation-chip.md](citation-chip.md) | Numbered source note; `/source` PDF viewer highlights the cited passage | `CitationChip`, `app/source/page.tsx`, `lib/source/highlight.ts`, `source-viewer.css` |
+| [section-viewer.md](section-viewer.md) | `/source/section`: stored web-textbook section with cited passages marked; highlight link to the original page | `app/source/section`, `lib/source/section.ts`, `lib/source/textFragment.ts` |
 | [special-chars-palette.md](special-chars-palette.md) | Math-character keypad (folded by the composer) | `SpecialCharsPalette` |
 
 ## Cross-cutting invariants

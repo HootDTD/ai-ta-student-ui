@@ -6,7 +6,7 @@ owns:
   - lib/text/asciiMath.ts
   - lib/text/citations.ts
 related: [shared-ui/math-markdown, shared-ui/chat-kit]
-last_verified: 2026-12-06
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -49,7 +49,17 @@ Node (`node --test scripts/dev/tests/`).
     A run that does not translate stays as text.
 - **`citations.ts`**
   - `citationLabel(marker)` — returns the label of a `[Title, p. N]` /
-    `[Title, p. N-M]` marker, else `null`.
+    `[Title, p. N-M]` marker, or of a section-anchored `[Title, §8.2]` /
+    `[Title, §A.1]` marker (web sources have no pages), else `null`.
+  - `CITATION_LOCATOR` — the regex source for the part after the comma, shared
+    with `MathMarkdown`'s `Citations:` trailer so both read one grammar. It
+    is narrower than the backend's marker pattern
+    (`citations/formatter.py::CITATION_MARKER_PATTERN`): a section locator is
+    alphanumeric parts joined by `.` or `-` (`§8.2`, `§A.1`, `§8-2`), where
+    the backend accepts any run without `]` or `,`.
+  - `externalSourceUrl(value)` — the value when it is an absolute http(s) URL
+    that `new URL` parses, without whitespace, quotes or angle brackets, else
+    `null` (used by `CitationChip` and the section viewer).
   - `citationNumber(labels, label)` — 1-based index of `label`, appending it
     if new (first-appearance numbering).
 
