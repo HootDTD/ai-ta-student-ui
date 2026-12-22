@@ -28,7 +28,7 @@ repeated the label (removed 2026-12-07).
   chunk_ids?}`
   (exported here). Link
   keys: structured citations carry `teacher_upload_id`; report review pointers
-  pass `upload_id`/`doc_id`. `excerpts` is the cited chunk text (backend
+  pass `upload_id`/`doc_id` (and the web fields for a web section). `excerpts` is the cited chunk text (backend
   `citations/formatter.py`, ≤4 per page, ≤600 chars each). `source_url` /
   `section` come with web-sourced material that has no PDF (a web textbook
   lesson): the lesson's own URL and its printed number ("8.2").
@@ -67,15 +67,17 @@ item's width, and touching boxes on one line are merged.
 - Order in `chipLink`: an upload id (PDF viewer) wins; then a web citation
   with a `doc_id` (section viewer; "web" means any `section` or `source_url`,
   even a URL the chip would not link, because the PDF viewer has no file for
-  it); then a bare `doc_id` (PDF viewer, review pointers); then `source_url`
+  it); then a bare `doc_id` (PDF viewer, PDF review pointers); then `source_url`
   alone. `source_url` is linked only when `externalSourceUrl`
   (`lib/text/citations.ts`) accepts it: an absolute http(s) URL that parses,
   with no whitespace, quotes or angle brackets. Anything else leaves the chip
-  a plain label.
-- Known gap: an Apollo review pointer carries a `doc_id` and no `source_url`
-  or `section`, so for a web document it opens the PDF viewer and gets "no
-  stored source file". The pointer needs one of those fields.
-  The web page is opened as is: no highlight, no excerpt in the URL.
+  a plain label. In that last, `source_url`-only case the web page is opened
+  as is: no highlight, no excerpt in the URL.
+- An Apollo review pointer for a web document carries `source_url`, `section`
+  and `chunk_ids` (`lib/apollo/reviewPointer.ts`), so it takes the section-view
+  branch. A pointer from a backend that predates those fields has only a
+  `doc_id`: for a web document it opens the PDF viewer and gets "no stored
+  source file".
 - `bbox` cannot place the highlight: `app.chunks` has no bbox column, so it is
   always null. Text matching is the only locator.
 - Excerpts found nowhere → a neutral Notice and no highlight. Mathpix-only
@@ -87,8 +89,8 @@ item's width, and touching boxes on one line are merged.
 - Page `offsetTop` is measured against `.scroller` (made `position: relative`
   in `source-viewer.css`).
 - Consumers: `components/chat/SourceNotes` (Hoot answers under
-  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`, and Apollo's Hoot asides; both linkable) and `ApolloReportPanel` review pointers (no numeral, no excerpts,
-  so the page opens unhighlighted). `MathMarkdown`'s built-in sources list
+  `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS`, and Apollo's Hoot asides; both linkable) and `ApolloReportPanel` review pointers (no numeral; a PDF pointer has no
+  excerpts, so its page opens unhighlighted, while a web pointer's `chunk_ids` are marked in the section view). `MathMarkdown`'s built-in sources list
   writes the same markup by hand.
 - Chip styles live in `app/styles/shell.css`. Viewer styles live in
   `source-viewer.css`, where the PDF sheet stays white in either theme.

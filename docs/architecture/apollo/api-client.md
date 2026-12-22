@@ -6,7 +6,7 @@ owns:
   - lib/apollo/bands.ts
   - lib/apollo/chatStream.ts
 related: [shell/auth-client, shell/sse-reader, shell/feature-flags, apollo/error-surface, apollo/session-proxies, apollo/practice-proxies, hoot/qa-proxies, apollo/progress-card, apollo/chat]
-last_verified: 2026-12-06
+last_verified: 2026-12-21
 stub: false
 ---
 
@@ -38,8 +38,10 @@ the meter), `intent_pending?`, `intent_executed?{intent:'done', result:DoneRespo
 #200; `TopicCredit.status` gained `'unprobed'` and `TopicCredit.reference_text?` was added
 2026-08-07 — see [report-panel.md](report-panel.md)), `TopicFeedbackItem`/`DoneFeedback`
 (structured scorecard feedback: `headline`, per-topic `note`+code-gated `quote|null`+optional
-`review?:TopicReviewPointer[]` (INTERACTION3, max 3, `{doc_id, label, page, upload_id?}` —
-`upload_id` feeds the citation chip's source-PDF link; `doc_id` doubles as its fallback key),
+`review?:TopicReviewPointer[]` (INTERACTION3, max 3, `{doc_id, label, page, upload_id?,
+source_url?, section?, chunk_ids?}` — `upload_id` feeds the citation chip's source-PDF link;
+`doc_id` doubles as its fallback key and, for a web-textbook section, names the document the section view
+opens; the last three are filled only then (else `null`/`null`/`[]`, absent on older backends)),
 deterministic `recap[]`, `next_step`), `DoneResponse` (rubric + `diagnostic_narrative` + coverage +
 `progress?` + flat `xp_*` migration fields + `topics?` + `feedback?` — feedback served only
 alongside non-empty topics and only on diagnostic-LLM success; feedback ⇒ topics, never the

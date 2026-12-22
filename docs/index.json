@@ -121,6 +121,7 @@
     "lib/apollo/api.ts": "apollo/api-client",
     "lib/apollo/bands.ts": "apollo/api-client",
     "lib/apollo/chatStream.ts": "apollo/api-client",
+    "lib/apollo/reviewPointer.ts": "apollo/report-panel",
     "lib/flags.ts": "shell/feature-flags",
     "lib/motion.ts": "shell/layout-and-design-system",
     "lib/source/highlight.ts": "shared-ui/citation-chip",
@@ -263,6 +264,7 @@
       "description": "ApolloReportPanel band-only scorecard dashboard with staged reveal",
       "owns": [
         "components/apollo/ApolloReportPanel.tsx",
+        "lib/apollo/reviewPointer.ts",
         "app/styles/apollo-report.css"
       ]
     },

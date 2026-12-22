@@ -16,7 +16,8 @@ export type CitationMeta = {
   // Source-file link keys, all optional (chips without one stay plain text):
   // structured citations from the backend carry `teacher_upload_id`
   // (stringified app.uploads.id); report review chips pass `upload_id` /
-  // `doc_id` from their TopicReviewPointer.
+  // `doc_id` from their TopicReviewPointer (plus the web fields below for a
+  // web-textbook section).
   teacher_upload_id?: number | string | null;
   upload_id?: number | string | null;
   doc_id?: number | string | null;

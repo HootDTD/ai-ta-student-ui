@@ -139,6 +139,32 @@ test("a section-anchored citation becomes a numbered note and its trailer is str
   assert.ok(result.includes("[0, 1]"));
   assert.equal((result.match(/class="citation-chip"/g) ?? []).length,2);
 });
+test("Apollo review pointers: a web section opens the section view, a PDF pointer renders as before",async()=>{
+  const {CitationChip}=await import("../../../components/CitationChip.tsx");
+  const {reviewChipMeta}=await import("../../../lib/apollo/reviewPointer.ts");
+  const chip=meta=>renderToStaticMarkup(React.createElement(CitationChip,{meta}));
+  // The mapping the report panel used before web sources existed.
+  const before=r=>{
+    const bare=r.label.replace(/^\[/,"").replace(/\]$/,"");
+    const label=typeof r.page==="number"&&!bare.includes(`p. ${r.page}`)?`[${bare}, p. ${r.page}]`:`[${bare}]`;
+    return {label,doc_type:"Course material",file:bare,page:r.page,upload_id:r.upload_id??null,doc_id:r.doc_id};
+  };
+  const web={doc_id:31,label:"[Demand Functions for Cobb-Doug, §8.2]",page:null,upload_id:null,source_url:"https://book.example/micro/demand/cobb_douglas",section:"8.2",chunk_ids:[7,8]};
+  assert.match(chip(reviewChipMeta(web)),/href="\/source\/section\?doc_id=31#c=7%2C8&amp;t=/);
+  // The document id may arrive as a string.
+  assert.match(chip(reviewChipMeta({...web,doc_id:"31"})),/href="\/source\/section\?doc_id=31#c=7%2C8/);
+  // A web document with no section number, whose URL the chip would not link, is still "web": the URL alone decides.
+  assert.match(chip(reviewChipMeta({...web,section:null,source_url:"https://x.example/a b"})),/href="\/source\/section\?doc_id=31#/);
+  const unchanged=[
+    {doc_id:91,label:"[Notes, p. 4]",page:4,upload_id:17,source_url:null,section:null,chunk_ids:[]},   // new backend, stored PDF
+    {doc_id:91,label:"[Notes]",page:4,upload_id:null,source_url:null,section:null,chunk_ids:[]},       // new backend, no upload
+    {doc_id:91,label:"[Notes, p. 4]",page:4},                                                          // older backend
+    {doc_id:"chunk-1",label:"[Textbook, p. 18]",page:18},                                              // chunk-id fallback
+    {doc_id:31,label:"[Demand, §8.2]",page:null,upload_id:null},                                       // web pointer, older backend
+  ];
+  for (const r of unchanged) assert.equal(chip(reviewChipMeta(r)),chip(before(r)),JSON.stringify(r));
+  assert.match(chip(reviewChipMeta(unchanged[0])),/href="\/source\?upload_id=17&amp;page=4#/);
+});
 test("source chip links: PDF viewer, web section page, or plain label",async()=>{
   const {CitationChip}=await import("../../../components/CitationChip.tsx");
   const chip=meta=>renderToStaticMarkup(React.createElement(CitationChip,{meta,index:1}));
