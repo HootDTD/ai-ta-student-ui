@@ -44,9 +44,13 @@
     "app/source/page.tsx": "shared-ui/citation-chip",
     "app/source/section/page.tsx": "shared-ui/section-viewer",
     "app/styles/apollo-browse.css": "apollo/browse",
+    "app/styles/apollo-exam.css": "apollo/ladder",
+    "app/styles/apollo-ladder.css": "apollo/ladder",
     "app/styles/apollo-progress.css": "apollo/progress-page",
+    "app/styles/apollo-recap.css": "apollo/ladder",
     "app/styles/apollo-report.css": "apollo/report-panel",
     "app/styles/apollo-session.css": "apollo/chat-dock",
+    "app/styles/apollo-tutor.css": "apollo/ladder",
     "app/styles/auth.css": "shared-ui/entry-chrome",
     "app/styles/base.css": "shell/layout-and-design-system",
     "app/styles/composer.css": "shared-ui/chat-kit",
@@ -75,6 +79,7 @@
     "components/apollo/ApolloErrorSurface.tsx": "apollo/error-surface",
     "components/apollo/ApolloFinishLine.tsx": "apollo/chat-dock",
     "components/apollo/ApolloGradingProgress.tsx": "apollo/grading-progress",
+    "components/apollo/ApolloLadderPicker.tsx": "apollo/ladder",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
     "components/apollo/ApolloProgressCard.tsx": "apollo/progress-card",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
@@ -226,11 +231,16 @@
     "apollo/ladder": {
       "path": "docs/architecture/apollo/ladder.md",
       "kind": "leaf",
-      "description": "Apollo stages, their wire types, stage error copy and starting a stage session",
+      "description": "Apollo stages, their wire types, stage error copy, the stage picker and starting a stage session",
       "owns": [
         "lib/apollo/stages.ts",
         "lib/apollo/stageErrors.ts",
-        "lib/apollo/stageStart.ts"
+        "lib/apollo/stageStart.ts",
+        "components/apollo/ApolloLadderPicker.tsx",
+        "app/styles/apollo-ladder.css",
+        "app/styles/apollo-tutor.css",
+        "app/styles/apollo-recap.css",
+        "app/styles/apollo-exam.css"
       ]
     },
     "apollo/practice-proxies": {

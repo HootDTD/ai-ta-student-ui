@@ -5,8 +5,8 @@ owns:
   - components/apollo/ApolloBrowse.tsx
   - components/apollo/ApolloSidebar.tsx
   - app/styles/apollo-browse.css
-related: [apollo/api-client, apollo/top-bar, apollo/session-page, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
-last_verified: 2026-12-06
+related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -42,6 +42,24 @@ toggle / `.scroller > .folio`). One keyed view at a time (`VIEW_SWAP`):
   line (sr-only "Start teaching:" prefix; `aria-busy` + a "Starting…" label
   while starting) → `startSession` then `onStarted(session_id)`; the band
   chip or "Tried" sits at the right end, then an arrow shown on hover/focus.
+**Stages** (only when `listProblems` returns a `stages` key; without it the
+page and its requests are as above). `ladder` state holds that payload and the
+selected stage; see [ladder.md](ladder.md) for the picker.
+- At the top of the difficulty panel: "Continue {stage}" when `resume` is set
+  (`onStarted(resume.session_id)`, no request), then `ApolloLadderPicker`.
+- No "Surprise me": every start picks a problem and sends the stage. While
+  `resume` is set, a row first opens `ui/ConfirmInline` ("Start new" / "Keep
+  it").
+- Rows are `visibleProblems` for the stage, prefixed "Start {stage}:". Marks
+  come from `stageMark`, never `p.attempted` / `p.grade`: the grade chip (and
+  feedback) at stages 4 and 5, else plain "Finished" or "Tried".
+- `empty[stage]` replaces the list with its `reason` and a "See {difficulty}
+  problems" link per `other_difficulties` (focus moves to that difficulty's
+  tab). The stage stays selectable.
+- A start refused with `stages_not_enabled`, `stage_not_available`,
+  `problem_already_practiced` or `step_script_unavailable` shows the error and
+  reloads the list once.
+
 Loading states are `WaitLine`s ("Loading courses…", "Loading concepts…",
 "Loading problems…").
 
@@ -53,6 +71,12 @@ concept is `aria-current` in the problems view). Fold state persists under
 `apollo_rail_folded_v1`.
 
 ## Invariants & gotchas
+- The stage is preselected from the concept's first payload and then kept
+  across difficulty changes and reloads; it resets with the concept or course.
+  The state lives above `SegmentedControl`, which remounts its panel.
+- A superseded `listProblems` response is ignored.
+- Before a concept's first payload the course is not known to have stages, so
+  "Surprise me" shows during that load.
 - **A course is a state boundary:** when `classId` changes the effect clears
   concepts, the selected concept, problems and the Courses overlay, and
   ignores a superseded `listConcepts`.

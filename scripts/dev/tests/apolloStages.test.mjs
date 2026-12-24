@@ -44,3 +44,18 @@ test("a missing stage reads as Teach Apollo", () => {
 test("the preselected stage is the recommended one", () => {
   assert.equal(initialStage(picker()), 2);
 });
+
+test("preselection applies once per concept and never replaces a manual choice", () => {
+  const next = picker({ recommended: { stage: 4, reason_code: "apollo_intermediate", reason: "", harder: false } });
+  assert.equal(initialStage(picker()), 2);
+  // A later payload for the same concept (difficulty change, reload) keeps what is selected.
+  assert.equal(initialStage(next, 2), 2);
+  assert.equal(initialStage(next, 5), 5);
+  // A stage the course no longer serves cannot stay selected.
+  assert.equal(initialStage(picker({ available: [2, 4] }), 5), 2);
+});
+
+test("a stage with an empty entry stays selectable", () => {
+  const empty = { 5: { reason_code: "all_practiced", reason: "", topup_queued: false, other_difficulties: [] } };
+  assert.equal(initialStage(picker({ empty, offered: { 5: [] } }), 5), 5);
+});

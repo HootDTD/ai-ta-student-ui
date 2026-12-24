@@ -129,6 +129,7 @@ export function stageMark(picker: StagePicker, stage: ApolloStage, code: string)
   return null;
 }
 
-export function initialStage(picker: StagePicker): ApolloStage {
-  return picker.recommended.stage;
+/** The recommendation preselects only while nothing the course still serves is selected. */
+export function initialStage(picker: StagePicker, selected?: ApolloStage): ApolloStage {
+  return selected && picker.available.includes(selected) ? selected : picker.recommended.stage;
 }

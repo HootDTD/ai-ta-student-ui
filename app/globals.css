@@ -20,3 +20,7 @@
 @import "./styles/apollo-report.css" layer(components);
 @import "./styles/apollo-browse.css" layer(components);
 @import "./styles/apollo-progress.css" layer(components);
+@import "./styles/apollo-ladder.css" layer(components);
+@import "./styles/apollo-tutor.css" layer(components);
+@import "./styles/apollo-recap.css" layer(components);
+@import "./styles/apollo-exam.css" layer(components);
