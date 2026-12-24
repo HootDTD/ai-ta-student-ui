@@ -2,7 +2,7 @@
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
   "generated_at": "2026-12-24",
-  "repo": "ai-ta-student-ui",
+  "repo": "ai-ta-student-ui-stages-D",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -13,6 +13,7 @@
     "app/api/apollo/sessions/[id]/chat/stream/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/done/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/end/route.ts": "apollo/session-proxies",
+    "app/api/apollo/sessions/[id]/exam/message/route.ts": "apollo/exam-view",
     "app/api/apollo/sessions/[id]/next/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/restart_problem/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/retry/route.ts": "apollo/session-proxies",
@@ -129,6 +130,7 @@
     "lib/apollo/api.ts": "apollo/api-client",
     "lib/apollo/bands.ts": "apollo/api-client",
     "lib/apollo/chatStream.ts": "apollo/api-client",
+    "lib/apollo/examApi.ts": "apollo/exam-view",
     "lib/apollo/reviewPointer.ts": "apollo/report-panel",
     "lib/apollo/stageErrors.ts": "apollo/ladder",
     "lib/apollo/stageStart.ts": "apollo/ladder",
@@ -229,7 +231,9 @@
       "description": "ApolloExamView, the Exam view for stage 5",
       "owns": [
         "components/apollo/ApolloExamView.tsx",
-        "app/styles/apollo-exam.css"
+        "app/styles/apollo-exam.css",
+        "app/api/apollo/sessions/[id]/exam/message/route.ts",
+        "lib/apollo/examApi.ts"
       ]
     },
     "apollo/grading-progress": {
