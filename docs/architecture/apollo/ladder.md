@@ -69,7 +69,8 @@ saved.
 has no `concept_id` or `problem`. Session views start sessions only through it.
 
 ## Invariants & gotchas
-- No class is named `stage` or `apollo-stage*`.
+- New stage classes are `apollo-ladder*`, never a bare `stage` or `apollo-stage*`
+  (the stubs reuse the session page's existing `apollo-stage-view`).
 - Practice stages never show a grade, even if the payload carries one.
 - `startSession` with a stage throws `stage_echo_mismatch` when the response
   echoes another stage; a missing echo reads as 4.

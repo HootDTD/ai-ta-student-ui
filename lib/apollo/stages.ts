@@ -117,7 +117,7 @@ export function visibleProblems<T extends { id: string }>(
   return problems.filter((p) => offered.includes(p.id));
 }
 
-export type StageMark =
+type StageMark =
   | { kind: "grade"; grade: ApolloProblemGrade }
   | { kind: "finished" }
   | { kind: "tried" };

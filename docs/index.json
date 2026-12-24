@@ -2,7 +2,7 @@
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
   "generated_at": "2026-12-24",
-  "repo": "ai-ta-student-ui-stages-A",
+  "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",

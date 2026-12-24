@@ -28,3 +28,7 @@
 
 /* The "ends your open session" confirm sits inside its problem row. */
 .apollo-browse__entry > .confirm { margin-bottom: 12px; }
+
+/* Text links are shorter than a touch target; widen the hit area without moving the underline. */
+.apollo-ladder__empty > .link, .apollo-browse__entry > .confirm .link { position: relative; }
+.apollo-ladder__empty > .link::after, .apollo-browse__entry > .confirm .link::after { content: ""; position: absolute; inset: -12px 0; }

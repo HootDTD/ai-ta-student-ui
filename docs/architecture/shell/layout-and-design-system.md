@@ -55,8 +55,9 @@ Surface/feature stylesheets are owned by their leaves: `primitives.css`
 `source-viewer.css` (shared-ui/citation-chip),
 `apollo-session.css` (apollo/chat-dock), `apollo-report.css`
 (apollo/report-panel), `apollo-browse.css` (apollo/browse),
-`apollo-progress.css` (apollo/progress-page), `apollo-ladder.css`,
-`apollo-tutor.css`, `apollo-recap.css`, `apollo-exam.css` (apollo/ladder).
+`apollo-progress.css` (apollo/progress-page), `apollo-ladder.css`
+(apollo/ladder), `apollo-tutor.css` and `apollo-recap.css` (apollo/tutor-chat),
+`apollo-exam.css` (apollo/exam-view).
 
 ## Visual language
 - **Flat paper and ink.** Light page `--bg #ece3d2`, band `--bg-soft`, paper

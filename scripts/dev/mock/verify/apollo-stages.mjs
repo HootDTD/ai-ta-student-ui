@@ -52,7 +52,8 @@ export async function verifyStages({ mock, api, token, ok, json }) {
     ok(exam.status === 409 && exam.body.error_code === "wrong_stage_route", `Exam session refuses /${route}`);
   }
   const examDone = await post(`/apollo/sessions/${ids[5]}/done`);
-  ok(examDone.body.error_code !== "wrong_stage_route", "done on an Exam session goes to the Exam");
+  // The session is ended by now, so the Teach Apollo Done would answer session_frozen.
+  ok(!["wrong_stage_route", "session_frozen"].includes(examDone.body.error_code), "done on an Exam session goes to the Exam");
 
   const live = (await startStage(1)).body.session_id;
   await post(`/apollo/sessions/${live}/end`);
