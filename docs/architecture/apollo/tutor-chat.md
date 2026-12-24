@@ -9,6 +9,7 @@ owns:
   - lib/apollo/practiceApi.ts
   - lib/apollo/tutorStream.ts
   - lib/apollo/tutorTurn.ts
+  - lib/apollo/tutorHelp.ts
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
@@ -49,6 +50,12 @@ starts the session, not this panel); when `next.ready` is false,
 `not_ready_reason` takes its place.
 Not built (Guided, Coached): hint and drop-down buttons go in `Composer`'s
 `extraActions`; the plan prompt comes from `practice.awaiting`.
+
+## Help controls and copy
+`tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
+`PracticeView`: `hintControl` (label or null), `dropControl(practice,
+STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
+`stepList` (title, rows and their words). The view does not use it yet.
 
 ## The turn
 `sendTurn(sessionId, {action, message?, rev}, handlers)` in `tutorStream.ts`

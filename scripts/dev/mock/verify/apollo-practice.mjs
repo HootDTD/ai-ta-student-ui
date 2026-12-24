@@ -96,6 +96,101 @@ export async function verifyPractice({ mock, api, token, ok, json }) {
     ok(r.body.reply.content.includes(expect) && same(r.body.practice.steps.map((s) => s.status), ["current"]), `practice: ${message}`);
   }
 
+  const statuses = (body) => body.practice.steps.map((s) => s.status).join();
+  const act = async (id, action) => turn(id, action, (await snapshot(id)).practice.rev);
+  const opened2 = async (stage) => {
+    await fresh();
+    const id = await start(stage);
+    return { id, body: (await turn(id, "open", 0)).body };
+  };
+
+  const guided = await opened2(2);
+  ok(
+    statuses(guided.body) === "current,todo,todo" && guided.body.practice.next_hint === "nudge" && guided.body.practice.can_drop_down,
+    "guided: every step is listed and a nudge is offered",
+  );
+  const nudged = (await act(guided.id, "hint")).body;
+  const named = (await act(guided.id, "hint")).body;
+  ok(
+    nudged.practice.next_hint === "formula" && named.practice.next_hint === null && !named.practice.can_ask_hint &&
+      !nudged.reply.content.includes("integration by parts") && named.reply.content.includes("integration by parts"),
+    "guided: the hint ladder gives the nudge, then the formula",
+  );
+  const hinted = (await answer(guided.id, "u = x, because du is simpler")).body;
+  ok(statuses(hinted) === "hint,current,todo", "guided: a hinted step counts as hinted");
+  const slip = (await answer(guided.id, "du = 2 /wrong")).body;
+  ok(slip.practice.next_hint === "formula" && statuses(slip) === "hint,current,todo", "guided: a wrong answer gives the next hint");
+  const why = (await answer(guided.id, "du = dx /noreason")).body;
+  ok(
+    statuses(why) === "hint,current,todo" && why.reply.content.includes("Why") && !why.practice.can_ask_hint,
+    "guided: right with no reason is asked why",
+  );
+  ok(statuses((await answer(guided.id, "because v = e^x")).body) === "hint,hint,current", "guided: the reason closes the step");
+  const rows = (await snapshot(guided.id)).messages;
+  ok(
+    rows.filter((m) => m.role === "student").length === 4 && rows.filter((m) => m.action === "hint").length === 2,
+    "guided: a hint stores no student message",
+  );
+
+  const coached = await opened2(3);
+  ok(
+    coached.body.practice.awaiting === "plan" && coached.body.practice.steps.length === 0 && coached.body.practice.hints.limit === 3,
+    "coached: the plan is asked first and no step is named",
+  );
+  const bad = (await answer(coached.id, "guess it /badplan")).body;
+  ok(bad.practice.awaiting === "answer" && bad.reply.content.includes("won't"), "coached: a failing plan says so");
+  const own = (await answer(coached.id, "u = x since it gets simpler")).body;
+  ok(own.practice.steps.map((s) => `${s.index}:${s.status}`).join() === "1:own", "coached: only done steps are listed");
+  const off = (await answer(coached.id, "my own way /route")).body;
+  ok(off.reply.content.includes("can't check this step on your route"), "coached: an uncheckable route");
+  const hint = async () => (await act(coached.id, "hint")).body.practice;
+  const first = await hint();
+  const second = await hint();
+  ok(
+    first.next_hint === "formula" && second.next_hint === null && !second.can_ask_hint && second.hints.used === 2,
+    "coached: a step has two hint levels",
+  );
+  await answer(coached.id, "du = dx and v = e^x, by differentiating u");
+  const third = await hint();
+  ok(third.hints.used === 3 && third.next_hint === "formula" && !third.can_ask_hint, "coached: three hints, then none");
+  const finalWhy = (await answer(coached.id, "x e^x - e^x + C /final /noreason")).body;
+  ok(!finalWhy.practice.finished, "coached: a bare final answer is asked why");
+  const ownRoute = (await answer(coached.id, "because of the product rule")).body;
+  ok(
+    ownRoute.practice.finished && ownRoute.recap.steps.map((s) => `${s.index}:${s.outcome}`).join() === "1:own,2:hint,3:hint",
+    "coached: hinted steps stay hinted when the final answer finishes",
+  );
+  const short = await opened2(3);
+  await answer(short.id, "by parts");
+  const byFinal = (await answer(short.id, "x e^x - e^x + C /final")).body;
+  ok(
+    byFinal.practice.finished && byFinal.recap.steps.map((s) => s.name).join() === "Your own route" && byFinal.recap.xp_earned === 30,
+    "coached: finishing by the final answer is one 'Your own route' row",
+  );
+
+  const drop = await opened2(3);
+  await answer(drop.id, "by parts");
+  await answer(drop.id, "u = x since it gets simpler");
+  const dropped = (await act(drop.id, "more_help")).body;
+  const stored2 = await snapshot(drop.id);
+  ok(
+    dropped.practice.stage === 2 && dropped.practice.started_stage === 3 && dropped.practice.hints.limit === null &&
+      statuses(dropped) === "own,current,todo" && stored2.stage === 2 && same(stored2.practice, dropped.practice),
+    "drop: Coached to Guided is recorded in the snapshot",
+  );
+  const lowest = (await act(drop.id, "more_help")).body;
+  ok(
+    lowest.practice.stage === 1 && statuses(lowest) === "own,current" && !lowest.practice.can_drop_down,
+    "drop: Guided to Walkthrough",
+  );
+  ok((await act(drop.id, "more_help")).body.error_code === "action_not_allowed", "drop: never below Walkthrough");
+  const paid = (await answer(drop.id, "done /finish")).body;
+  ok(
+    paid.recap.stage === 1 && paid.recap.started_stage === 3 && paid.recap.xp_earned === 10 &&
+      (await snapshot(drop.id)).recap.xp_earned === 10,
+    "drop: the recap and XP follow the lowest stage",
+  );
+
   const { ERROR_CODES } = await import("../lib/apollo-errors.mjs");
   const stageCodes = ERROR_CODES.slice(ERROR_CODES.indexOf("stages_not_enabled"));
   for (const code of stageCodes) {
