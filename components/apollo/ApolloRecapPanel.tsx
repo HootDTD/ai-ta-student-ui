@@ -49,8 +49,9 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
         <div>
           <h3 className="t-label">Mistakes to watch</h3>
           <ul className="apollo-recap__mistakes">
-            {recap.mistakes.map((mistake) => (
-              <li key={mistake}>
+            {recap.mistakes.map((mistake, i) => (
+              // Two steps can share a usual mistake, so the text is not a key.
+              <li key={i}>
                 <MathMarkdown kind="inline">{mistake}</MathMarkdown>
               </li>
             ))}

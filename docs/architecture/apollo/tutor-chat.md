@@ -77,7 +77,9 @@ retry}`:
 | `tutor_unavailable`, a lost connection, a codeless 5xx | re-read, then "Try again" |
 | anything else | show it |
 
-The draft always stays and nothing is ever resent by the client. "Try again"
+The draft always stays and nothing is ever resent by the client.
+`draftSent(body, after)` is what a send may later clear: nothing for `retry` or
+`open`, so they cannot erase a newer, unsent draft. "Try again"
 exists only when the plan is built with the re-read view (a failed turn raises
 the rev, and the error does not carry it): `{action: "retry"}` when `pending`
 is set, `{action: "open"}` when not opened, else none (the message never

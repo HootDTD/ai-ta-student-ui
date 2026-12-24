@@ -13,7 +13,7 @@ import { ApolloApiError } from "@/lib/apollo/api";
 import type { PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
 import type { ApolloStageViewProps, PracticeView, StageRecap } from "@/lib/apollo/stages";
 import { sendTurn } from "@/lib/apollo/tutorStream";
-import { failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
+import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloRecapPanel from "./ApolloRecapPanel";
 import ApolloTurnWait from "./ApolloTurnWait";
@@ -87,7 +87,7 @@ export default function ApolloTutorChat({
   async function send(body: PracticeTurnBody) {
     const after = state.messages.at(-1)?.turn_index ?? -1;
     const sent = body.message ?? null;
-    if (sent) unsent.current = { text: sent, after };
+    unsent.current = draftSent(body, after);
     refocus.current = body.action !== "open";
     setSending(true);
     setFailure(null);
