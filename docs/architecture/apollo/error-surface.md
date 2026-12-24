@@ -3,8 +3,8 @@ doc: apollo/error-surface
 description: ApolloErrorSurface error-code to copy mapping rendered as a danger notice
 owns:
   - components/apollo/ApolloErrorSurface.tsx
-related: [apollo/api-client]
-last_verified: 2026-12-06
+related: [apollo/api-client, apollo/ladder]
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -33,7 +33,9 @@ Maps six `ApolloApiError.errorCode` values (`parser_could_not_extract`,
 interpolating `err.extra` (e.g. `parser_could_not_extract` quotes
 `extra.utterance`; `malformed_equation` quotes `extra.symbolic` /
 `extra.entry_id` / `extra.parse_error`; `pool_exhausted` quotes
-`extra.difficulty` / `extra.concept_cluster_id`). For `malformed_equation` the
+`extra.difficulty` / `extra.concept_cluster_id`). Stage codes take their title
+and detail from `stageErrorTitle` / `stageErrorDetail`
+([ladder.md](ladder.md)) before the switch. For `malformed_equation` the
 interpolated machine strings are wrapped in `<code>` (markup only; the copy
 is unchanged). A non-`ApolloApiError` gets a generic title + `err.message`;
 any code without a case falls to the generic "Something went wrong".

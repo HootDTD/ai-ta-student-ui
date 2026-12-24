@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initialStage, sessionStage, stageMark, visibleProblems } from "../../../lib/apollo/stages.ts";
+
+const grade = { score: 90, letter: "A", band: "advanced" };
+
+const picker = (over = {}) => ({
+  available: [1, 2, 3, 4, 5],
+  recommended: { stage: 2, reason_code: "clean_run", reason: "", harder: false },
+  finished: [],
+  offered: {},
+  done: {},
+  started: {},
+  grades: {},
+  ...over,
+});
+
+test("a grade shows only for stages 4 and 5", () => {
+  const grades = Object.fromEntries([1, 2, 3, 4, 5].map((s) => [s, { p01: grade }]));
+  for (const stage of [1, 2, 3]) assert.equal(stageMark(picker({ grades }), stage, "p01"), null);
+  for (const stage of [4, 5]) assert.deepEqual(stageMark(picker({ grades }), stage, "p01"), { kind: "grade", grade });
+});
+
+test("finished wins over tried, and a grade wins over finished", () => {
+  const marks = picker({ done: { p01: [2, 4] }, started: { p01: [2, 4], p02: [2] }, grades: { 4: { p01: grade } } });
+  assert.deepEqual(stageMark(marks, 2, "p01"), { kind: "finished" });
+  assert.deepEqual(stageMark(marks, 4, "p01"), { kind: "grade", grade });
+  assert.deepEqual(stageMark(marks, 2, "p02"), { kind: "tried" });
+  assert.equal(stageMark(marks, 3, "p01"), null);
+});
+
+test("only offered problems are visible, in backend order", () => {
+  const problems = [{ id: "p03" }, { id: "p01" }, { id: "p02" }];
+  const offered = { 1: ["p02", "p03"] };
+  assert.deepEqual(visibleProblems(problems, picker({ offered }), 1), [{ id: "p03" }, { id: "p02" }]);
+  assert.deepEqual(visibleProblems(problems, picker({ offered }), 5), []);
+});
+
+test("a missing stage reads as Teach Apollo", () => {
+  assert.equal(sessionStage({}), 4);
+  assert.equal(sessionStage({ stage: 1 }), 1);
+});
+
+test("the preselected stage is the recommended one", () => {
+  assert.equal(initialStage(picker()), 2);
+});

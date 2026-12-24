@@ -1,8 +1,8 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-21",
-  "repo": "ai-ta-student-ui",
+  "generated_at": "2026-12-24",
+  "repo": "ai-ta-student-ui-stages-A",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -122,6 +122,9 @@
     "lib/apollo/bands.ts": "apollo/api-client",
     "lib/apollo/chatStream.ts": "apollo/api-client",
     "lib/apollo/reviewPointer.ts": "apollo/report-panel",
+    "lib/apollo/stageErrors.ts": "apollo/ladder",
+    "lib/apollo/stageStart.ts": "apollo/ladder",
+    "lib/apollo/stages.ts": "apollo/ladder",
     "lib/flags.ts": "shell/feature-flags",
     "lib/motion.ts": "shell/layout-and-design-system",
     "lib/source/highlight.ts": "shared-ui/citation-chip",
@@ -218,6 +221,16 @@
       "description": "ApolloGradingProgress staged Done wait",
       "owns": [
         "components/apollo/ApolloGradingProgress.tsx"
+      ]
+    },
+    "apollo/ladder": {
+      "path": "docs/architecture/apollo/ladder.md",
+      "kind": "leaf",
+      "description": "Apollo stages, their wire types, stage error copy and starting a stage session",
+      "owns": [
+        "lib/apollo/stages.ts",
+        "lib/apollo/stageErrors.ts",
+        "lib/apollo/stageStart.ts"
       ]
     },
     "apollo/practice-proxies": {
@@ -597,6 +610,7 @@
         "apollo/echo-guard",
         "apollo/error-surface",
         "apollo/grading-progress",
+        "apollo/ladder",
         "apollo/practice-proxies",
         "apollo/problem-panel",
         "apollo/progress-card",

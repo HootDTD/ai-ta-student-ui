@@ -3,7 +3,8 @@
 
 import { config, isEmptyForced, parseMagic, scaled } from "../lib/config.mjs";
 import { apolloError, canonicalErrorCode } from "../lib/apollo-errors.mjs";
-import { delay, openSse, readJson, sendDetail, sendJson } from "../lib/http.mjs";
+import { delay, openSse, readJson, sendJson } from "../lib/http.mjs";
+import { FORBIDDEN, SESSION_PATH, loadSession, pushMessage, sendErr, studentTurns } from "../lib/apollo-session.mjs";
 import { createSession, resetAttempt, state, student } from "../lib/state.mjs";
 import { sleep } from "../lib/util.mjs";
 import { isEnrolled } from "./hoot.mjs";
@@ -25,18 +26,13 @@ import {
   ASK_HOOT_CAP,
   INTENT_PROMPTS,
   LINES,
-  SESSION_ERRORS,
   WORKING,
 } from "../fixtures/apollo-sessions.mjs";
 import { buildEdges, nodeFromStep, showcaseNodes, teachingSteps, topicsFor } from "../fixtures/kg.mjs";
 import { DONE_PROFILES, buildDone } from "../fixtures/done-reports.mjs";
 import { XP_FOR_LEVEL, progressResponse } from "../fixtures/progress.mjs";
-
-const FORBIDDEN = { status: 403, body: { detail: "Forbidden for this course" } };
-
-function sendErr(res, err) {
-  return sendJson(res, err.status, err.body);
-}
+import { isOffered, practisedProblems, stagePicker, stageSnapshot, unfinished } from "../fixtures/apollo-stages.mjs";
+import { examDone } from "./apollo-exam.mjs";
 
 /** 403 for archived / not-enrolled classes, else null. */
 function classGate(who, classId) {
@@ -81,7 +77,7 @@ function topicCounts(sess) {
 function snapshot(sess) {
   const problem = sessionProblem(sess);
   const concept = problem ? conceptBySlug(problem.concept_id) : null;
-  return {
+  const out = {
     session_id: sess.id,
     user_id: "mock-user",
     search_space_id: sess.classId,
@@ -89,7 +85,7 @@ function snapshot(sess) {
     concept_cluster_id: problem?.concept_id ?? "",
     status: sess.status,
     phase: sess.phase,
-    problem: publicProblem(problem),
+    problem: sess.problemId === config.withdrawn ? null : publicProblem(problem),
     kg: sessionKg(sess),
     ask_hoot_available: Boolean(problem) && sess.askHoot,
     messages: sess.messages.map((m) => {
@@ -99,42 +95,20 @@ function snapshot(sess) {
       return out;
     }),
   };
-}
-
-function pushMessage(sess, msg) {
-  sess.messages.push({ ...msg, turn_index: sess.messages.length });
-}
-
-function studentTurns(sess) {
-  return sess.messages.filter((m) => m.role === "student").length;
+  // A stage session keeps its stage even after the switch is turned off.
+  return config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
 }
 
 function asideCount(sess) {
   return sess.messages.filter((m) => m.intent === "reference_aside").length;
 }
 
-function getSession(id) {
-  return state.sessions.get(Number(id)) ?? null;
-}
-
-/** Resolve a session for a route, or send the backend's error. */
-async function loadSession(ctx, id) {
-  const n = Number(id);
-  const fixed = SESSION_ERRORS[n];
-  if (fixed) {
-    sendErr(ctx.res, fixed);
-    return null;
-  }
-  const sess = getSession(n);
-  if (!sess) {
-    sendDetail(ctx.res, 404, "Session not found");
-    return null;
-  }
-  if (FORBIDDEN_CLASSES.has(sess.classId)) {
-    sendErr(ctx.res, FORBIDDEN);
-    return null;
-  }
-  return sess;
+/** A session for a Teach Apollo route; stage sessions are refused. */
+async function loadTeachSession(ctx, id) {
+  const sess = await loadSession(ctx, id);
+  if (!sess || sess.stage === 4) return sess;
+  sendErr(ctx.res, apolloError("wrong_stage_route"));
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,21 +143,28 @@ async function listProblems(ctx) {
   const allowed = conceptsForClass(classId).some((c) => c.concept_id === concept?.concept_id);
   if (!concept || !allowed) return sendErr(ctx.res, apolloError("no_matching_concept"));
   await delay(350);
-  if (isEmptyForced("problems")) return sendJson(ctx.res, 200, { problems: [] });
   const difficulty = q.get("difficulty");
-  const problems = problemsForConcept(concept.slug)
-    .map((p, i) => {
-      const g = gradeFor(ctx.who, concept.slug, i, p.id);
-      return {
-        id: p.id,
-        difficulty: p.difficulty,
-        problem_text: p.problem_text,
-        attempted: Boolean(g?.attempted),
-        grade: g?.grade ?? null,
-      };
-    })
-    .filter((p) => !difficulty || p.difficulty === difficulty);
-  return sendJson(ctx.res, 200, { problems });
+  const all = (isEmptyForced("problems") ? [] : problemsForConcept(concept.slug)).map((p, i) => {
+    const g = gradeFor(ctx.who, concept.slug, i, p.id);
+    return {
+      id: p.id,
+      difficulty: p.difficulty,
+      problem_text: p.problem_text,
+      attempted: Boolean(g?.attempted),
+      grade: g?.grade ?? null,
+    };
+  });
+  const problems = all.filter((p) => !difficulty || p.difficulty === difficulty);
+  if (!config.stages.length) return sendJson(ctx.res, 200, { problems });
+  const stages = stagePicker({ persona: ctx.who.persona, classId, slug: concept.slug, difficulty, problems: all });
+  return sendJson(ctx.res, 200, { problems, stages });
+}
+
+/** Starting a session closes the open stage ones; the seeded Teach Apollo sessions stay usable. */
+function closeStageSessions(persona, classId) {
+  for (const s of state.sessions.values()) {
+    if (s.persona === persona && s.classId === classId && unfinished(s)) s.status = "ended";
+  }
 }
 
 async function startSession(ctx) {
@@ -195,6 +176,11 @@ async function startSession(ctx) {
   if (!concept || !conceptsForClass(classId).some((c) => c.concept_id === concept.concept_id)) {
     return sendErr(ctx.res, apolloError("no_matching_concept"));
   }
+  const on = config.stages.length > 0;
+  const stage = Number(body.stage ?? 4);
+  if (!on && stage !== 4) return sendErr(ctx.res, apolloError("stages_not_enabled"));
+  if (on && !config.stages.includes(stage)) return sendErr(ctx.res, apolloError("stage_not_available"));
+  if (stage !== 4 && !body.problem_id) return sendErr(ctx.res, apolloError("problem_required"));
   await delay(1200);
   const difficulty = String(body.difficulty || "intro");
   const pool = problemsForConcept(concept.slug);
@@ -207,22 +193,28 @@ async function startSession(ctx) {
         apolloError("problem_not_found", { problemId: body.problem_id, conceptId: concept.concept_id }),
       );
     }
+    if (on && !isOffered(ctx.who.persona, stage, concept.slug, problem.id)) {
+      return sendErr(ctx.res, apolloError(stage <= 3 ? "step_script_unavailable" : "problem_already_practiced"));
+    }
   } else {
     // "Surprise me": an untried problem at this difficulty, else pool_exhausted.
     const grades = student(ctx.who.persona).grades;
+    const practised = practisedProblems(ctx.who.persona);
     problem = pool.find(
       (p, i) =>
-        p.difficulty === difficulty && !grades.has(p.id) && !(student(ctx.who.persona).history && seededGrade(concept.slug, i)),
+        p.difficulty === difficulty && !practised.has(p.id) && !grades.has(p.id) && !(student(ctx.who.persona).history && seededGrade(concept.slug, i)),
     );
     if (!problem) {
       return sendErr(ctx.res, apolloError("pool_exhausted", { conceptSlug: concept.slug, difficulty }));
     }
   }
-  const sess = createSession({ classId, problemId: problem.id, persona: ctx.who.persona });
+  if (on) closeStageSessions(ctx.who.persona, classId);
+  const sess = createSession({ classId, problemId: problem.id, persona: ctx.who.persona, stage });
   return sendJson(ctx.res, 200, {
     session_id: sess.id,
     attempt_id: sess.attemptId,
     problem: publicProblem(problemById(problem.id)),
+    ...(on ? { stage } : {}),
   });
 }
 
@@ -551,7 +543,7 @@ function errorMessage(body) {
 }
 
 async function chatStream(ctx, id) {
-  const sess = await loadSession(ctx, id);
+  const sess = await loadTeachSession(ctx, id);
   if (!sess) return;
   const body = await readJson(ctx.req);
   const plan = planTurn(sess, body);
@@ -578,7 +570,7 @@ async function chatStream(ctx, id) {
 }
 
 async function chatBlocking(ctx, id) {
-  const sess = await loadSession(ctx, id);
+  const sess = await loadTeachSession(ctx, id);
   if (!sess) return;
   const body = await readJson(ctx.req);
   const plan = planTurn(sess, body);
@@ -598,6 +590,8 @@ async function chatBlocking(ctx, id) {
 async function done(ctx, id) {
   const sess = await loadSession(ctx, id);
   if (!sess) return;
+  if (sess.stage === 5) return examDone(ctx, sess);
+  if (sess.stage !== 4) return sendErr(ctx.res, apolloError("wrong_stage_route"));
   const ectx = { sessionId: sess.id, attemptId: sess.attemptId };
   if (sess.status === "ended") return sendErr(ctx.res, apolloError("session_frozen", ectx));
   if (sess.grading) return sendErr(ctx.res, apolloError("grading_in_progress", ectx));
@@ -615,7 +609,7 @@ async function done(ctx, id) {
 }
 
 async function retry(ctx, id) {
-  const sess = await loadSession(ctx, id);
+  const sess = await loadTeachSession(ctx, id);
   if (!sess) return;
   await delay(600);
   resetAttempt(sess);
@@ -623,7 +617,7 @@ async function retry(ctx, id) {
 }
 
 async function restartProblem(ctx, id) {
-  const sess = await loadSession(ctx, id);
+  const sess = await loadTeachSession(ctx, id);
   if (!sess) return;
   await delay(600);
   resetAttempt(sess);
@@ -631,7 +625,7 @@ async function restartProblem(ctx, id) {
 }
 
 async function nextProblem(ctx, id) {
-  const sess = await loadSession(ctx, id);
+  const sess = await loadTeachSession(ctx, id);
   if (!sess) return;
   const body = await readJson(ctx.req);
   const difficulty = String(body.difficulty || "intro");
@@ -685,19 +679,18 @@ async function progress(ctx) {
 
 // ---------------------------------------------------------------------------
 
-const S = "^/apollo/sessions/(\\d+)";
 export const APOLLO_ROUTES = [
   ["GET", /^\/apollo\/concepts$/, listConcepts],
   ["GET", /^\/apollo\/problems$/, listProblems],
   ["GET", /^\/apollo\/progress$/, progress],
   ["POST", /^\/apollo\/sessions$/, startSession],
   ["POST", /^\/apollo\/sessions\/from_hoot$/, startFromHoot],
-  ["GET", new RegExp(`${S}$`), readSession],
-  ["POST", new RegExp(`${S}/chat/stream$`), chatStream],
-  ["POST", new RegExp(`${S}/chat$`), chatBlocking],
-  ["POST", new RegExp(`${S}/done$`), done],
-  ["POST", new RegExp(`${S}/retry$`), retry],
-  ["POST", new RegExp(`${S}/next$`), nextProblem],
-  ["POST", new RegExp(`${S}/restart_problem$`), restartProblem],
-  ["POST", new RegExp(`${S}/end$`), endSession],
+  ["GET", new RegExp(`${SESSION_PATH}$`), readSession],
+  ["POST", new RegExp(`${SESSION_PATH}/chat/stream$`), chatStream],
+  ["POST", new RegExp(`${SESSION_PATH}/chat$`), chatBlocking],
+  ["POST", new RegExp(`${SESSION_PATH}/done$`), done],
+  ["POST", new RegExp(`${SESSION_PATH}/retry$`), retry],
+  ["POST", new RegExp(`${SESSION_PATH}/next$`), nextProblem],
+  ["POST", new RegExp(`${SESSION_PATH}/restart_problem$`), restartProblem],
+  ["POST", new RegExp(`${SESSION_PATH}/end$`), endSession],
 ];

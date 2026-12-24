@@ -37,6 +37,12 @@ function defaults() {
     level: null,
     /** Forced Hoot answer key for every question; null = route by content. */
     hoot: null,
+    /** Apollo stages the courses serve, e.g. [1,2,3,4,5]; empty = stages off. */
+    stages: [],
+    /** A problem id pulled from circulation, for stage sessions. */
+    withdrawn: null,
+    /** Stage sessions start already finished (recap or graded report). */
+    finished: false,
     /** Lifetime of minted access tokens, seconds. */
     tokenTtlSec: 3600,
     /** Print one line per request. */
@@ -126,6 +132,22 @@ export function applySetting(key, rawValue) {
       config.level = n;
       return null;
     }
+    case "stages": {
+      if (off) {
+        config.stages = [];
+        return null;
+      }
+      const stages = value.split(",").map(Number);
+      if (!stages.every((n) => Number.isInteger(n) && n >= 1 && n <= 5)) return "stages must be numbers 1-5";
+      config.stages = [...new Set(stages)].sort();
+      return null;
+    }
+    case "withdrawn":
+      config.withdrawn = off ? null : value;
+      return null;
+    case "finished":
+      config.finished = !off && lower !== "0" && lower !== "false";
+      return null;
     case "hoot":
       config.hoot = off ? null : lower;
       return null;
@@ -154,6 +176,7 @@ const ENV_MAP = {
   MOCK_LEVEL: "level",
   MOCK_HOOT: "hoot",
   MOCK_TOKEN_TTL: "tokenTtlSec",
+  MOCK_STAGES: "stages",
   MOCK_LOG: "log",
 };
 

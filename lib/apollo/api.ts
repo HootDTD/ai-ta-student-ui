@@ -5,6 +5,16 @@
 
 import { authHeaders, loadStoredSession } from "@/app/lib/auth";
 import type { CitationMeta } from "@/components/CitationChip";
+import type { StageErrorCode } from "./stageErrors";
+import type {
+  ApolloStage,
+  ExamReport,
+  ExamSnapshot,
+  PracticeView,
+  StageClosed,
+  StagePicker,
+  StageRecap,
+} from "./stages";
 
 export type ApolloErrorCode =
   | "parser_could_not_extract"
@@ -15,6 +25,7 @@ export type ApolloErrorCode =
   | "session_frozen"
   | "coverage_grading_failed"
   | "problem_not_found"
+  | StageErrorCode
   | "unknown";
 
 export class ApolloApiError extends Error {
@@ -70,7 +81,19 @@ export interface ApolloSessionState {
     turn_index: number;
     intent?: string;
     aside?: ChatAside;
+    // Sent for stage sessions only, as are the fields after `messages`.
+    id?: number;
+    citations?: CitationMeta[];
+    step?: number;
+    action?: "open" | "answer" | "hint" | "more_help";
   }>;
+  concept_id?: number | null;
+  stage?: ApolloStage;
+  closed?: StageClosed;
+  practice?: PracticeView;
+  recap?: StageRecap;
+  exam?: ExamSnapshot;
+  report?: ExamReport;
 }
 
 export interface CoveredTopic {
@@ -442,6 +465,8 @@ export interface StartSessionResponse {
   session_id: number;
   attempt_id: number;
   problem: ApolloProblem;
+  /** Echoed by a course with stages on. */
+  stage?: number;
 }
 
 export interface ConceptMastery {
@@ -487,7 +512,7 @@ export async function listProblems(
   searchSpaceId: number,
   conceptId: number,
   difficulty?: ApolloDifficulty,
-): Promise<{ problems: ApolloProblemSummary[] }> {
+): Promise<{ problems: ApolloProblemSummary[]; stages?: StagePicker }> {
   const qs = new URLSearchParams({
     search_space_id: String(searchSpaceId),
     concept_id: String(conceptId),
@@ -496,7 +521,7 @@ export async function listProblems(
   const res = await fetch(`/api/apollo/problems?${qs.toString()}`, {
     headers: apolloHeaders(),
   });
-  return (await _handle(res)) as { problems: ApolloProblemSummary[] };
+  return (await _handle(res)) as { problems: ApolloProblemSummary[]; stages?: StagePicker };
 }
 
 export async function startSession(
@@ -504,6 +529,7 @@ export async function startSession(
   conceptId: number,
   difficulty: ApolloDifficulty,
   problemId?: string,
+  stage?: ApolloStage,
 ): Promise<StartSessionResponse> {
   const res = await fetch("/api/apollo/sessions", {
     method: "POST",
@@ -513,9 +539,15 @@ export async function startSession(
       concept_id: conceptId,
       difficulty,
       ...(problemId ? { problem_id: problemId } : {}),
+      ...(stage ? { stage } : {}),
     }),
   });
-  return (await _handle(res)) as StartSessionResponse;
+  const started = (await _handle(res)) as StartSessionResponse;
+  // No echo means Teach Apollo (the course may have left the list since the page loaded).
+  if (stage && (started.stage ?? 4) !== stage) {
+    throw new ApolloApiError("The server started a different stage.", "stage_echo_mismatch", res.status);
+  }
+  return started;
 }
 
 export async function nextProblem(

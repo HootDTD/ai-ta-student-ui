@@ -48,17 +48,65 @@ export const ERROR_CODES = [
   "transcript_audit_unavailable",
   "internal_error",
   "mystery_failure",
+  "stages_not_enabled",
+  "stage_not_available",
+  "wrong_stage_route",
+  "problem_already_practiced",
+  "problem_required",
+  "step_script_unavailable",
+  "step_script_changed",
+  "practice_turn_in_progress",
+  "practice_turn_conflict",
+  "practice_finished",
+  "action_not_allowed",
+  "turn_limit_reached",
+  "tutor_unavailable",
+  "empty_message",
+  "message_too_long",
+  "session_closed",
+  "problem_withdrawn",
 ];
+
+/** Stage codes: [status, message]. */
+const STAGE_ERRORS = {
+  stages_not_enabled: [409, "Stages are not on for this course."],
+  stage_not_available: [409, "That stage is not available yet."],
+  wrong_stage_route: [409, "This route does not serve the session's stage."],
+  problem_already_practiced: [409, "This problem was already practiced with Hoot."],
+  problem_required: [400, "Pick a problem to start."],
+  step_script_unavailable: [409, "This problem has no practice steps yet."],
+  step_script_changed: [409, "The problem changed; start it again."],
+  practice_turn_in_progress: [409, "Another turn is still running."],
+  practice_turn_conflict: [409, "The session changed since this page loaded."],
+  practice_finished: [409, "This attempt is already finished."],
+  action_not_allowed: [409, "That action is not allowed right now."],
+  turn_limit_reached: [409, "This attempt reached its turn limit."],
+  tutor_unavailable: [503, "Hoot is unavailable right now."],
+  empty_message: [409, "The message is empty."],
+  message_too_long: [409, "The message is too long."],
+  session_closed: [409, "This session is closed."],
+  problem_withdrawn: [409, "This problem was withdrawn."],
+};
 
 /**
  * @param {string} code  canonical or alias
- * @param {object} ctx   { utterance, sessionId, attemptId, conceptSlug, difficulty, kg, nodeId, problemId, conceptId, phase }
+ * @param {object} ctx   { utterance, sessionId, attemptId, conceptSlug, difficulty, kg, nodeId, problemId, conceptId, phase,
+ *                         practice, recap, studentMessage }
  * @returns {{status:number, body:object}}
  */
 export function apolloError(code, ctx = {}) {
   const c = canonicalErrorCode(code);
   const sid = ctx.sessionId ?? 9001;
   const mk = (status, message, extra = {}) => ({ status, body: { error_code: c, message, ...extra } });
+  if (c in STAGE_ERRORS) {
+    const extra = {};
+    if (["practice_turn_conflict", "practice_finished", "action_not_allowed", "turn_limit_reached"].includes(c)) {
+      extra.practice = ctx.practice ?? null;
+    }
+    if (c === "practice_finished") extra.recap = ctx.recap ?? null;
+    if (c === "tutor_unavailable") extra.student_message = ctx.studentMessage ?? null;
+    return mk(...STAGE_ERRORS[c], extra);
+  }
   switch (c) {
     case "parser_could_not_extract": {
       const u = ctx.utterance || "it's like the thing from before but backwards";

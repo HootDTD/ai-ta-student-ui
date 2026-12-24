@@ -20,6 +20,8 @@ import { resetState, summary } from "./lib/state.mjs";
 import { sleep } from "./lib/util.mjs";
 import { HOOT_ROUTES } from "./routes/hoot.mjs";
 import { APOLLO_ROUTES } from "./routes/apollo.mjs";
+import { PRACTICE_ROUTES } from "./routes/apollo-practice.mjs";
+import { EXAM_ROUTES } from "./routes/apollo-exam.mjs";
 import { materialPdf } from "./fixtures/citations.mjs";
 
 if (process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT) {
@@ -27,7 +29,7 @@ if (process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT) {
   process.exit(1);
 }
 
-const ROUTES = [...HOOT_ROUTES, ...APOLLO_ROUTES];
+const ROUTES = [...HOOT_ROUTES, ...PRACTICE_ROUTES, ...EXAM_ROUTES, ...APOLLO_ROUTES];
 const HOST = process.env.MOCK_HOST || "127.0.0.1";
 
 /** One-shot forced failure from `fail=<path prefix>:<status | error_code | hang>`. */

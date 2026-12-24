@@ -5,21 +5,21 @@ owns:
   - lib/apollo/api.ts
   - lib/apollo/bands.ts
   - lib/apollo/chatStream.ts
-related: [shell/auth-client, shell/sse-reader, shell/feature-flags, apollo/error-surface, apollo/session-proxies, apollo/practice-proxies, hoot/qa-proxies, apollo/progress-card, apollo/chat]
-last_verified: 2026-12-21
+related: [shell/auth-client, shell/sse-reader, shell/feature-flags, apollo/error-surface, apollo/session-proxies, apollo/practice-proxies, hoot/qa-proxies, apollo/progress-card, apollo/chat, apollo/ladder]
+last_verified: 2026-12-24
 stub: false
 ---
 
 # Apollo API client (`lib/apollo/api.ts`)
 
-Monolith-hub (R2): the Apollo type + fetch contract (`api.ts`, 716 lines) — the most-imported module in the
+Monolith-hub (R2): the Apollo type + fetch contract (`api.ts`) — the most-imported module in the
 UI. Every Apollo component and both Apollo pages import from it; other Apollo docs reference its
 types rather than redefining them.
 
 ## Interface
 **Types.** `ApolloErrorCode` union (`parser_could_not_extract | filter_rejected |
 malformed_equation | no_matching_concept | pool_exhausted | session_frozen |
-coverage_grading_failed | problem_not_found | unknown`) — **mirrors backend
+coverage_grading_failed | problem_not_found | unknown`, plus the stage codes) — **mirrors backend
 `error_code` strings** (change both sides together). Class `ApolloApiError(message, errorCode,
 status, extra)`. Domain models: `ApolloProblem` (carries `target_unknown` + `given_values`), `ApolloSessionState` (`phase`
 INIT|TEACHING|PROBLEM_REVEAL|SOLVING|REPORT|BETWEEN, `messages[].intent?` — reload tag, e.g.
@@ -46,7 +46,7 @@ deterministic `recap[]`, `next_step`), `DoneResponse` (rubric + `diagnostic_narr
 `progress?` + flat `xp_*` migration fields + `topics?` + `feedback?` — feedback served only
 alongside non-empty topics and only on diagnostic-LLM success; feedback ⇒ topics, never the
 reverse), `StudentProgress`(+`Detailed`), `ConceptMastery`/`RecentAttempt`,
-`Negotiate*`/`NegotiationTrace` types, `ApolloProblemSummary` (browse cards; `grade?:
+`ApolloProblemSummary` (browse cards; `grade?:
 ApolloProblemGrade | null` = `{score, letter, band?, feedback?}`, the student's best served grade
 plus that same attempt's Done-time narrative — both optional so older backends without the fields
 behave like null).
@@ -88,8 +88,10 @@ and `GRADING_STAGE`.
   payloads fail closed.
 - Standalone browse/practice: `listConcepts`, `listProblems`, `startSession`, `nextProblem`,
   `restartProblem`, `getStudentProgressDetailed`.
-- The knowledge-graph ("Understanding") types and negotiation fetchers were removed; the
-  backend still sends `kg` on session/chat payloads, which the client now ignores.
+- Stages ([ladder.md](ladder.md) has the types): `listProblems` may return `stages`,
+  `startSession` takes an optional `stage` and checks the echo, and the session state has
+  optional stage fields.
+- The backend still sends `kg` on session/chat payloads; the client ignores it.
 - `listMyClasses()` hits **Hoot's** `/api/my-classes` and hand-rolls its own `res.ok` check (that
   route lacks the `{error_code, message}` shape).
 
