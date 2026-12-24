@@ -46,8 +46,16 @@ is the one the next snapshot gives the same row. The Exam's Done is
   unsent text in the box it says so and does nothing else.
 - Any failed `POST /done` except `grading_in_progress` re-reads the snapshot
   once; the snapshot then decides between writing, waiting and report.
+- A send refused with `session_frozen`, `session_closed` or `problem_withdrawn`
+  re-reads it too. The draft stays in the box.
 - While another request is grading (snapshot `grading`, or
   `grading_in_progress`), `reload()` runs every 4 seconds, one at a time.
+- If a grading watched that way ends in `writing` with no report on an open
+  session, the view shows "Grading didn't finish. Your answer is saved. Submit
+  it again." (only the tab that posted `/done` gets the failure itself).
+- The report is saved after the grade, so one without `topics` is re-read up to
+  3 more times, 4 seconds apart; a snapshot report with `topics` wins over the
+  Done response.
 - A `graded` snapshot without a report calls `finishTeaching` once (a ref
   guards React strict mode) to replay the stored grade.
 - `onProgressChanged` is called when a report appears.
@@ -74,6 +82,15 @@ problem picker (never write the URL by hand):
 under `scripts/dev/mock/`. The Done outcome is `set?done=` (a report profile,
 `fail` or `error:<code>`) and the wait is `set?grade=`. An Exam grade never
 enters the Teach Apollo grade map, and no idea in its report is `unprobed`.
+
+Manual checks (the view has no automated tests; `set?speed=1&grade=9000`):
+- `set?done=fail`, submit, reload during the wait: the box returns with the
+  "Grading didn't finish" line. Same for a second tab that pressed Submit.
+- Same Exam in two tabs, submit in one, send in the other: it moves to the wait.
+  After End in one tab, a send in the other shows the closed screen.
+- A report without `topics` cannot be served by the mock: replace `report.topics`
+  in the snapshot response (devtools override). The page re-reads 3 times, then
+  stops.
 
 ## Invariants & gotchas
 - Nothing answers what the student writes: never mount the coverage meter, the
