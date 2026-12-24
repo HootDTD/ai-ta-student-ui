@@ -74,6 +74,8 @@ export interface PracticeView {
   can_ask_hint: boolean;
   can_drop_down: boolean;
   pending: { message_id: number; action: "open" | "answer" | "hint" | "more_help" } | null;
+  /** A turn is running on the server. Absent reads as false. */
+  in_flight?: boolean;
 }
 
 export interface StageRecap {

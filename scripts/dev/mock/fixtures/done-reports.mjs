@@ -181,7 +181,7 @@ $$\int x e^x\,dx = x e^x - \int e^x\,dx$$
 
 The leftover integral was simpler, as it should be, and the final answer $F = (x - 1)e^x + C$ was correct.`;
 
-function progressEnvelope(xpBefore, xpEarned, forceLevelUp) {
+export function progressEnvelope(xpBefore, xpEarned, forceLevelUp) {
   let before = xpBefore;
   if (forceLevelUp) {
     // Put the student just under the next tier so this grade crosses it.

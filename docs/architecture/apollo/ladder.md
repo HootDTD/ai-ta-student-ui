@@ -26,7 +26,8 @@ it is sent. A payload with no `stages` / `stage` key is a course with stages off
 - Wire types: `StagePicker` (`listProblems().stages`: `available`,
   `recommended`, `finished`, `offered`, `done`, `started`, `grades`, `empty?`,
   `resume?`), `StageResume`, and on the session snapshot `StageClosed`
-  (`closed`), `PracticeView` (`practice`), `StageRecap` (`recap`),
+  (`closed`), `PracticeView` (`practice`; `in_flight` is true while a turn runs,
+  absent reads as false), `StageRecap` (`recap`),
   `ExamSnapshot` (`exam`), `ExamReport` (`report`).
 - `sessionStage(state)`: `state.stage`, else 4.
 - `visibleProblems(problems, picker, stage)`: the codes in `offered[stage]`, in

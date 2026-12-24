@@ -51,6 +51,7 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
      (coverage celebrations), `/oos` (out-of-scope aside), `/lookupfail`, `/drop`, `/drop-after-reply`,
      `/err <code>`, `/err-pre <code>`, `/err-after-reply <code>`.
    - Grading on Done: `/band advanced|intermediate|beginner`, `/grade <profile>`, `/pending <band>`.
+   - Practice turn (stages 1 to 3): its own words, listed at the top of `routes/apollo-practice.mjs`.
 
 ## Layout
 
