@@ -27,8 +27,11 @@ It renders `state.practice`, `state.messages` and `state.recap`; a turn's
 response or error body wins only while its `practice.rev` is newer than the
 snapshot's. It does not use `startStage`, `onEnd` or `busy`.
 
-**The view.** The `apollo-stage apollo-chat` layout: the steps reached (name and
-Current, Done or Shown, never a number), the transcript, then the composer.
+**The view.** The `apollo-stage apollo-chat` layout: the step list (`stepList`:
+name and Current, Done, Shown or To do, never a number; Guided gets every step
+from the start), the transcript, then the composer. The three stages share this
+component and `ApolloLadderView` keys it by session id, so a drop down a stage
+keeps the draft.
 Hoot's rows are `MathMarkdown kind="model"` with `SourceNotes`; the student's
 are `kind="plain"`. Rows are keyed by speaker and count, so the wait row and the
 reply that replaces it are one row. The composer is disabled until
@@ -48,14 +51,30 @@ outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
 starts the session, not this panel); when `next.ready` is false,
 `not_ready_reason` takes its place.
-Not built (Guided, Coached): hint and drop-down buttons go in `Composer`'s
-`extraActions`; the plan prompt comes from `practice.awaiting`.
+A recap whose `started_stage` differs from its `stage` says which stage it
+counts as.
+
+## Help in Guided and Coached
+- A hint button (`hintControl`) and "I need more help" (`dropControl`) sit in
+  `Composer`'s `extraActions`, disabled whenever the composer is. They send
+  `hint` or `more_help` through the same `send()` as an answer; "I need more
+  help" asks first with `ConfirmInline`. Walkthrough has neither.
+- Focus returns to the control used, or to the composer when it is gone.
+- `send()` forgets the unsent text first for these two actions, so the turn
+  cannot clear a draft the server never got.
+- They store no student message: Hoot's row (stored `action`, or the live turn's)
+  carries "You asked for a hint." or "You asked for more help." as the `Turn`
+  sublabel.
+- A failed one leaves no `pending` row, so there is no "Try again"; the button
+  is used again.
+- The composer placeholder (`composerPrompt`) asks for the plan while
+  `practice.awaiting` is `plan`.
 
 ## Help controls and copy
 `tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
 `PracticeView`: `hintControl` (label or null), `dropControl(practice,
 STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
-`stepList` (title, rows and their words). The view does not use it yet.
+`stepList` (title, rows and their words).
 
 ## The turn
 `sendTurn(sessionId, {action, message?, rev}, handlers)` in `tutorStream.ts`

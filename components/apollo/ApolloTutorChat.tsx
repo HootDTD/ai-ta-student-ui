@@ -9,9 +9,11 @@ import { SourceNotes } from "@/components/chat/SourceNotes";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
 import { Owl } from "@/components/owl/Owl";
+import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { ApolloApiError } from "@/lib/apollo/api";
-import type { PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
-import type { ApolloStageViewProps, PracticeView, StageRecap } from "@/lib/apollo/stages";
+import type { PracticeAction, PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
+import { STAGE_NAMES, type ApolloStageViewProps, type PracticeView, type StageRecap } from "@/lib/apollo/stages";
+import { composerPrompt, dropControl, hintControl, stepList } from "@/lib/apollo/tutorHelp";
 import { sendTurn } from "@/lib/apollo/tutorStream";
 import { failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -19,10 +21,15 @@ import ApolloRecapPanel from "./ApolloRecapPanel";
 import ApolloTurnWait from "./ApolloTurnWait";
 
 const POLL_MS = 3000;
-const STEP_WORDS = { current: "Current", own: "Done", hint: "Done", shown: "Shown", todo: "" } as const;
+/** A hint or more help stores no student message, so Hoot's row says what was asked. */
+const ASKED: Partial<Record<PracticeAction, string>> = {
+  hint: "You asked for a hint.",
+  more_help: "You asked for more help.",
+};
 
 /** The turn this view sent last: what it shows until the snapshot holds it. */
 interface LocalTurn {
+  action: PracticeAction;
   sent: string | null;
   /** The last `turn_index` on screen when it was sent. */
   after: number;
@@ -54,8 +61,12 @@ export default function ApolloTutorChat({
   const [unread, setUnread] = useState<Error | null>(null);
   // What a turn's response or error body said, in case it is newer than the snapshot.
   const [answered, setAnswered] = useState<{ practice?: PracticeView; recap?: StageRecap }>({});
+  const [confirmingDrop, setConfirmingDrop] = useState(false);
   const openSent = useRef(false);
-  const refocus = useRef(false);
+  // The turn whose control gets focus back once it is enabled again.
+  const refocus = useRef<PracticeAction | null>(null);
+  const hintRef = useRef<HTMLButtonElement>(null);
+  const moreHelpRef = useRef<HTMLButtonElement>(null);
   const unsent = useRef<{ text: string; after: number } | null>(null);
   const composerRef = useRef<ComposerHandle | null>(null);
   const draftStore = useRef("");
@@ -88,11 +99,14 @@ export default function ApolloTutorChat({
     const after = state.messages.at(-1)?.turn_index ?? -1;
     const sent = body.message ?? null;
     if (sent) unsent.current = { text: sent, after };
-    refocus.current = body.action !== "open";
+    // A help turn must not clear a draft the server never got.
+    if (body.action === "hint" || body.action === "more_help") unsent.current = null;
+    refocus.current = body.action === "open" ? null : body.action;
+    setConfirmingDrop(false);
     setSending(true);
     setFailure(null);
     onDismissError();
-    setTurn({ sent, after, reply: null, note: null });
+    setTurn({ action: body.action, sent, after, reply: null, note: null });
     try {
       const result = await sendTurn(sessionId, body, {
         onReceived: clearDraft,
@@ -158,12 +172,16 @@ export default function ApolloTutorChat({
     student: m.role === "student",
     content: m.content,
     citations: m.citations ?? [],
+    asked: m.action && ASKED[m.action],
   }));
   if (turn?.sent && !serverHasMessage(state.messages, turn.sent, turn.after)) {
-    messages.push({ student: true, content: turn.sent, citations: [] });
+    messages.push({ student: true, content: turn.sent, citations: [], asked: undefined });
   }
   const unstored = turn?.reply && !state.messages.some((m) => m.id === turn.reply?.id) ? turn.reply : null;
-  if (unstored) messages.push({ student: false, content: unstored.content, citations: unstored.citations });
+  if (unstored) {
+    const { content, citations } = unstored;
+    messages.push({ student: false, content, citations, asked: ASKED[turn!.action] });
+  }
 
   const waiting = sending ? !turn?.reply : !!practice.in_flight;
   const sentence = turn?.note ?? "thinking…";
@@ -171,9 +189,12 @@ export default function ApolloTutorChat({
 
   // Disabling the box while a turn runs drops keyboard focus to the page.
   useEffect(() => {
-    if (blocked || !refocus.current) return;
-    refocus.current = false;
-    if (document.activeElement === document.body) composerRef.current?.focus();
+    const action = refocus.current;
+    if (blocked || !action) return;
+    refocus.current = null;
+    if (document.activeElement !== document.body) return;
+    const control = action === "hint" ? hintRef.current : action === "more_help" ? moreHelpRef.current : null;
+    (control ?? composerRef.current)?.focus();
   }, [blocked]);
 
   const hasConversation = messages.length > 0 || waiting;
@@ -201,6 +222,7 @@ export default function ApolloTutorChat({
         key={`hoot-${counts.hoot++}`}
         speaker="apollo"
         label="Hoot"
+        sublabel={m.asked}
         owl={!waiting && i === lastHoot ? <Owl pose="stand" size="sm" flight="turn" className="turn__owl" /> : undefined}
       >
         <motion.div className="apollo-turn__reply" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -252,20 +274,48 @@ export default function ApolloTutorChat({
       }}
     />
   );
-  const reached = practice.steps.filter((s) => s.status !== "todo");
+  const steps = stepList(practice);
+  const hint = hintControl(practice);
+  const drop = dropControl(practice, STAGE_NAMES);
+  const helpControls = (hint || drop) && (
+    <>
+      {hint && (
+        <button
+          ref={hintRef}
+          type="button"
+          className="link link--ui"
+          disabled={blocked}
+          onClick={() => void send({ action: "hint", rev: practice.rev })}
+        >
+          {hint}
+        </button>
+      )}
+      {drop && (
+        <button
+          ref={moreHelpRef}
+          type="button"
+          className="link link--ui"
+          disabled={blocked}
+          onClick={() => setConfirmingDrop(true)}
+        >
+          {drop.label}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <section className="apollo-stage apollo-chat apollo-tutor">
       <motion.div ref={scrollRef} className="scroller" layoutScroll>
         <div className="folio">
-          {!practice.finished && reached.length > 0 && (
-            <ol className="apollo-tutor-steps" aria-label="Steps so far">
-              {reached.map((s) => (
+          {!practice.finished && steps.rows.length > 0 && (
+            <ol className="apollo-tutor-steps" aria-label={steps.title}>
+              {steps.rows.map((s) => (
                 <li key={s.index} aria-current={s.status === "current" ? "step" : undefined}>
                   <span>
                     {s.index}. {s.name}
                   </span>
-                  <span className="t-label">{STEP_WORDS[s.status]}</span>
+                  <span className="t-label">{s.word}</span>
                 </li>
               ))}
             </ol>
@@ -305,6 +355,16 @@ export default function ApolloTutorChat({
                   </motion.button>
                 )}
               </AnimatePresence>
+              {confirmingDrop && drop && !blocked && (
+                <ConfirmInline
+                  question={drop.question}
+                  confirmLabel={drop.confirmLabel}
+                  cancelLabel={drop.cancelLabel}
+                  onConfirm={() => void send({ action: "more_help", rev: practice.rev })}
+                  onCancel={() => setConfirmingDrop(false)}
+                  returnFocusRef={moreHelpRef}
+                />
+              )}
               <Composer
                 ref={composerRef}
                 draftStore={draftStore}
@@ -314,7 +374,8 @@ export default function ApolloTutorChat({
                     void send({ action: "answer", message: text.trim(), rev: practice.rev });
                   }
                 }}
-                placeholder="Answer, or ask about this step…"
+                placeholder={composerPrompt(practice)}
+                extraActions={helpControls || undefined}
                 busy={blocked}
                 inputDisabled={blocked}
                 sendLabel={sending ? "Sending…" : "Send"}
