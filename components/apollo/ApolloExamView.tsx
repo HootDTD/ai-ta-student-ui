@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import MathMarkdown from "@/components/MathMarkdown";
 import { Composer, type ComposerHandle } from "@/components/chat/Composer";
@@ -8,6 +9,7 @@ import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
 import { ApolloApiError, finishTeaching } from "@/lib/apollo/api";
 import { sendExamMessage } from "@/lib/apollo/examApi";
+import { pickerHref } from "@/lib/apollo/pickerLink";
 import type { ApolloStageViewProps, ExamReport } from "@/lib/apollo/stages";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloGradingProgress, { EXAM_GRADING_STAGES } from "./ApolloGradingProgress";
@@ -31,6 +33,7 @@ export default function ApolloExamView({
   error: pageError,
   onDismissError,
 }: ApolloStageViewProps) {
+  const router = useRouter();
   const [sent, setSent] = useState<SentMessage[]>([]);
   const [sending, setSending] = useState(false);
   // True while this view's own POST /done is in flight.
@@ -172,7 +175,17 @@ export default function ApolloExamView({
                   if (state.problem) void startStage(5, state.problem.id);
                 }}
                 onEnd={onEnd}
-                onNext={onBackToProblems}
+                // A stage 5 start needs a problem, so the next one is picked in the picker.
+                onNext={() =>
+                  router.push(
+                    pickerHref({
+                      classId: state.search_space_id,
+                      conceptId: state.concept_id,
+                      stage: 5,
+                      difficulty: state.problem?.difficulty,
+                    }),
+                  )
+                }
                 busy={busy}
               />
             </div>

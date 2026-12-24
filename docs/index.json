@@ -2,7 +2,7 @@
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
   "generated_at": "2026-12-24",
-  "repo": "ai-ta-student-ui-stages-D",
+  "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -131,6 +131,7 @@
     "lib/apollo/bands.ts": "apollo/api-client",
     "lib/apollo/chatStream.ts": "apollo/api-client",
     "lib/apollo/examApi.ts": "apollo/exam-view",
+    "lib/apollo/pickerLink.ts": "apollo/exam-view",
     "lib/apollo/reviewPointer.ts": "apollo/report-panel",
     "lib/apollo/stageErrors.ts": "apollo/ladder",
     "lib/apollo/stageStart.ts": "apollo/ladder",
@@ -233,7 +234,8 @@
         "components/apollo/ApolloExamView.tsx",
         "app/styles/apollo-exam.css",
         "app/api/apollo/sessions/[id]/exam/message/route.ts",
-        "lib/apollo/examApi.ts"
+        "lib/apollo/examApi.ts",
+        "lib/apollo/pickerLink.ts"
       ]
     },
     "apollo/grading-progress": {

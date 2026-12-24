@@ -6,6 +6,7 @@ owns:
   - app/styles/apollo-exam.css
   - app/api/apollo/sessions/[id]/exam/message/route.ts
   - lib/apollo/examApi.ts
+  - lib/apollo/pickerLink.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/report-panel, apollo/grading-progress]
 last_verified: 2026-12-24
 stub: false
@@ -29,7 +30,8 @@ is the one the next snapshot gives the same row. The Exam's Done is
 `state.exam.state` drives it (missing = `writing`), in this order:
 - **Report** (`state.report`, or the Done response): `ApolloReportPanel` with
   `label="Exam grade"` in the report layout, no POST. "Try again from scratch"
-  is `startStage(5, problem.id)`, "Next problem" is `onBackToProblems`.
+  is `startStage(5, problem.id)`, "Next problem" opens the picker through
+  `pickerHref` with this concept, difficulty and stage 5, with no start call.
 - **Waiting**: `ApolloGradingProgress` with `EXAM_GRADING_STAGES`, while this
   view's `POST /done` is in flight or the snapshot says `grading`.
 - **Closed** (`state.closed`), or a graded attempt whose report could not be
@@ -53,6 +55,19 @@ is the one the next snapshot gives the same row. The Exam's Done is
 Layout classes come from `apollo-session.css` and the finish line
 (`chat-dock.md`); `apollo-exam.css` adds the instruction, the receipt line and
 the disabled Submit.
+
+## Picker link
+`lib/apollo/pickerLink.ts`, pure, for any view that sends the student to the
+problem picker (never write the URL by hand):
+- `pickerHref({classId, conceptId, stage, difficulty})` is
+  `/apollo?class=N&concept=C&stage=S&difficulty=D`. A missing stage or
+  difficulty is left out; with no concept id it is `/apollo?class=N`.
+- `pickerTarget(params)` reads it back as `{conceptId, stage?, difficulty?}`,
+  or null without a positive whole concept id. A stage outside 1 to 5 or an
+  unknown difficulty is dropped.
+
+`concept` is the numeric `state.concept_id`, not the slug in
+`state.problem.concept_id`.
 
 ## Mock backend
 `routes/apollo-exam.mjs`, `fixtures/apollo-exam.mjs` and `verify/apollo-exam.mjs`
