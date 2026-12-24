@@ -24,6 +24,7 @@
 .apollo-browse__picker > .seg { grid-row: 1; grid-column: 1; }
 .apollo-browse__picker > .seg .seg__item { text-transform: uppercase; }
 .apollo-browse__surprise { grid-row: 1; grid-column: 2; justify-self: start; min-height: 44px; }
+.apollo-browse__surprise:disabled { opacity: .45; cursor: default; }
 .apollo-browse__picker > .seg__panel { grid-row: 2; grid-column: 1 / -1; margin-top: var(--sp-8); outline-offset: 4px; }
 
 /* Problem rows: one line each; the whole line starts the session, the result sits at its right end */

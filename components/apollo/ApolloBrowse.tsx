@@ -53,6 +53,7 @@ const STALE_LIST_CODES: readonly string[] = [
   "stage_not_available",
   "problem_already_practiced",
   "step_script_unavailable",
+  "problem_not_found",
 ];
 // One view swap for the whole page: leave = fade, enter = short rise (shared with shell.css view-in).
 const VIEW_SWAP = {
@@ -73,8 +74,8 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
   // Cleared by the first problem list, so the link applies once.
   const targetRef = useRef(target);
-  // The course whose latest list carried stages. A link with a stage comes from such a course.
-  const [stagedCourse, setStagedCourse] = useState(target?.stage ? classId : null);
+  // The course of the latest problem list, and whether it carried stages. A link with a stage comes from a staged course.
+  const [latestList, setLatestList] = useState(target?.stage ? { course: classId, staged: true } : null);
   const [classes, setClasses] = useState<ApolloClassOption[] | null>(null);
   // The Courses page can be opened over a selected course (which stays current in the sidebar).
   const [coursesOpen, setCoursesOpen] = useState(false);
@@ -153,7 +154,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         const linked = targetRef.current?.conceptId === conceptId ? targetRef.current.stage : undefined;
         targetRef.current = null;
         setProblems(problems);
-        setStagedCourse(stages ? classId : null);
+        setLatestList({ course: classId, staged: !!stages });
         setLadder((current) =>
           stages ? { picker: stages, stage: initialStage(stages, current?.stage ?? linked) } : null,
         );
@@ -209,6 +210,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
     },
     [classId, conceptId, difficulty, ladder, onStarted],
   );
+  const listedHere = latestList?.course === classId ? latestList : null;
   const resume = ladder?.picker.resume;
   const empty = ladder?.picker.empty?.[ladder.stage];
   const rows = problems && ladder ? visibleProblems(problems, ladder.picker, ladder.stage) : problems;
@@ -529,11 +531,11 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     {list}
                   </SegmentedControl>
                   {/* A course with stages on starts only from a picked problem, also while its list loads. */}
-                  {stagedCourse !== classId && (
+                  {!listedHere?.staged && (
                     <button
                       type="button"
                       className="link link--ui apollo-browse__surprise"
-                      disabled={busy}
+                      disabled={busy || !listedHere}
                       aria-busy={(busy && startingId === null) || undefined}
                       onClick={() => start()}
                     >
