@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_ERROR_CODES } from "../../../lib/apollo/stageErrors.ts";
-import { failurePlan, serverHasMessage, shouldPoll } from "../../../lib/apollo/tutorTurn.ts";
+import { failurePlan, serverHasMessage, shouldPoll, tryAgain } from "../../../lib/apollo/tutorTurn.ts";
 
 const view = (extra = {}) => ({ rev: 7, opened: true, finished: false, pending: null, ...extra });
 const PENDING = { message_id: 456, action: "answer" };
@@ -89,4 +89,22 @@ test("any other refusal shows the error and keeps what the body says", () => {
     practice,
   });
   assert.equal(failurePlan(apiError("unknown", {}, 422)).reread, false);
+});
+
+test("a lost open race shows no error; the same refusal on any other turn does", () => {
+  for (const code of ["practice_turn_conflict", "practice_turn_in_progress"]) {
+    const lost = failurePlan(apiError(code), undefined, "open");
+    assert.equal(lost.showError, false, code);
+    assert.equal(lost.reread, true, code);
+    assert.equal(failurePlan(apiError(code), undefined, "answer").showError, true, code);
+  }
+  assert.equal(failurePlan(apiError("tutor_unavailable"), undefined, "open").showError, true);
+});
+
+test("a re-read view alone offers Try again only for an unanswered message or a missing opening", () => {
+  assert.deepEqual(tryAgain(view({ pending: PENDING })), { action: "retry", rev: 7 });
+  assert.deepEqual(tryAgain(view({ opened: false })), { action: "open", rev: 7 });
+  assert.equal(tryAgain(view()), null);
+  assert.equal(tryAgain(view({ pending: PENDING, in_flight: true })), null);
+  assert.equal(tryAgain(view({ pending: PENDING, finished: true })), null);
 });

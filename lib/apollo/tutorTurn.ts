@@ -1,6 +1,6 @@
 // What the practice view does after a failed turn. Type imports only, so node tests can load it.
 
-import type { PracticeTurnBody } from "./practiceApi";
+import type { PracticeAction, PracticeTurnBody } from "./practiceApi";
 import type { PracticeView, StageRecap } from "./stages";
 
 export interface FailurePlan {
@@ -25,9 +25,9 @@ const MOVED_ON = [
 /**
  * Call once with the error. If the plan says `reread`, call again with the
  * re-read view: a failed turn raises the rev and its error does not carry it,
- * so "Try again" can only be built from a fresh one.
+ * so "Try again" can only be built from a fresh one. `action` is what was sent.
  */
-export function failurePlan(error: unknown, fresh?: PracticeView): FailurePlan {
+export function failurePlan(error: unknown, fresh?: PracticeView, action?: PracticeAction): FailurePlan {
   const { errorCode, status, extra = {} } = error as {
     errorCode?: string;
     status?: number;
@@ -37,16 +37,20 @@ export function failurePlan(error: unknown, fresh?: PracticeView): FailurePlan {
   // way the turn's outcome is unknown.
   const turnFailed =
     !errorCode || errorCode === "tutor_unavailable" || (errorCode === "unknown" && (status ?? 0) >= 500);
+  // Another tab or request opened first: the re-read brings its opening.
+  const lostOpenRace =
+    action === "open" && (errorCode === "practice_turn_conflict" || errorCode === "practice_turn_in_progress");
   return {
     ...(extra.practice ? { practice: extra.practice } : {}),
     ...(extra.recap ? { recap: extra.recap } : {}),
     reread: turnFailed || MOVED_ON.includes(errorCode ?? ""),
-    showError: errorCode !== "practice_finished",
+    showError: errorCode !== "practice_finished" && !lostOpenRace,
     retry: turnFailed && fresh ? tryAgain(fresh) : null,
   };
 }
 
-function tryAgain(view: PracticeView): PracticeTurnBody | null {
+/** What the view itself leaves to send again. */
+export function tryAgain(view: PracticeView): PracticeTurnBody | null {
   if (view.in_flight || view.finished) return null;
   if (view.pending) return { action: "retry", rev: view.rev };
   return view.opened ? null : { action: "open", rev: view.rev };

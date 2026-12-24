@@ -1,1 +1,6 @@
 /* Owned by the practice stages: the tutor chat (stages 1 to 3). Components layer. */
+/* The steps reached, pinned over the transcript; a long list scrolls inside itself. */
+.apollo-tutor-steps { position: sticky; top: 0; z-index: 1; list-style: none; margin: 0; padding: 10px 0 8px; display: flex; flex-wrap: wrap; gap: 4px 20px; max-height: 28vh; overflow-y: auto; background: var(--bg); border-bottom: 1px solid var(--border); font: 400 14px/1.5 var(--sans); color: var(--muted); }
+.apollo-tutor-steps li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.apollo-tutor-steps li[aria-current] { color: var(--text); }
+.apollo-tutor-retry { justify-self: start; }

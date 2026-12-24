@@ -87,6 +87,7 @@
     "components/apollo/ApolloLadderView.tsx": "apollo/ladder",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
     "components/apollo/ApolloProgressCard.tsx": "apollo/progress-card",
+    "components/apollo/ApolloRecapPanel.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
@@ -347,9 +348,10 @@
     "apollo/tutor-chat": {
       "path": "docs/architecture/apollo/tutor-chat.md",
       "kind": "leaf",
-      "description": "ApolloTutorChat, the practice view for stages 1 to 3, its turn client, failure rules and proxies",
+      "description": "ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies",
       "owns": [
         "components/apollo/ApolloTutorChat.tsx",
+        "components/apollo/ApolloRecapPanel.tsx",
         "app/styles/apollo-tutor.css",
         "app/styles/apollo-recap.css",
         "lib/apollo/practiceApi.ts",
