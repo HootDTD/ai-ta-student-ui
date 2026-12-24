@@ -29,9 +29,10 @@ snapshot's. It does not use `startStage`, `onEnd` or `busy`.
 
 **The view.** The `apollo-stage apollo-chat` layout: the step list (`stepList`:
 name and Current, Done, Shown or To do, never a number; Guided gets every step
-from the start), the transcript, then the composer. The three stages share this
+from the start; the pinned list scrolls the current step into view), the transcript, then the composer. The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
-keeps the draft.
+keeps the draft. In the composer's action row Send stays on the right, also when
+the row wraps on a phone.
 Hoot's rows are `MathMarkdown kind="model"` with `SourceNotes`; the student's
 are `kind="plain"`. Rows are keyed by speaker and count, so the wait row and the
 reply that replaces it are one row. The composer is disabled until

@@ -195,6 +195,15 @@ export default function ApolloTutorChat({
     (control ?? composerRef.current)?.focus();
   }, [blocked]);
 
+  // The pinned list scrolls inside itself, so a later current step can sit below its cap.
+  const stepsRef = useRef<HTMLOListElement | null>(null);
+  const currentStep = practice.steps.find((s) => s.status === "current")?.index;
+  useEffect(() => {
+    const list = stepsRef.current;
+    const row = list?.querySelector<HTMLElement>("[aria-current]");
+    if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  }, [currentStep]);
+
   const hasConversation = messages.length > 0 || waiting;
   useEffect(() => onHasConversation(hasConversation), [hasConversation, onHasConversation]);
 
@@ -307,7 +316,7 @@ export default function ApolloTutorChat({
       <motion.div ref={scrollRef} className="scroller" layoutScroll>
         <div className="folio">
           {!practice.finished && steps.rows.length > 0 && (
-            <ol className="apollo-tutor-steps" aria-label={steps.title}>
+            <ol ref={stepsRef} className="apollo-tutor-steps" aria-label={steps.title}>
               {steps.rows.map((s) => (
                 <li key={s.index} aria-current={s.status === "current" ? "step" : undefined}>
                   <span>
