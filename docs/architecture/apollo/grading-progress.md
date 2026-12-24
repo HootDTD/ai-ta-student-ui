@@ -3,8 +3,8 @@ doc: apollo/grading-progress
 description: ApolloGradingProgress staged Done wait
 owns:
   - components/apollo/ApolloGradingProgress.tsx
-related: [apollo/chat, apollo/chat-dock, apollo/session-page, shared-ui/wait-line]
-last_verified: 2026-12-06
+related: [apollo/chat, apollo/chat-dock, apollo/session-page, apollo/exam-view, shared-ui/wait-line]
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -14,11 +14,15 @@ The staged wait between "I'm done teaching" and the report (study-prep design
 spec B.2, 2026-08-23). Grading blocks 6-20s; the old UI was a bare spinner.
 
 ## Interface
-- default `ApolloGradingProgress()` — **no props. Mount/unmount is the whole
-  API**: `ApolloChat` renders it only while a grade is in flight, so the timers
+- default `ApolloGradingProgress({ stages? })` — **mount/unmount is the whole
+  control API**: the caller renders it only while a grade is in flight, so the timers
   start with the request and are cleared on unmount. Nothing to "stop", and no
   stage state that can survive into the next attempt.
-- named `GRADING_STAGES: readonly GradingStage[]` (`{id, label, atMs}`) and
+- `stages` changes wording only, default `GRADING_STAGES`. It is an effect
+  dependency: pass a module constant.
+- named `GRADING_STAGES: readonly GradingStage[]` (`{id, label, atMs}`),
+  `EXAM_GRADING_STAGES` (same ids and times; the second label is "Checking each
+  idea…") and
   `GRADING_PANEL_DELAY_MS` — the pre-render grace, in ms.
 
 ## Data flow
@@ -55,14 +59,15 @@ handle on which stage is active. Keep it in sync with `GRADING_STAGES[].id`.
   all: `setReport` swaps the chat for `ApolloReportPanel`, which unmounts it.
   A response landing at 1s and one landing at 25s take the identical path, so
   "jump straight to the report whenever it lands" is structural, not timed.
-- **Two mount sites, one component (2026-08-23).** `ApolloChat` renders it on
+- **Mount sites.** The Exam view ([exam-view.md](exam-view.md)) passes
+  `EXAM_GRADING_STAGES`. `ApolloChat` renders it on
   `showGradingPanel = grading || turn.grading`: the clicked-Done request
   (parent-owned `grading`, [session-page.md](session-page.md)) and an *auto-done*
   turn, whose stream announces `working(grading)` after it has already released
   Apollo's reply ([chat.md](chat.md)). The auto-done case is why grading is no
   longer synonymous with "the Done button was pressed" — the student reads the
-  reply while this panel narrates the grade behind it. Both sites are still
-  pure mount/unmount; do not add a prop to distinguish them.
+  reply while this panel narrates the grade behind it. Every site is pure
+  mount/unmount; the one prop changes wording, never behaviour.
 - **`GRADING_PANEL_DELAY_MS = 600` is load-bearing** for "a fast grade must not
   flash a stage sequence": below it no visible row renders (only the empty
   sr-only live region) and the composer stays (ApolloChat's `useGraceElapsed`
@@ -91,6 +96,6 @@ handle on which stage is active. Keep it in sync with `GRADING_STAGES[].id`.
   the Done request; deleting it would only restore the bare spinner.
 
 ## Related
-- [chat.md](chat.md) — the mount owner (both sites);
+- [chat.md](chat.md) and [exam-view.md](exam-view.md) — the mount owners;
   [session-page.md](session-page.md) — owns the clicked-Done `grading` state;
   `shared-ui/wait-line`.

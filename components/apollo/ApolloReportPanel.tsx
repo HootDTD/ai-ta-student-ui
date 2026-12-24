@@ -20,6 +20,8 @@ interface Props {
   onEnd: () => void;
   onNext: () => void;
   busy?: boolean;
+  /** What the grade word is a grade of. */
+  label?: string;
 }
 
 // The word in the credit column, replacing the "72%" the column used to show
@@ -249,6 +251,7 @@ export default function ApolloReportPanel({
   onEnd,
   onNext,
   busy,
+  label = "Teaching grade",
 }: Props) {
   const { rubric, diagnostic_narrative } = report;
   // Presentation only: remembers which action was clicked so it alone shows
@@ -296,7 +299,7 @@ export default function ApolloReportPanel({
             <Owl pose="stand" size="sm" flight="report" />
           </span>
           <div className="apollo-report__head">
-            <span className="t-label apollo-report__label">Teaching grade</span>
+            <span className="t-label apollo-report__label">{label}</span>
             <span className="apollo-report__band-wrap">
               <strong className="t-figure apollo-report__band">
                 {bandLabel(band)}

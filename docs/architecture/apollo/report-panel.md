@@ -6,7 +6,7 @@ owns:
   - lib/apollo/reviewPointer.ts
   - app/styles/apollo-report.css
 related: [apollo/api-client, apollo/session-page, shared-ui/math-markdown, shared-ui/ui-primitives, shared-ui/citation-chip, shared-ui/owl]
-last_verified: 2026-12-21
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -16,7 +16,9 @@ Post-Done report: the per-topic feedback **scorecard** (ai-ta-backend PR #200
 contract) as a full-width dashboard with a CSS-only staged reveal.
 
 ## Interface
-default `ApolloReportPanel({report: DoneResponse, onRetry(), onEnd(), onNext(), busy?})`.
+default `ApolloReportPanel({report: DoneResponse, onRetry(), onEnd(), onNext(), busy?, label?})`.
+`label` names the grade over the grade word, default "Teaching grade"; the Exam
+view ([exam-view.md](exam-view.md)) passes "Exam grade".
 
 ## Layout
 Root `section.apollo-report[data-grade={bandColorKey(band)}]`, a grid of four
@@ -26,7 +28,7 @@ problem band widen from the folio to `--report-w` (1320px) while
 `.apollo-report-view` is mounted.
 
 - **Top strip** (`.apollo-report__top`, only when a band resolves): `Owl
-  pose="stand" flight="report"`, then `.t-label` "Teaching grade" over the
+  pose="stand" flight="report"`, then `.t-label` `label` over the
   band word from `resolveBand(rubric.overall)` / `bandLabel` as a `.t-figure`
   with a 2px family underline (never letter-substituted). Nothing else.
 - **Actions** (`.apollo-report__actions`): `.btn` "Next problem", `.link--ui`

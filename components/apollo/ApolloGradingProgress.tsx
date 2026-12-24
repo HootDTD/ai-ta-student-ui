@@ -36,6 +36,10 @@ export const GRADING_STAGES: readonly GradingStage[] = [
   { id: "write", label: "Writing your feedback…", atMs: 12000 },
 ];
 
+export const EXAM_GRADING_STAGES: readonly GradingStage[] = GRADING_STAGES.map((s) =>
+  s.id === "understand" ? { ...s, label: "Checking each idea…" } : s,
+);
+
 /**
  * The panel stays hidden for this long after the click. A fast (<2s) grade
  * therefore never flashes a stage sequence — under ~0.6s the student sees
@@ -61,19 +65,24 @@ const GRADING_TRAIL: Record<string, string> = {
  * `grading` state) — mount/unmount IS the start/stop, so there is no stale
  * timer and no stage carried into the next attempt.
  */
-export default function ApolloGradingProgress() {
+export default function ApolloGradingProgress({
+  stages = GRADING_STAGES,
+}: {
+  /** Wording only. Pass a module constant: a new array restarts the schedule. */
+  stages?: readonly GradingStage[];
+}) {
   // -1 = inside the grace delay: no visible panel yet (the live region below
   // is already mounted, but it is empty and 1x1-clipped).
   const [stage, setStage] = useState(-1);
 
   useEffect(() => {
-    const timers = GRADING_STAGES.map((s, i) =>
+    const timers = stages.map((s, i) =>
       setTimeout(() => setStage(i), Math.max(s.atMs, GRADING_PANEL_DELAY_MS)),
     );
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [stages]);
 
-  const active = stage < 0 ? null : GRADING_STAGES[stage];
+  const active = stage < 0 ? null : stages[stage];
 
   return (
     <>
@@ -115,7 +124,7 @@ export default function ApolloGradingProgress() {
           stage={active.id}
           label="Grading in progress"
           text={active.label}
-          stages={GRADING_STAGES.slice(0, stage + 1).map((s) => GRADING_TRAIL[s.id] ?? s.label)}
+          stages={stages.slice(0, stage + 1).map((s) => GRADING_TRAIL[s.id] ?? s.label)}
           note="Usually 10–20 seconds. Your report opens on its own — no need to refresh."
           externalStatus
         />
