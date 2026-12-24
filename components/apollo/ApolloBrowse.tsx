@@ -27,6 +27,7 @@ import {
   stageMark,
   visibleProblems,
 } from "@/lib/apollo/stages";
+import type { PickerTarget } from "@/lib/apollo/pickerLink";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloLadderPicker from "./ApolloLadderPicker";
@@ -64,10 +65,16 @@ interface Props {
   /** The course from `?class=`; null (bare `/apollo`) opens on the Courses page. */
   classId: number | null;
   onStarted: (sessionId: number) => void;
+  /** The concept, difficulty and stage a link asked for; read on mount only. */
+  target?: PickerTarget | null;
 }
 
-export default function ApolloBrowse({ classId, onStarted }: Props) {
+export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
+  // Cleared by the first problem list, so the link applies once.
+  const targetRef = useRef(target);
+  // The course whose latest list carried stages. A link with a stage comes from such a course.
+  const [stagedCourse, setStagedCourse] = useState(target?.stage ? classId : null);
   const [classes, setClasses] = useState<ApolloClassOption[] | null>(null);
   // The Courses page can be opened over a selected course (which stays current in the sidebar).
   const [coursesOpen, setCoursesOpen] = useState(false);
@@ -114,7 +121,18 @@ export default function ApolloBrowse({ classId, onStarted }: Props) {
     if (classId === null) return;
     let cancelled = false;
     listConcepts(classId)
-      .then((r) => { if (!cancelled) setConcepts(r.concepts); })
+      .then((r) => {
+        if (cancelled) return;
+        setConcepts(r.concepts);
+        const linked = targetRef.current;
+        if (!linked) return;
+        if (!r.concepts.some((c) => c.concept_id === linked.conceptId)) {
+          targetRef.current = null;
+          return;
+        }
+        setConceptId(linked.conceptId);
+        if (linked.difficulty) setDifficulty(linked.difficulty);
+      })
       .catch((e) => { if (!cancelled) setError(e as Error); });
     return () => { cancelled = true; };
   }, [classId]);
@@ -132,8 +150,13 @@ export default function ApolloBrowse({ classId, onStarted }: Props) {
     listProblems(classId, conceptId, difficulty)
       .then(({ problems, stages }) => {
         if (cancelled) return;
+        const linked = targetRef.current?.conceptId === conceptId ? targetRef.current.stage : undefined;
+        targetRef.current = null;
         setProblems(problems);
-        setLadder((current) => (stages ? { picker: stages, stage: initialStage(stages, current?.stage) } : null));
+        setStagedCourse(stages ? classId : null);
+        setLadder((current) =>
+          stages ? { picker: stages, stage: initialStage(stages, current?.stage ?? linked) } : null,
+        );
       })
       .catch((e) => { if (!cancelled) setError(e as Error); });
     return () => { cancelled = true; };
@@ -505,8 +528,8 @@ export default function ApolloBrowse({ classId, onStarted }: Props) {
                     )}
                     {list}
                   </SegmentedControl>
-                  {/* A course with stages on starts only from a picked problem. */}
-                  {!ladder && (
+                  {/* A course with stages on starts only from a picked problem, also while its list loads. */}
+                  {stagedCourse !== classId && (
                     <button
                       type="button"
                       className="link link--ui apollo-browse__surprise"

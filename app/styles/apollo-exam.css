@@ -1,1 +1,4 @@
 /* Owned by the Exam (stage 5). Components layer. */
+.apollo-exam__intro { margin: 0; padding-top: var(--sp-6); }
+.apollo-exam__receipt { margin: 4px 0 0; color: var(--muted); }
+.apollo-exam .apollo-finish__done:disabled { opacity: .45; }

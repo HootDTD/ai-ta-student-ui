@@ -5,7 +5,7 @@ owns:
   - components/apollo/ApolloBrowse.tsx
   - components/apollo/ApolloSidebar.tsx
   - app/styles/apollo-browse.css
-related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
+related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, apollo/exam-view, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
 last_verified: 2026-12-24
 stub: false
 ---
@@ -17,7 +17,9 @@ and `/apollo?class=N` (no Hoot transcript, no LLM inference), organised like
 the Hoot home: a sidebar plus card pages in the main column.
 
 ## Interface
-- default `ApolloBrowse({classId | null, onStarted(sessionId)})`.
+- default `ApolloBrowse({classId | null, onStarted(sessionId), target?})`.
+  `target` is a `PickerTarget` from `lib/apollo/pickerLink.ts`
+  ([exam-view.md](exam-view.md) owns the link).
 - default `ApolloSidebar({classes, classId, concepts, conceptId, view,
   onOpenCourses, onProgress?, onAskHoot?, onSelectClass(id),
   onSelectConcept(id), onViewAllConcepts, open, onClose})`.
@@ -42,6 +44,13 @@ toggle / `.scroller > .folio`). One keyed view at a time (`VIEW_SWAP`):
   line (sr-only "Start teaching:" prefix; `aria-busy` + a "Starting…" label
   while starting) → `startSession` then `onStarted(session_id)`; the band
   chip or "Tried" sits at the right end, then an arrow shown on hover/focus.
+**Linked open** (`target`, read on mount): when the course's concepts arrive
+and include `target.conceptId`, that concept and `target.difficulty` are
+selected together (one `listProblems`), and the concept's first list preselects
+`target.stage` through `initialStage`, which falls back to the recommendation
+when the stage is not available. Then the link is spent. An unknown concept
+leaves the concept cards.
+
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the
 selected stage; see [ladder.md](ladder.md) for the picker.
@@ -75,8 +84,10 @@ concept is `aria-current` in the problems view). Fold state persists under
   across difficulty changes and reloads; it resets with the concept or course.
   The state lives above `SegmentedControl`, which remounts its panel.
 - A superseded `listProblems` response is ignored.
-- Before a concept's first payload the course is not known to have stages, so
-  "Surprise me" shows during that load.
+- "Surprise me" follows `stagedCourse`, not `ladder`: it stays hidden while a
+  later list loads, or after it fails, on a course whose latest list carried
+  stages (and from the start for a link with a stage). A course's first list
+  opened any other way shows it while loading.
 - **A course is a state boundary:** when `classId` changes the effect clears
   concepts, the selected concept, problems and the Courses overlay, and
   ignores a superseded `listConcepts`.
