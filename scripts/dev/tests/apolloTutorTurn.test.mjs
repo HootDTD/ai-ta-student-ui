@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_ERROR_CODES } from "../../../lib/apollo/stageErrors.ts";
-import { failurePlan, serverHasMessage, shouldPoll, tryAgain } from "../../../lib/apollo/tutorTurn.ts";
+import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "../../../lib/apollo/tutorTurn.ts";
 
 const view = (extra = {}) => ({ rev: 7, opened: true, finished: false, pending: null, ...extra });
 const PENDING = { message_id: 456, action: "answer" };
@@ -107,4 +107,11 @@ test("a re-read view alone offers Try again only for an unanswered message or a 
   assert.equal(tryAgain(view()), null);
   assert.equal(tryAgain(view({ pending: PENDING, in_flight: true })), null);
   assert.equal(tryAgain(view({ pending: PENDING, finished: true })), null);
+});
+
+test("only a send that carries a message may clear the draft, never an earlier one", () => {
+  assert.deepEqual(draftSent({ action: "answer", message: "4 m/s", rev: 7 }, 2), { text: "4 m/s", after: 2 });
+  // "Try again" sends no text: what is in the box never reached the server.
+  assert.equal(draftSent({ action: "retry", rev: 7 }, 2), null);
+  assert.equal(draftSent({ action: "open", rev: 7 }, -1), null);
 });

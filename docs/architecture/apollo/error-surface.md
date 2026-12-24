@@ -27,9 +27,9 @@ reduced motion), a `.notice__title`, the detail sentence, and a `.link--ui`
 "Something went wrong" title is dropped when a detail sentence exists.
 
 ## Data flow
-Maps six `ApolloApiError.errorCode` values (`parser_could_not_extract`,
+Maps seven `ApolloApiError.errorCode` values (`parser_could_not_extract`,
 `filter_rejected`, `malformed_equation`, `no_matching_concept`,
-`pool_exhausted`, `session_frozen`) to an explicit title + a detail sentence
+`pool_exhausted`, `session_frozen`, `problem_not_found`) to an explicit title + a detail sentence
 interpolating `err.extra` (e.g. `parser_could_not_extract` quotes
 `extra.utterance`; `malformed_equation` quotes `extra.symbolic` /
 `extra.entry_id` / `extra.parse_error`; `pool_exhausted` quotes

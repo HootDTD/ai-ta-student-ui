@@ -25,6 +25,7 @@ export type ApolloErrorCode =
   | "session_frozen"
   | "coverage_grading_failed"
   | "problem_not_found"
+  | "grading_in_progress"
   | StageErrorCode
   | "unknown";
 

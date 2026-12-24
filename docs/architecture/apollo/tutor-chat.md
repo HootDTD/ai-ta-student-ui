@@ -60,8 +60,8 @@ counts as.
   `hint` or `more_help` through the same `send()` as an answer; "I need more
   help" asks first with `ConfirmInline`. Walkthrough has neither.
 - Focus returns to the control used, or to the composer when it is gone.
-- `send()` forgets the unsent text first for these two actions, so the turn
-  cannot clear a draft the server never got.
+- Neither carries a message, so `draftSent` returns null and the turn cannot
+  clear a draft the server never got.
 - They store no student message: Hoot's row (stored `action`, or the live turn's)
   carries "You asked for a hint." or "You asked for more help." as the `Turn`
   sublabel.
@@ -103,7 +103,10 @@ retry}`:
 | `tutor_unavailable`, a lost connection, a codeless 5xx | re-read, then "Try again" |
 | anything else | show it |
 
-The draft always stays and nothing is ever resent by the client. "Try again"
+The draft always stays and nothing is ever resent by the client.
+`draftSent(body, after)` is what a send may later clear: nothing for a send with
+no message (`retry`, `open`, `hint`, `more_help`), so it cannot erase a newer,
+unsent draft. "Try again"
 exists only when the plan is built with the re-read view (a failed turn raises
 the rev, and the error does not carry it): `{action: "retry"}` when `pending`
 is set, `{action: "open"}` when not opened, else none (the message never

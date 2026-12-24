@@ -66,8 +66,8 @@ selected stage; see [ladder.md](ladder.md) for the picker.
   problems" link per `other_difficulties` (focus moves to that difficulty's
   tab). The stage stays selectable.
 - A start refused with `stages_not_enabled`, `stage_not_available`,
-  `problem_already_practiced` or `step_script_unavailable` shows the error and
-  reloads the list once.
+  `problem_already_practiced`, `step_script_unavailable` or `problem_not_found`
+  shows the error and reloads the list once.
 
 Loading states are `WaitLine`s ("Loading courses…", "Loading concepts…",
 "Loading problems…").
@@ -84,10 +84,15 @@ concept is `aria-current` in the problems view). Fold state persists under
   across difficulty changes and reloads; it resets with the concept or course.
   The state lives above `SegmentedControl`, which remounts its panel.
 - A superseded `listProblems` response is ignored.
-- "Surprise me" follows `stagedCourse`, not `ladder`: it stays hidden while a
-  later list loads, or after it fails, on a course whose latest list carried
-  stages (and from the start for a link with a stage). A course's first list
-  opened any other way shows it while loading.
+- "Surprise me" follows `latestList` (the course of the latest list and whether
+  it carried stages), not `ladder`. It is disabled until the course's first list
+  arrives and stays disabled if that request fails, because a start with no
+  stage would end an open session. On a course with stages it is then hidden,
+  also while a later list loads or after it fails (and from the start for a link
+  with a stage).
+- Manual checks (the mock cannot fail or stall the list; block
+  `/api/apollo/problems` in devtools): the button is disabled with the request
+  blocked. With the mock and `set?stages=4`, it is gone once a list shows.
 - **A course is a state boundary:** when `classId` changes the effect clears
   concepts, the selected concept, problems and the Courses overlay, and
   ignores a superseded `listConcepts`.

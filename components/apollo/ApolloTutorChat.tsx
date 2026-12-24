@@ -15,7 +15,7 @@ import type { PracticeAction, PracticeReply, PracticeTurnBody } from "@/lib/apol
 import { STAGE_NAMES, type ApolloStageViewProps, type PracticeView, type StageRecap } from "@/lib/apollo/stages";
 import { composerPrompt, dropControl, hintControl, stepList } from "@/lib/apollo/tutorHelp";
 import { sendTurn } from "@/lib/apollo/tutorStream";
-import { failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
+import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloRecapPanel from "./ApolloRecapPanel";
 import ApolloTurnWait from "./ApolloTurnWait";
@@ -98,9 +98,7 @@ export default function ApolloTutorChat({
   async function send(body: PracticeTurnBody) {
     const after = state.messages.at(-1)?.turn_index ?? -1;
     const sent = body.message ?? null;
-    if (sent) unsent.current = { text: sent, after };
-    // A help turn must not clear a draft the server never got.
-    if (body.action === "hint" || body.action === "more_help") unsent.current = null;
+    unsent.current = draftSent(body, after);
     refocus.current = body.action === "open" ? null : body.action;
     setConfirmingDrop(false);
     setSending(true);
