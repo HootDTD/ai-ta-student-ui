@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 
 import { ApolloApiError } from "@/lib/apollo/api";
+import { isStageErrorCode, stageErrorDetail, stageErrorTitle } from "@/lib/apollo/stageErrors";
 import { DUR } from "@/lib/motion";
 
 interface Props {
@@ -17,6 +18,7 @@ const GENERIC_TITLE = "Something went wrong";
 
 function titleFor(err: ApolloApiError | Error): string {
   if (!(err instanceof ApolloApiError)) return "Something went wrong";
+  if (isStageErrorCode(err.errorCode)) return stageErrorTitle(err.errorCode);
   switch (err.errorCode) {
     case "parser_could_not_extract":
       return "I didn't understand that";
@@ -38,6 +40,7 @@ function titleFor(err: ApolloApiError | Error): string {
 function detailFor(err: ApolloApiError | Error): string {
   if (!(err instanceof ApolloApiError)) return err.message;
   const { errorCode, extra, message } = err;
+  if (isStageErrorCode(errorCode)) return stageErrorDetail(errorCode, extra);
   switch (errorCode) {
     case "parser_could_not_extract":
       return `Could you rephrase what you said more precisely? We couldn't turn "${extra.utterance ?? ""}" into a structured knowledge entry.`;

@@ -11,7 +11,7 @@ owns:
   - app/api/apollo/sessions/[id]/restart_problem/route.ts
   - app/api/apollo/sessions/[id]/retry/route.ts
 related: [apollo/api-client, apollo/session-page, shell/sse-reader, hoot/qa-proxies]
-last_verified: 2026-08-23
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -37,6 +37,8 @@ The eight `sessions/[id]/*` route files (shared proxy pattern,
 - Grouping is **structural**: everything under `sessions/[id]/` lives here;
   session **creation** (`sessions` POST, `from_hoot` POST) is in
   `practice-proxies.md`.
+- Practice and Exam proxies under `sessions/[id]/` are NOT listed here:
+  [tutor-chat.md](tutor-chat.md) and [exam-view.md](exam-view.md) own them.
 - `chat/stream` is the ONE non-JSON route in this group (added 2026-08-23). It
   is a near-copy of `chat` with two differences, both load-bearing: the
   upstream path, and a `text/event-stream` Content-Type fallback instead of

@@ -6,6 +6,9 @@ import { SEEDED_SESSIONS } from "../fixtures/apollo-sessions.mjs";
 import { problemById } from "../fixtures/apollo-catalog.mjs";
 import { START_XP } from "../fixtures/progress.mjs";
 import { teachingSteps, topicsFor } from "../fixtures/kg.mjs";
+import { newExamState } from "../fixtures/apollo-exam.mjs";
+import { newPracticeState } from "../fixtures/apollo-practice.mjs";
+import { config } from "./config.mjs";
 
 export const state = {
   /** persona -> Map(chat_id -> chat) */
@@ -18,7 +21,7 @@ export const state = {
   nextAttemptId: 50001,
 };
 
-function newSession({ id, classId, problemId, persona = "maya", messages = [], reveal = 0, covered = 0, ...rest }) {
+function newSession({ id, classId, problemId, persona = "maya", messages = [], reveal = 0, covered = 0, stage = 4, ...rest }) {
   const problem = problemId ? problemById(problemId) : null;
   const attemptId = state.nextAttemptId++;
   const steps = teachingSteps(problem);
@@ -31,6 +34,9 @@ function newSession({ id, classId, problemId, persona = "maya", messages = [], r
     classId,
     problemId,
     attemptId,
+    stage,
+    practice: stage <= 3 ? newPracticeState(stage, config.finished) : null,
+    exam: stage === 5 ? newExamState(config.finished) : null,
     status: rest.status ?? "active",
     phase: rest.status === "ended" ? "BETWEEN" : "TEACHING",
     askHoot: rest.askHoot ?? true,

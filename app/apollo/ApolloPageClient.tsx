@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -18,12 +18,22 @@ import {
   type DoneResponse,
   type StudentProgress,
 } from "@/lib/apollo/api";
+import {
+  STAGE_NAMES,
+  collapsesProblem,
+  endedSentence,
+  sessionStage,
+  showsEndedView,
+  type ApolloStage,
+} from "@/lib/apollo/stages";
+import { startStageFromSnapshot } from "@/lib/apollo/stageStart";
 import ApolloBrowse from "@/components/apollo/ApolloBrowse";
 import ApolloChat, { readGradedCoverage } from "@/components/apollo/ApolloChat";
 import ApolloCoverageCelebrations, {
   type CoverageCelebration,
 } from "@/components/apollo/ApolloCoverageCelebrations";
 import ApolloErrorSurface from "@/components/apollo/ApolloErrorSurface";
+import ApolloLadderView from "@/components/apollo/ApolloLadderView";
 import ApolloProblemPanel from "@/components/apollo/ApolloProblemPanel";
 import ApolloReportPanel from "@/components/apollo/ApolloReportPanel";
 import ApolloTopBar from "@/components/apollo/ApolloTopBar";
@@ -116,6 +126,33 @@ export default function ApolloPageClient() {
   useEffect(() => {
     return () => celebrationTimersRef.current.forEach(clearTimeout);
   }, []);
+
+  // What is open now, so a late answer for an earlier session or class is dropped.
+  const openSessionRef = useRef(sessionId);
+  const openClassRef = useRef(classId);
+  useEffect(() => {
+    openSessionRef.current = sessionId;
+    openClassRef.current = classId;
+    return () => {
+      openSessionRef.current = 0;
+      openClassRef.current = 0;
+    };
+  }, [sessionId, classId]);
+
+  // Stable identities: stage views may list these in effect dependencies.
+  const reload = useCallback(async () => {
+    const fresh = await getSessionState(sessionId);
+    if (openSessionRef.current === sessionId) setState(fresh);
+  }, [sessionId]);
+
+  const refreshProgress = useCallback(() => {
+    if (!classId) return;
+    getStudentProgressDetailed(classId)
+      .then((next) => {
+        if (openClassRef.current === classId) setProgress(next);
+      })
+      .catch(() => {});
+  }, [classId]);
 
   function handleCoverageSnapshot(topics: CoveredTopic[]) {
     const next: CoverageCelebration[] = [];
@@ -312,6 +349,23 @@ export default function ApolloPageClient() {
     }
   }
 
+  async function startStage(stage: ApolloStage, problemId?: string) {
+    if (!state) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const id = await startStageFromSnapshot(state, stage, problemId);
+      // `busy` stays up until the load effect resets it for the new session.
+      if (openSessionRef.current === sessionId) {
+        router.replace(`/apollo?session=${id}&class=${classId}`);
+      }
+    } catch (e) {
+      if (openSessionRef.current !== sessionId) return;
+      setError(e as Error);
+      setBusy(false);
+    }
+  }
+
   async function handleEnd() {
     if (!sessionId) return;
     setBusy(true);
@@ -385,7 +439,7 @@ export default function ApolloPageClient() {
     );
   }
 
-  if (state.status === "ended") {
+  if (showsEndedView(state)) {
     return (
       <SessionShell>
         <ApolloTopBar
@@ -398,7 +452,7 @@ export default function ApolloPageClient() {
           <div className="folio apollo-page-note apollo-ended">
             <Owl pose="sleep" size="md" />
             <h1 className="t-h2">Session ended</h1>
-            <p className="t-lead">You&apos;ve ended this Apollo session.</p>
+            <p className="t-lead">{endedSentence(state)}</p>
             <div className="actions">
               {classId ? (
                 <button
@@ -424,10 +478,13 @@ export default function ApolloPageClient() {
     );
   }
 
+  const stage = sessionStage(state);
+  const teachApollo = stage === 4;
   const levelForAvatar = progress?.level ?? 1;
   const runningHead = [
     humanize(state.problem?.concept_id ?? state.concept_cluster_id),
     humanize(state.problem?.difficulty),
+    teachApollo ? "" : STAGE_NAMES[stage],
   ]
     .filter(Boolean)
     .join(" · ");
@@ -436,10 +493,12 @@ export default function ApolloPageClient() {
     <SessionShell
       level={levelForAvatar}
       after={
-        <ApolloCoverageCelebrations
-          celebrating={celebrations}
-          covered={coveredTopics}
-        />
+        teachApollo ? (
+          <ApolloCoverageCelebrations
+            celebrating={celebrations}
+            covered={coveredTopics}
+          />
+        ) : null
       }
     >
       <ApolloTopBar
@@ -449,7 +508,7 @@ export default function ApolloPageClient() {
         maxWidthClassName="max-w-3xl"
         runningHead={runningHead}
         mobileActions={
-          report
+          report || !teachApollo
             ? []
             : [
                 {
@@ -461,7 +520,7 @@ export default function ApolloPageClient() {
         }
         actions={
           <>
-            {!report && (
+            {!report && teachApollo && (
               <button
                 type="button"
                 className="t-nav topbar__desktop"
@@ -476,82 +535,97 @@ export default function ApolloPageClient() {
       />
       <ApolloProblemPanel
         problem={state.problem}
-        collapsed={!!report || chatHasTurns}
+        collapsed={collapsesProblem(state, !!report || chatHasTurns)}
       />
       <div className="apollo-stage-wrap">
-        {/* With the chat up, a page-level failure shows in the chat's own small
-            error line. The report has no dock, so there it floats over the top
-            of the stage. Either way no row is added and nothing moves. */}
-        {report && (
-          <div className="apollo-stage-error">
-            <div className="folio">
-              <ApolloErrorSurface compact error={error} onDismiss={() => setError(null)} />
-            </div>
-          </div>
-        )}
-        {/* Chat ⇄ report (DESIGN.md 6.3 hand-off, 5.4): both views share
-              one grid cell, so the leaving view fades out while the entering
-              one fades in, with no single-frame swap. `attemptNonce` still
-              keys ApolloChat, so a retry/next/restart remounts it exactly as
-              before. */}
-        <AnimatePresence initial={false}>
-          {report ? (
-            <motion.div
-              key={`report-${attemptNonce}`}
-              className="apollo-stage apollo-report-view"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: DUR.swap }}
-            >
-              <div className="scroller">
-                <div className="folio apollo-page">
-                  <ApolloReportPanel
-                    report={report}
-                    onRetry={handleRetry}
-                    onEnd={handleEnd}
-                    onNext={handleNext}
-                    busy={busy}
-                  />
-                </div>
+        <ApolloLadderView
+          stage={stage}
+          sessionId={sessionId}
+          state={state}
+          reload={reload}
+          startStage={startStage}
+          onEnd={() => void handleEnd()}
+          onBackToProblems={() => router.push(`/apollo?class=${classId}`)}
+          onHasConversation={setChatHasTurns}
+          onProgressChanged={refreshProgress}
+          busy={busy}
+          error={error}
+          onDismissError={() => setError(null)}
+        >
+          {/* With the chat up, a page-level failure shows in the chat's own small
+              error line. The report has no dock, so there it floats over the top
+              of the stage. Either way no row is added and nothing moves. */}
+          {report && (
+            <div className="apollo-stage-error">
+              <div className="folio">
+                <ApolloErrorSurface compact error={error} onDismiss={() => setError(null)} />
               </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={`chat-${attemptNonce}`}
-              className="apollo-stage-view"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: DUR.swap }}
-            >
-              <ApolloChat
-                key={attemptNonce}
-                sessionId={sessionId}
-                askHootAvailable={state.ask_hoot_available ?? false}
-                initialMessages={state.messages.map((m) => ({
-                  role: m.role,
-                  content: m.content,
-                  intent: m.intent,
-                  aside: m.aside,
-                }))}
-                onCoverageSnapshot={handleCoverageSnapshot}
-                // P2.2: seed the coverage meter / Done guard from the session
-                // snapshot so a reload or a resume mid-attempt doesn't quietly
-                // un-guard Done. Same acceptance rules as the chat response; a
-                // snapshot without the counts reads as "no meter yet".
-                initialCoverage={readGradedCoverage(state)}
-                onDoneClicked={handleDone}
-                onDoneFromChat={(result) => setReport(result)}
-                disabled={busy}
-                grading={grading}
-                onHasConversation={setChatHasTurns}
-                pageError={error}
-                onDismissPageError={() => setError(null)}
-              />
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+          {/* Chat ⇄ report (DESIGN.md 6.3 hand-off, 5.4): both views share
+                one grid cell, so the leaving view fades out while the entering
+                one fades in, with no single-frame swap. `attemptNonce` still
+                keys ApolloChat, so a retry/next/restart remounts it exactly as
+                before. */}
+          <AnimatePresence initial={false}>
+            {report ? (
+              <motion.div
+                key={`report-${attemptNonce}`}
+                className="apollo-stage apollo-report-view"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: DUR.swap }}
+              >
+                <div className="scroller">
+                  <div className="folio apollo-page">
+                    <ApolloReportPanel
+                      report={report}
+                      onRetry={handleRetry}
+                      onEnd={handleEnd}
+                      onNext={handleNext}
+                      busy={busy}
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`chat-${attemptNonce}`}
+                className="apollo-stage-view"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: DUR.swap }}
+              >
+                <ApolloChat
+                  key={attemptNonce}
+                  sessionId={sessionId}
+                  askHootAvailable={state.ask_hoot_available ?? false}
+                  initialMessages={state.messages.map((m) => ({
+                    role: m.role,
+                    content: m.content,
+                    intent: m.intent,
+                    aside: m.aside,
+                  }))}
+                  onCoverageSnapshot={handleCoverageSnapshot}
+                  // P2.2: seed the coverage meter / Done guard from the session
+                  // snapshot so a reload or a resume mid-attempt doesn't quietly
+                  // un-guard Done. Same acceptance rules as the chat response; a
+                  // snapshot without the counts reads as "no meter yet".
+                  initialCoverage={readGradedCoverage(state)}
+                  onDoneClicked={handleDone}
+                  onDoneFromChat={(result) => setReport(result)}
+                  disabled={busy}
+                  grading={grading}
+                  onHasConversation={setChatHasTurns}
+                  pageError={error}
+                  onDismissPageError={() => setError(null)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </ApolloLadderView>
       </div>
     </SessionShell>
   );

@@ -1,0 +1,34 @@
+/* Apollo stages in the browse view: the open-session row, the stage radio group, an empty stage. Components layer. */
+
+.apollo-ladder__resume { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-5); width: 100%; min-height: var(--hit); margin-bottom: var(--sp-7); padding: 10px 16px; text-align: left; background: var(--bg-panel); border: 1px solid var(--line-strong); font: 500 17px/1.4 var(--sans); color: var(--text); }
+.apollo-ladder__resume:disabled { cursor: default; }
+
+.apollo-ladder { border: 0; margin: 0 0 var(--sp-8); padding: 0; min-width: 0; }
+.apollo-ladder > legend { padding: 0; margin-bottom: var(--sp-3); }
+.apollo-ladder__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-5); min-height: var(--hit); padding: 10px 12px; border-top: 1px solid var(--border); cursor: pointer; }
+.apollo-ladder__row:last-of-type { border-bottom: 1px solid var(--border); }
+.apollo-ladder__row:has(input:checked) { background: var(--bg-soft); }
+.apollo-ladder__row:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: -2px; }
+.apollo-ladder:disabled .apollo-ladder__row { cursor: default; }
+.apollo-ladder__row > input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); }
+.apollo-ladder__text { display: grid; gap: 2px; min-width: 0; }
+.apollo-ladder__name { font: 500 17px/1.4 var(--sans); color: var(--text); }
+.apollo-ladder__marks { display: grid; justify-items: end; gap: 4px; }
+.apollo-ladder__recommended { color: var(--text); }
+.apollo-ladder__reason { margin: var(--sp-3) 0 0; }
+
+.apollo-ladder__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); }
+.apollo-ladder__empty > p { flex-basis: 100%; }
+
+@media (max-width: 679.98px) {
+  .apollo-ladder__row { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
+  .apollo-ladder__marks { grid-column: 2; display: flex; justify-content: flex-start; gap: var(--sp-5); }
+  .apollo-ladder__marks:empty { display: none; }
+}
+
+/* The "ends your open session" confirm sits inside its problem row. */
+.apollo-browse__entry > .confirm { margin-bottom: 12px; }
+
+/* Text links are shorter than a touch target; widen the hit area without moving the underline. */
+.apollo-ladder__empty > .link, .apollo-browse__entry > .confirm .link { position: relative; }
+.apollo-ladder__empty > .link::after, .apollo-browse__entry > .confirm .link::after { content: ""; position: absolute; inset: -12px 0; }
