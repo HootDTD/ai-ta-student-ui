@@ -28,6 +28,7 @@ import {
 } from "@/lib/apollo/stages";
 import { startStageFromSnapshot } from "@/lib/apollo/stageStart";
 import ApolloBrowse from "@/components/apollo/ApolloBrowse";
+import { pickerTarget } from "@/lib/apollo/pickerLink";
 import ApolloChat, { readGradedCoverage } from "@/components/apollo/ApolloChat";
 import ApolloCoverageCelebrations, {
   type CoverageCelebration,
@@ -392,6 +393,7 @@ export default function ApolloPageClient() {
     return (
       <ApolloBrowse
         classId={classId || null}
+        target={pickerTarget(searchParams)}
         onStarted={(sid) =>
           router.replace(`/apollo?session=${sid}&class=${classId}`)
         }

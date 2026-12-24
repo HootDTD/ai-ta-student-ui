@@ -21,7 +21,8 @@ Monolith-hub for the teaching-session screen.
 
 ## Data flow
 Reads `?session=` (missing ⇒ renders `ApolloBrowse` with `?class=` or null,
-which then opens on its Courses page). GETs `getSessionState` and forwards each
+which then opens on its Courses page; `pickerTarget(searchParams)` is passed as
+its `target`, see [browse.md](browse.md)). GETs `getSessionState` and forwards each
 history turn's `intent` and `aside` payload straight through to `ApolloChat`'s
 `initialMessages` (reloaded reference asides keep their sources), plus
 `state.ask_hoot_available ?? false` as `askHootAvailable` and
