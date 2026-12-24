@@ -43,7 +43,7 @@ source_url?, section?, chunk_ids?}` — `upload_id` feeds the citation chip's so
 `doc_id` doubles as its fallback key and, for a web-textbook section, names the document the section view
 opens; the last three are filled only then (else `null`/`null`/`[]`, absent on older backends)),
 deterministic `recap[]`, `next_step`), `DoneResponse` (rubric + `diagnostic_narrative` + coverage +
-`progress?` + flat `xp_*` migration fields + `topics?` + `feedback?` — feedback served only
+`progress?` + flat `xp_*` migration fields + `topics?` + `feedback?` + `number_note?` — feedback served only
 alongside non-empty topics and only on diagnostic-LLM success; feedback ⇒ topics, never the
 reverse), `StudentProgress`(+`Detailed`), `ConceptMastery`/`RecentAttempt`,
 `ApolloProblemSummary` (browse cards; `grade?:

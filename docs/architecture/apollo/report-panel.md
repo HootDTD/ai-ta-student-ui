@@ -40,7 +40,11 @@ problem band widen from the folio to `--report-w` (1320px) while
   `feedback.headline` (`kind="inline"`, `.t-lead`) with the `recap[]` lines
   under it, beside the boxed "Next step" (`next_step`, `kind="inline"`).
   Two columns at ≥1000px, stacked below.
-- **Body** (`.apollo-report__body`): the topic cards across the full width.
+- **Body** (`.apollo-report__body`): first, only when `number_note` is a
+  non-empty string, `.apollo-report__number-note` (h2 "Your final number" over
+  the backend's sentence as plain JSX text, never `MathMarkdown`: it quotes the
+  student; no warning or grade colour); absent ⇒ no element. Then the topic
+  cards across the full width.
 
 Render ladder for the body, best-available first:
 1. **Scorecard** (`report.topics` non-empty): `h2` "Topics" and an `ol` grid
