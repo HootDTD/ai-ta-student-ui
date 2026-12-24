@@ -32,6 +32,8 @@ function titleFor(err: ApolloApiError | Error): string {
       return "No more problems at that difficulty";
     case "session_frozen":
       return "This session is frozen";
+    case "problem_not_found":
+      return "This problem isn't available any more";
     default:
       return "Something went wrong";
   }
@@ -54,6 +56,8 @@ function detailFor(err: ApolloApiError | Error): string {
       return `Apollo has no more ${extra.difficulty ?? ""} problems for ${extra.concept_cluster_id ?? "this topic"}. Pick a different difficulty or end the session.`;
     case "session_frozen":
       return "This session has already been finalized; you can't make changes.";
+    case "problem_not_found":
+      return "Pick another one.";
     default:
       return message;
   }

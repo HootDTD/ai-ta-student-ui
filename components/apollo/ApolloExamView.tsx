@@ -16,6 +16,10 @@ import ApolloGradingProgress, { EXAM_GRADING_STAGES } from "./ApolloGradingProgr
 import ApolloReportPanel from "./ApolloReportPanel";
 
 const POLL_MS = 4000;
+const REPORT_REREADS = 3;
+const GRADING_FAILED_TEXT = "Grading didn't finish. Your answer is saved. Submit it again.";
+// A send refused with one of these means the screen is behind the session.
+const STALE_SESSION_CODES: readonly string[] = ["session_frozen", "session_closed", "problem_withdrawn"];
 const UNSENT_TEXT = "The text in the box has not been sent yet. Send it or clear it, then submit.";
 
 type SentMessage = Awaited<ReturnType<typeof sendExamMessage>>["message"];
@@ -50,10 +54,14 @@ export default function ApolloExamView({
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const exam = state.exam?.state ?? "writing";
-  const report = submitted ?? state.report ?? null;
+  const report = state.report?.topics ? state.report : (submitted ?? state.report ?? null);
   const stored = state.messages.filter((m) => m.role === "student");
   const messages = [...stored, ...sent.filter((m) => !stored.some((s) => s.id === m.id))];
   const polling = !calling && !report && (exam === "grading" || elsewhere);
+  const waited = useRef(false);
+  const [rereads, setRereads] = useState(0);
+  // The report is saved after the grade, so a snapshot can carry it without its topics.
+  const thin = report !== null && !report.topics;
   const waiting = calling || polling || (exam === "graded" && !report && !replayAnswered);
   const hasConversation = messages.length > 0 || report !== null;
 
@@ -70,9 +78,7 @@ export default function ApolloExamView({
     try {
       setSubmitted(await finishTeaching(sessionId));
     } catch (e) {
-      // `grading_in_progress` is not in the client's code union.
-      const code: string = e instanceof ApolloApiError ? e.errorCode : "";
-      if (code === "grading_in_progress") {
+      if (e instanceof ApolloApiError && e.errorCode === "grading_in_progress") {
         setElsewhere(true);
       } else {
         setError(e as Error);
@@ -122,6 +128,26 @@ export default function ApolloExamView({
     };
   }, [polling, reload]);
 
+  // A grading this view only watched (after a refresh, or another tab's) has no response to report its failure.
+  useEffect(() => {
+    if (polling) {
+      waited.current = true;
+    } else if (waited.current && !calling) {
+      waited.current = false;
+      if (exam === "writing" && !report && !state.closed) setError(new Error(GRADING_FAILED_TEXT));
+    }
+  }, [polling, calling, exam, report, state.closed]);
+
+  useEffect(() => {
+    if (!thin || rereads >= REPORT_REREADS) return;
+    const timer = setTimeout(() => {
+      void reload()
+        .catch(setError)
+        .finally(() => setRereads((n) => n + 1));
+    }, POLL_MS);
+    return () => clearTimeout(timer);
+  }, [thin, rereads, reload]);
+
   async function send(draft: string) {
     if (!draft.trim()) return;
     setSending(true);
@@ -134,6 +160,7 @@ export default function ApolloExamView({
       draftStore.current = "";
     } catch (e) {
       setError(e as Error);
+      if (e instanceof ApolloApiError && STALE_SESSION_CODES.includes(e.errorCode)) await reload().catch(setError);
     } finally {
       setSending(false);
     }

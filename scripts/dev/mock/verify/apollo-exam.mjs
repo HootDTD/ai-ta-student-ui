@@ -72,6 +72,15 @@ export async function verifyExam({ mock, api, token, ok, json }) {
   ok(refused(await submit(ended), "session_closed"), "exam: ended session refuses a submit");
   ok((await snapshot(ended)).messages.length === 1, "exam: an ended session stores nothing");
 
+  const gone = await post("/apollo/sessions", {
+    search_space_id: 101,
+    concept_id: 14,
+    difficulty: "intro",
+    problem_id: "no_such_problem",
+    stage: 5,
+  });
+  ok(gone.status === 404 && gone.body.error_code === "problem_not_found", "exam: a pulled problem cannot start");
+
   const graded = await start();
   await write(graded, "u = x, dv = e^x dx, so x e^x - e^x + C.");
   const picker4 = (await picker()).grades["4"];
@@ -89,6 +98,18 @@ export async function verifyExam({ mock, api, token, ok, json }) {
       `exam: done=${profile} leaves the attempt writable`,
     );
   }
+
+  // What a refreshed or second tab polls when a grading it only watched fails.
+  await set("done=fail&speed=1&grade=2500");
+  const failing = submit(graded);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const watched = await snapshot(graded);
+  await failing;
+  const fallen = await snapshot(graded);
+  ok(
+    watched.exam.state === "grading" && fallen.exam.state === "writing" && !fallen.report && !fallen.closed,
+    "exam: a failed grading goes back to writing with no report and not closed",
+  );
 
   await set("done=off&speed=1&grade=2500");
   const pending = submit(graded);

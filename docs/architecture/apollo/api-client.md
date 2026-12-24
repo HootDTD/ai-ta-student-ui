@@ -19,7 +19,7 @@ types rather than redefining them.
 ## Interface
 **Types.** `ApolloErrorCode` union (`parser_could_not_extract | filter_rejected |
 malformed_equation | no_matching_concept | pool_exhausted | session_frozen |
-coverage_grading_failed | problem_not_found | unknown`, plus the stage codes) — **mirrors backend
+coverage_grading_failed | problem_not_found | grading_in_progress | unknown`, plus the stage codes) — **mirrors backend
 `error_code` strings** (change both sides together). Class `ApolloApiError(message, errorCode,
 status, extra)`. Domain models: `ApolloProblem` (carries `target_unknown` + `given_values`), `ApolloSessionState` (`phase`
 INIT|TEACHING|PROBLEM_REVEAL|SOLVING|REPORT|BETWEEN, `messages[].intent?` — reload tag, e.g.
