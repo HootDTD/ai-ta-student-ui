@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initialStage, sessionStage, stageMark, visibleProblems } from "../../../lib/apollo/stages.ts";
+import {
+  collapsesProblem,
+  endedSentence,
+  initialStage,
+  sessionStage,
+  showsEndedView,
+  stageMark,
+  visibleProblems,
+} from "../../../lib/apollo/stages.ts";
 
 const grade = { score: 90, letter: "A", band: "advanced" };
 
@@ -58,4 +66,24 @@ test("preselection applies once per concept and never replaces a manual choice",
 test("a stage with an empty entry stays selectable", () => {
   const empty = { 5: { reason_code: "all_practiced", reason: "", topup_queued: false, other_difficulties: [] } };
   assert.equal(initialStage(picker({ empty, offered: { 5: [] } }), 5), 5);
+});
+
+test("closed copy uses the backend reason and falls back to today's sentence", () => {
+  const reason = "This problem was withdrawn.";
+  assert.equal(endedSentence({ closed: { reason_code: "problem_withdrawn", reason } }), reason);
+  assert.equal(endedSentence({}), "You've ended this Apollo session.");
+});
+
+test("an ended session with a recap or report shows the stage view", () => {
+  assert.equal(showsEndedView({ status: "ended" }), true);
+  assert.equal(showsEndedView({ status: "ended", recap: {} }), false);
+  assert.equal(showsEndedView({ status: "ended", report: {} }), false);
+  assert.equal(showsEndedView({ status: "active" }), false);
+});
+
+test("the problem panel collapses for a conversation, a recap or a report", () => {
+  assert.equal(collapsesProblem({}, false), false);
+  assert.equal(collapsesProblem({}, true), true);
+  assert.equal(collapsesProblem({ recap: {} }, false), true);
+  assert.equal(collapsesProblem({ report: {} }, false), true);
 });

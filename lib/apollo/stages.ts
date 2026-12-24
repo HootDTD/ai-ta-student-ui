@@ -2,8 +2,10 @@
 // rule for what the problem list shows. Type imports only, so node tests can load it.
 
 import type {
+  ApolloApiError,
   ApolloDifficulty,
   ApolloProblemGrade,
+  ApolloSessionState,
   DoneResponse,
   ProgressEnvelope,
 } from "./api";
@@ -132,4 +134,42 @@ export function stageMark(picker: StagePicker, stage: ApolloStage, code: string)
 /** The recommendation preselects only while nothing the course still serves is selected. */
 export function initialStage(picker: StagePicker, selected?: ApolloStage): ApolloStage {
   return selected && picker.available.includes(selected) ? selected : picker.recommended.stage;
+}
+
+/** What a stage view (stages other than 4) is given by the session page. */
+export interface ApolloStageViewProps {
+  sessionId: number;
+  state: ApolloSessionState;
+  /** Re-reads the snapshot; rejects if the read fails. */
+  reload: () => Promise<void>;
+  /** A failure lands in `error`. */
+  startStage: (stage: ApolloStage, problemId?: string) => Promise<void>;
+  onEnd: () => void;
+  onBackToProblems: () => void;
+  /** Collapses the problem panel. Call on mount and on every change. */
+  onHasConversation: (has: boolean) => void;
+  /** Call after practice XP or an Exam grade. */
+  onProgressChanged: () => void;
+  busy: boolean;
+  error: ApolloApiError | Error | null;
+  onDismissError: () => void;
+}
+
+type SessionResult = Pick<ApolloSessionState, "recap" | "report">;
+
+function hasResult(state: SessionResult): boolean {
+  return !!state.recap || !!state.report;
+}
+
+/** A finished recap or report stays readable after its session ends. */
+export function showsEndedView(state: SessionResult & Pick<ApolloSessionState, "status">): boolean {
+  return state.status === "ended" && !hasResult(state);
+}
+
+export function endedSentence(state: Pick<ApolloSessionState, "closed">): string {
+  return state.closed?.reason ?? "You've ended this Apollo session.";
+}
+
+export function collapsesProblem(state: SessionResult, hasConversation: boolean): boolean {
+  return hasConversation || hasResult(state);
 }

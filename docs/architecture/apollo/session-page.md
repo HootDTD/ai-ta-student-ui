@@ -4,8 +4,8 @@ description: Apollo session page orchestrator (ApolloPageClient) and its layout
 owns:
   - app/apollo/page.tsx
   - app/apollo/ApolloPageClient.tsx
-related: [apollo/api-client, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
-last_verified: 2026-12-06
+related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -57,6 +57,21 @@ add a grid row: with the chat up they go to `ApolloChat` as `pageError`; over
 the report they render `compact` in `.apollo-stage-error`, floating at the
 top of the stage.
 
+## Stages
+`stage = sessionStage(state)` (missing = 4). `.apollo-stage-wrap` holds
+`ApolloLadderView` ([ladder.md](ladder.md)) with the chat/report block as its
+children. For stages other than 4: no "Start over" (bar or menu), no
+celebrations, no `ApolloChat` or report panel (so retry, next and restart are
+unreachable), and the stage name ends the running head.
+- `reload()` re-reads the snapshot; `onProgressChanged` refetches progress.
+  Both drop an answer for a session or class no longer open, and both are
+  stable per session / class.
+- `startStage()` uses `startStageFromSnapshot`, then replaces the URL; a
+  failure goes to `error`. It does nothing once the session has changed.
+- The problem panel also collapses when the snapshot has a `recap` or `report`.
+- An ended session with a `recap` or `report` shows the live layout. Otherwise
+  the ended view shows `closed.reason` in place of its fixed sentence.
+
 ## Invariants & gotchas
 - **CRITICAL:** a changed `?session=` is a **hard state boundary** — the load
   effect clears all prior session/report/celebration state, ignores
@@ -75,8 +90,8 @@ top of the stage.
   cleared in the same `finally`, reset on the session boundary) is the chat's
   "a grade is running" signal. Don't re-add a `busy` prop.
 - `data-apollo-level={level}` stays on `.main` for level theming.
-- `state.phase` is **not** branched on — view selection is report-state vs
-  `status==='ended'`.
+- `state.phase` is **not** branched on — view selection is stage, report-state
+  and `status==='ended'`.
 
 ## Env flags
 `NEXT_PUBLIC_APOLLO_ONLY` (via `shell/feature-flags.md`).

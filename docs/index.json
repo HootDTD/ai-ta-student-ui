@@ -44,13 +44,13 @@
     "app/source/page.tsx": "shared-ui/citation-chip",
     "app/source/section/page.tsx": "shared-ui/section-viewer",
     "app/styles/apollo-browse.css": "apollo/browse",
-    "app/styles/apollo-exam.css": "apollo/ladder",
+    "app/styles/apollo-exam.css": "apollo/exam-view",
     "app/styles/apollo-ladder.css": "apollo/ladder",
     "app/styles/apollo-progress.css": "apollo/progress-page",
-    "app/styles/apollo-recap.css": "apollo/ladder",
+    "app/styles/apollo-recap.css": "apollo/tutor-chat",
     "app/styles/apollo-report.css": "apollo/report-panel",
     "app/styles/apollo-session.css": "apollo/chat-dock",
-    "app/styles/apollo-tutor.css": "apollo/ladder",
+    "app/styles/apollo-tutor.css": "apollo/tutor-chat",
     "app/styles/auth.css": "shared-ui/entry-chrome",
     "app/styles/base.css": "shell/layout-and-design-system",
     "app/styles/composer.css": "shared-ui/chat-kit",
@@ -77,15 +77,18 @@
     "components/apollo/ApolloCoverageCelebrations.tsx": "apollo/coverage-celebrations",
     "components/apollo/ApolloCoverageMeter.tsx": "apollo/chat-dock",
     "components/apollo/ApolloErrorSurface.tsx": "apollo/error-surface",
+    "components/apollo/ApolloExamView.tsx": "apollo/exam-view",
     "components/apollo/ApolloFinishLine.tsx": "apollo/chat-dock",
     "components/apollo/ApolloGradingProgress.tsx": "apollo/grading-progress",
     "components/apollo/ApolloLadderPicker.tsx": "apollo/ladder",
+    "components/apollo/ApolloLadderView.tsx": "apollo/ladder",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
     "components/apollo/ApolloProgressCard.tsx": "apollo/progress-card",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
     "components/apollo/ApolloTurnWait.tsx": "apollo/chat-dock",
+    "components/apollo/ApolloTutorChat.tsx": "apollo/tutor-chat",
     "components/apollo/echoGuard.ts": "apollo/echo-guard",
     "components/chat/Composer.tsx": "shared-ui/chat-kit",
     "components/chat/JumpToLatest.tsx": "shared-ui/chat-kit",
@@ -220,6 +223,15 @@
         "components/apollo/ApolloErrorSurface.tsx"
       ]
     },
+    "apollo/exam-view": {
+      "path": "docs/architecture/apollo/exam-view.md",
+      "kind": "leaf",
+      "description": "ApolloExamView, the Exam view for stage 5",
+      "owns": [
+        "components/apollo/ApolloExamView.tsx",
+        "app/styles/apollo-exam.css"
+      ]
+    },
     "apollo/grading-progress": {
       "path": "docs/architecture/apollo/grading-progress.md",
       "kind": "leaf",
@@ -231,16 +243,14 @@
     "apollo/ladder": {
       "path": "docs/architecture/apollo/ladder.md",
       "kind": "leaf",
-      "description": "Apollo stages, their wire types, stage error copy, the stage picker and starting a stage session",
+      "description": "Apollo stages, their wire types, stage error copy, the stage picker and starting a stage session and picking the view by stage",
       "owns": [
         "lib/apollo/stages.ts",
         "lib/apollo/stageErrors.ts",
         "lib/apollo/stageStart.ts",
         "components/apollo/ApolloLadderPicker.tsx",
-        "app/styles/apollo-ladder.css",
-        "app/styles/apollo-tutor.css",
-        "app/styles/apollo-recap.css",
-        "app/styles/apollo-exam.css"
+        "components/apollo/ApolloLadderView.tsx",
+        "app/styles/apollo-ladder.css"
       ]
     },
     "apollo/practice-proxies": {
@@ -321,6 +331,16 @@
       "description": "ApolloTopBar composing the shared top bar, class switcher and app menu",
       "owns": [
         "components/apollo/ApolloTopBar.tsx"
+      ]
+    },
+    "apollo/tutor-chat": {
+      "path": "docs/architecture/apollo/tutor-chat.md",
+      "kind": "leaf",
+      "description": "ApolloTutorChat, the practice view for stages 1 to 3",
+      "owns": [
+        "components/apollo/ApolloTutorChat.tsx",
+        "app/styles/apollo-tutor.css",
+        "app/styles/apollo-recap.css"
       ]
     },
     "hoot/_index": {
@@ -619,6 +639,7 @@
         "apollo/coverage-celebrations",
         "apollo/echo-guard",
         "apollo/error-surface",
+        "apollo/exam-view",
         "apollo/grading-progress",
         "apollo/ladder",
         "apollo/practice-proxies",
@@ -628,7 +649,8 @@
         "apollo/report-panel",
         "apollo/session-page",
         "apollo/session-proxies",
-        "apollo/top-bar"
+        "apollo/top-bar",
+        "apollo/tutor-chat"
       ]
     },
     "hoot/_index": {

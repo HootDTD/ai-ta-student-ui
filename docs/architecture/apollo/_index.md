@@ -29,7 +29,9 @@ owl and wait line live in `shell/` and `shared-ui/`.
 | [report-panel.md](report-panel.md) | ApolloReportPanel band-only scorecard |
 | [coverage-celebrations.md](coverage-celebrations.md) | Running-head roll + covered-topics list |
 | [error-surface.md](error-surface.md) | ApolloErrorSurface error-code copy |
-| [ladder.md](ladder.md) | Apollo stages: wire types, stage picker, stage error copy, starting a stage session |
+| [ladder.md](ladder.md) | Apollo stages: wire types, picker, error copy, stage start, view by stage |
+| [tutor-chat.md](tutor-chat.md) | ApolloTutorChat: stages 1 to 3 (stub) |
+| [exam-view.md](exam-view.md) | ApolloExamView: stage 5 (stub) |
 | [session-proxies.md](session-proxies.md) | 8 session-lifecycle proxies (incl. the SSE turn stream) |
 | [practice-proxies.md](practice-proxies.md) | 5 browse/practice proxies |
 
