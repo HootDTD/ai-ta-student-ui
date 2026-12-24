@@ -51,6 +51,8 @@
 
 .apollo-report__body { display: grid; min-width: 0; }
 .apollo-report__heading { display: block; margin: 0 0 12px; font-weight: 400; color: var(--muted); }
+.apollo-report__number-note { max-width: 68ch; margin-bottom: var(--sp-7); overflow-wrap: anywhere; animation: fadein var(--dur-swap) var(--ease) 560ms both; }
+.apollo-report__number-note p { margin: 0; font: 400 15px/1.55 var(--sans); color: var(--text); }
 
 /* Topic cards: status word + mark and the bar on top, the topic, then what was said about it. */
 .apollo-report__topics { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }

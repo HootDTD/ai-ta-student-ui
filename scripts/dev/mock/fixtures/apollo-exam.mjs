@@ -27,8 +27,8 @@ export function buildExamDone(sess, { profile, xpBefore }) {
   return result;
 }
 
-export function examReport({ rubric, diagnostic_narrative, coverage, topics, feedback }) {
-  return { rubric, diagnostic_narrative, coverage, topics, feedback };
+export function examReport({ rubric, diagnostic_narrative, coverage, topics, feedback, number_note }) {
+  return { rubric, diagnostic_narrative, coverage, topics, feedback, number_note };
 }
 
 /** The graded result; a session that started finished has none stored, so one is built. */
