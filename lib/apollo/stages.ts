@@ -102,7 +102,7 @@ export interface ExamSnapshot {
 
 export type ExamReport = Pick<
   DoneResponse,
-  "rubric" | "diagnostic_narrative" | "coverage" | "topics" | "feedback"
+  "rubric" | "diagnostic_narrative" | "coverage" | "topics" | "feedback" | "number_note"
 >;
 
 /** A session payload without `stage` is Teach Apollo. */

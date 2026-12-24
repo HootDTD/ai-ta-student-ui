@@ -17,6 +17,7 @@
 //   noband            overall {score: null, letter: "", band: null}
 //   levelup           advanced + progress.level_up true
 //   longlabels        70-character display_name and a null display_name
+//   wrongnumber       intermediate + number_note (the final number was wrong)
 
 import { levelFor, LEVELS } from "./progress.mjs";
 
@@ -33,6 +34,7 @@ export const DONE_PROFILES = [
   "noband",
   "levelup",
   "longlabels",
+  "wrongnumber",
 ];
 
 const OVERALL = {
@@ -258,5 +260,9 @@ export function buildDone({ profile, topics, xpBefore, transcript }) {
   };
   if (profile !== "legacy") out.topics = credits;
   if (profile !== "legacy" && profile !== "nofeedback") out.feedback = feedbackFor(credits, band);
+  if (profile === "wrongnumber") {
+    out.number_note =
+      'Your final value, P2 = 206 kPa, is not right. The first value that does not match is at the step "Speed at the narrow section", where you wrote v2 = 1 m/s. This check did not change your grade.';
+  }
   return out;
 }
