@@ -337,6 +337,13 @@ export default function ApolloReportPanel({
       )}
 
       <div className="apollo-report__body">
+        {report.number_note && (
+          <div className="apollo-report__number-note">
+            <h2 className="t-label apollo-report__heading">Your final number</h2>
+            {/* Plain text: it quotes what the student typed, which may hold `$` or `_`. */}
+            <p>{report.number_note}</p>
+          </div>
+        )}
         {hasTopics ? (
           <>
             <h2 id="apollo-report-topics" className="t-label apollo-report__heading">

@@ -284,6 +284,8 @@ export interface DoneResponse {
   // Structured feedback block (scorecard PR2). See `DoneFeedback` — served
   // only alongside a non-empty `topics`, and only on LLM/parse success.
   feedback?: DoneFeedback;
+  // The student's final number was wrong, and where; it never affects the grade.
+  number_note?: string;
 }
 
 export interface StudentProgress {

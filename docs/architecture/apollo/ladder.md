@@ -27,7 +27,7 @@ it is sent. A payload with no `stages` / `stage` key is a course with stages off
   `recommended`, `finished`, `offered`, `done`, `started`, `grades`, `empty?`,
   `resume?`), `StageResume`, and on the session snapshot `StageClosed`
   (`closed`), `PracticeView` (`practice`), `StageRecap` (`recap`),
-  `ExamSnapshot` (`exam`), `ExamReport` (`report`).
+  `ExamSnapshot` (`exam`), `ExamReport` (`report`, with the optional `number_note`).
 - `sessionStage(state)`: `state.stage`, else 4.
 - `visibleProblems(problems, picker, stage)`: the codes in `offered[stage]`, in
   backend order.

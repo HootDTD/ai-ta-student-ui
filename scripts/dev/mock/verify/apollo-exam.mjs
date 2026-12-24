@@ -18,12 +18,13 @@ export async function verifyExam({ mock, api, token, ok, json }) {
   const xpTotal = async () => (await get("/apollo/progress?search_space_id=101")).body.xp_total;
   const refused = (r, code) => r.status === 409 && r.body.error_code === code;
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const reportOf = ({ rubric, diagnostic_narrative, coverage, topics, feedback }) => ({
+  const reportOf = ({ rubric, diagnostic_narrative, coverage, topics, feedback, number_note }) => ({
     rubric,
     diagnostic_narrative,
     coverage,
     topics,
     feedback,
+    ...(number_note === undefined ? {} : { number_note }),
   });
   const allCounted = (report) =>
     report?.topics?.length > 0 &&
@@ -143,6 +144,31 @@ export async function verifyExam({ mock, api, token, ok, json }) {
   ok(
     Boolean(marks.grades["5"].ibp_x_e_x) && same(marks.grades["4"], picker4),
     "exam: the grade shows under stage 5 and not stage 4",
+  );
+
+  await set("done=wrongnumber");
+  const noted = await start();
+  await write(noted, "So P2 = 206 kPa.");
+  const graded1 = await submit(noted);
+  const shown = await snapshot(noted);
+  const replay = await submit(noted);
+  const note = graded1.body.number_note;
+  ok(
+    typeof note === "string" &&
+      note.length > 0 &&
+      shown.report.number_note === note &&
+      replay.body.already_graded === true &&
+      replay.body.number_note === note,
+    "exam: done=wrongnumber puts the same number_note in the response, the snapshot report and the replay",
+  );
+  await set("done=off");
+  const bare = await start();
+  await write(bare, "u = x, dv = e^x dx.");
+  const plain = await submit(bare);
+  const plainReport = (await snapshot(bare)).report;
+  ok(
+    plain.status === 200 && !("number_note" in plain.body) && !("number_note" in plainReport),
+    "exam: a report without a note has no number_note key",
   );
 
   await set("finished=1");
