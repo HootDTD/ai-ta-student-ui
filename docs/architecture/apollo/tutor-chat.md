@@ -14,7 +14,7 @@ owns:
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
