@@ -13,7 +13,7 @@ import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { ApolloApiError } from "@/lib/apollo/api";
 import type { PracticeAction, PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
 import { STAGE_NAMES, type ApolloStageViewProps, type PracticeView, type StageRecap } from "@/lib/apollo/stages";
-import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "@/lib/apollo/tutorHelp";
+import { composerPrompt, dropControl, helpHeld, hintBudget, hintControl, stepList } from "@/lib/apollo/tutorHelp";
 import { sendTurn } from "@/lib/apollo/tutorStream";
 import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -298,6 +298,9 @@ export default function ApolloTutorChat({
   const hint = hintControl(practice);
   const drop = dropControl(practice, STAGE_NAMES);
   const spent = practice.hints.limit !== null && practice.hints.used >= practice.hints.limit;
+  const held = helpHeld(practice, sending);
+  const helpOff = blocked || held !== null;
+  const heldBy = held ? "apollo-help-held" : undefined;
   const helpControls = (hint || spent || drop) && (
     <>
       {hint && (
@@ -305,7 +308,8 @@ export default function ApolloTutorChat({
           ref={hintRef}
           type="button"
           className="link link--ui"
-          disabled={blocked}
+          disabled={helpOff}
+          aria-describedby={heldBy}
           onClick={() => void send({ action: "hint", rev: practice.rev })}
         >
           {hint}
@@ -321,7 +325,8 @@ export default function ApolloTutorChat({
           ref={moreHelpRef}
           type="button"
           className="link link--ui"
-          disabled={blocked}
+          disabled={helpOff}
+          aria-describedby={heldBy}
           onClick={() => setConfirmingDrop(true)}
         >
           {drop.label}
@@ -370,7 +375,12 @@ export default function ApolloTutorChat({
                   </motion.button>
                 )}
               </AnimatePresence>
-              {confirmingDrop && drop && !blocked && (
+              {held && helpControls && (
+                <p id="apollo-help-held" className="t-small apollo-tutor-held">
+                  {held}
+                </p>
+              )}
+              {confirmingDrop && drop && !helpOff && (
                 <ConfirmInline
                   question={drop.question}
                   confirmLabel={drop.confirmLabel}

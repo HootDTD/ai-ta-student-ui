@@ -45,6 +45,14 @@ export function dropControl(
   };
 }
 
+/**
+ * Why the hint and "I need more help" are off while the student's saved message has no reply: the backend
+ * drops that message if either is used first. Null while a turn is running, which disables them anyway.
+ */
+export function helpHeld({ pending, in_flight }: PracticeView, sending: boolean): string | null {
+  return pending && !in_flight && !sending ? "Help is off until your last answer gets a reply." : null;
+}
+
 export function composerPrompt({ awaiting, stage }: PracticeView): string {
   if (awaiting === "plan") return "How will you approach this problem?";
   if (stage === 2) return "Say which formula and inputs you would use, why, and what you get…";

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_NAMES } from "../../../lib/apollo/stages.ts";
-import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
+import { composerPrompt, dropControl, helpHeld, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
 
 const view = (extra = {}) => ({
   stage: 2,
@@ -93,4 +93,16 @@ test("Coached shows how many hints are left, down to none, and no other stage ha
   assert.equal(hintBudget({ hints: { used: 0, limit: 3 } }), "Hints: 3 of 3 left");
   assert.equal(hintBudget({ hints: { used: 3, limit: 3 } }), "Hints: 0 of 3 left");
   assert.equal(hintBudget({ hints: { used: 1, limit: null } }), null);
+});
+
+test("help is held, with its reason, while a saved answer waits for a reply", () => {
+  const saved = view({ pending: { message_id: 7, action: "answer" }, in_flight: false });
+  assert.equal(helpHeld(saved, false), "Help is off until your last answer gets a reply.");
+});
+
+test("help is not held for that reason with nothing saved, or while the reply is on its way", () => {
+  const pending = { message_id: 7, action: "answer" };
+  assert.equal(helpHeld(view({ pending: null, in_flight: false }), false), null);
+  assert.equal(helpHeld(view({ pending, in_flight: true }), false), null);
+  assert.equal(helpHeld(view({ pending, in_flight: false }), true), null);
 });

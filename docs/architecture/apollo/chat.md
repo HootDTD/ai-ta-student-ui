@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -49,7 +49,9 @@ The wait row is `Turn` with a flying owl and `ApolloTurnWait`; the
 `Transcript` status gets the wait sentence while `sending`. Before the first
 turn: `.apollo-chat__welcome` — a `stand` owl (`flight="turn"`) beside
 "I'm listening — walk me through your thinking." as its speech bubble
-(`.apollo-bubble`); no owl in the dock. `onConversationAction` fires on a send, Ask Hoot, Done and "Grade anyway".
+(`.apollo-bubble`); no owl in the dock. `onConversationAction` fires on a send, Ask Hoot, Done and "Grade anyway",
+before the handler's own state updates, so the narrow-screen problem has closed
+when the transcript re-renders ([problem-panel.md](problem-panel.md)).
 
 **Bubbles (CSS only, `apollo-session.css`, scoped to `.apollo-chat`).** The
 transcript is speech bubbles, in the same style as the opening line: Apollo's

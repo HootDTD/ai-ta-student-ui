@@ -20,6 +20,7 @@
   .apollo-stepline > .apollo-tutor-steps { flex-basis: 100%; max-height: calc(var(--apollo-h, 100dvh) * .4); padding-bottom: 8px; }
 }
 .apollo-tutor-retry { justify-self: start; }
+.apollo-tutor-held { margin: 0; color: var(--muted); }
 /* Hint and "I need more help" share the composer's action row, which wraps on a narrow screen. */
 .apollo-tutor .composer__actions { flex-wrap: wrap; row-gap: 4px; }
 /* The spacer cannot follow Send onto a second row; an auto margin keeps Send on the right of either. */
