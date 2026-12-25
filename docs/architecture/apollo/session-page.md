@@ -34,7 +34,7 @@ is fired **in parallel** with `getSessionState`, each with its own handler
 
 Layout: `.shell.apollo-session > .main.apollo-main[data-apollo-level]`
 ([session-layout.md](session-layout.md)): `ApolloTopBar` (running head =
-humanized concept id + difficulty; actions = "Start over", which moves into the
+stage name (stages other than 4), humanized concept id, difficulty; actions = "Start over", which moves into the
 menu below 680px via `mobileActions`), `ApolloProblemPanel` (a pane beside the
 conversation, or a bar above it), then one stage cell where chat and report
 cross-fade (`AnimatePresence`, keys include `attemptNonce`). There is no
@@ -69,7 +69,7 @@ top of the stage.
 `ApolloLadderView` ([ladder.md](ladder.md)) with the chat/report block as its
 children. For stages other than 4: no "Start over" (bar or menu), no
 celebrations, no `ApolloChat` or report panel (so retry, next and restart are
-unreachable), and the stage name ends the running head.
+unreachable), and the stage name leads the running head.
 - `reload()` re-reads the snapshot; `onProgressChanged` refetches progress.
   Both drop an answer for a session or class no longer open, and both are
   stable per session / class.

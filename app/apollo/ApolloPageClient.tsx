@@ -509,10 +509,11 @@ export default function ApolloPageClient() {
   const stage = sessionStage(state);
   const teachApollo = stage === 4;
   const levelForAvatar = progress?.level ?? 1;
+  // The level comes first: a narrow bar cuts the end off.
   const runningHead = [
+    teachApollo ? "" : STAGE_NAMES[stage],
     humanize(state.problem?.concept_id ?? state.concept_cluster_id),
     humanize(state.problem?.difficulty),
-    teachApollo ? "" : STAGE_NAMES[stage],
   ]
     .filter(Boolean)
     .join(" · ");
