@@ -140,6 +140,7 @@
     "lib/apollo/stageErrors.ts": "apollo/ladder",
     "lib/apollo/stageStart.ts": "apollo/ladder",
     "lib/apollo/stages.ts": "apollo/ladder",
+    "lib/apollo/tutorHelp.ts": "apollo/tutor-chat",
     "lib/apollo/tutorStream.ts": "apollo/tutor-chat",
     "lib/apollo/tutorTurn.ts": "apollo/tutor-chat",
     "lib/flags.ts": "shell/feature-flags",
@@ -357,6 +358,7 @@
         "lib/apollo/practiceApi.ts",
         "lib/apollo/tutorStream.ts",
         "lib/apollo/tutorTurn.ts",
+        "lib/apollo/tutorHelp.ts",
         "app/api/apollo/sessions/[id]/practice/turn/route.ts",
         "app/api/apollo/sessions/[id]/practice/turn/stream/route.ts"
       ]

@@ -63,7 +63,7 @@ export function shouldPoll(practice: PracticeView | undefined): boolean {
 
 /**
  * What this send may clear from the composer once the server has it. A send with
- * no text (retry, open) replaces an earlier one with nothing: that older text is
+ * no text (retry, open, hint, more help) replaces an earlier one with nothing: that older text is
  * not what was just received.
  */
 export function draftSent(body: PracticeTurnBody, after: number): { text: string; after: number } | null {

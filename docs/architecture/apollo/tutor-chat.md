@@ -9,10 +9,11 @@ owns:
   - lib/apollo/practiceApi.ts
   - lib/apollo/tutorStream.ts
   - lib/apollo/tutorTurn.ts
+  - lib/apollo/tutorHelp.ts
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -26,8 +27,12 @@ It renders `state.practice`, `state.messages` and `state.recap`; a turn's
 response or error body wins only while its `practice.rev` is newer than the
 snapshot's. It does not use `startStage`, `onEnd` or `busy`.
 
-**The view.** The `apollo-stage apollo-chat` layout: the steps reached (name and
-Current, Done or Shown, never a number), the transcript, then the composer.
+**The view.** The `apollo-stage apollo-chat` layout: the step list (`stepList`:
+name and Current, Done, Shown or To do, never a number; Guided gets every step
+from the start; the pinned list scrolls the current step into view), the transcript, then the composer. The three stages share this
+component and `ApolloLadderView` keys it by session id, so a drop down a stage
+keeps the draft. In the composer's action row Send stays on the right, also when
+the row wraps on a phone.
 Hoot's rows are `MathMarkdown kind="model"` with `SourceNotes`; the student's
 are `kind="plain"`. Rows are keyed by speaker and count, so the wait row and the
 reply that replaces it are one row. The composer is disabled until
@@ -47,8 +52,30 @@ outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
 starts the session, not this panel); when `next.ready` is false,
 `not_ready_reason` takes its place.
-Not built (Guided, Coached): hint and drop-down buttons go in `Composer`'s
-`extraActions`; the plan prompt comes from `practice.awaiting`.
+A recap whose `started_stage` differs from its `stage` says which stage it
+counts as.
+
+## Help in Guided and Coached
+- A hint button (`hintControl`) and "I need more help" (`dropControl`) sit in
+  `Composer`'s `extraActions`, disabled whenever the composer is. They send
+  `hint` or `more_help` through the same `send()` as an answer; "I need more
+  help" asks first with `ConfirmInline`. Walkthrough has neither.
+- Focus returns to the control used, or to the composer when it is gone.
+- Neither carries a message, so `draftSent` returns null and the turn cannot
+  clear a draft the server never got.
+- They store no student message: Hoot's row (stored `action`, or the live turn's)
+  carries "You asked for a hint." or "You asked for more help." as the `Turn`
+  sublabel.
+- A failed one leaves no `pending` row, so there is no "Try again"; the button
+  is used again.
+- The composer placeholder (`composerPrompt`) asks for the plan while
+  `practice.awaiting` is `plan`.
+
+## Help controls and copy
+`tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
+`PracticeView`: `hintControl` (label or null), `dropControl(practice,
+STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
+`stepList` (title, rows and their words).
 
 ## The turn
 `sendTurn(sessionId, {action, message?, rev}, handlers)` in `tutorStream.ts`
@@ -78,8 +105,9 @@ retry}`:
 | anything else | show it |
 
 The draft always stays and nothing is ever resent by the client.
-`draftSent(body, after)` is what a send may later clear: nothing for `retry` or
-`open`, so they cannot erase a newer, unsent draft. "Try again"
+`draftSent(body, after)` is what a send may later clear: nothing for a send with
+no message (`retry`, `open`, `hint`, `more_help`), so it cannot erase a newer,
+unsent draft. "Try again"
 exists only when the plan is built with the re-read view (a failed turn raises
 the rev, and the error does not carry it): `{action: "retry"}` when `pending`
 is set, `{action: "open"}` when not opened, else none (the message never

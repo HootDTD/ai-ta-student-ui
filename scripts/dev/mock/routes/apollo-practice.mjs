@@ -3,8 +3,16 @@
 //   POST /apollo/sessions/{id}/practice/turn          JSON
 //   POST /apollo/sessions/{id}/practice/turn/stream   SSE
 //
+// `hint` and `more_help` (Guided and Coached only) store no student message;
+// `more_help` moves the session down one stage.
+//
 // An answer is right unless a magic word says otherwise:
-//   /wrong          a miss; the second one on a step shows the worked line
+//   /wrong          a miss; in Walkthrough and Guided the second one on a step
+//                   shows the worked line, and in Guided the first gives the next hint
+//   /noreason       Guided and Coached: right, but Hoot asks why; the next answer closes it
+//   /badplan        Coached, first answer: the plan won't work
+//   /route          Coached: a step Hoot can't check
+//   /final          Coached: the right final answer, so the problem finishes
 //   /half           half-read, so Hoot asks again
 //   /early          a value for a later step
 //   /oos            off topic
@@ -31,7 +39,9 @@ import { progressEnvelope } from "../fixtures/done-reports.mjs";
 import {
   answerStep,
   finishAll,
+  giveHint,
   messageId,
+  moreHelp,
   openAttempt,
   practiceRun,
   practiceView,
@@ -86,7 +96,8 @@ function refusal(sess, action, rev) {
   if (sess.claimed) return "practice_turn_in_progress";
   if (rev !== practice.rev) return "practice_turn_conflict";
   if (action === "open") return null;
-  if (!practice.opened || action === "hint" || action === "more_help") return "action_not_allowed";
+  if (!practice.opened) return "action_not_allowed";
+  if (practice.stage === 1 && (action === "hint" || action === "more_help")) return "action_not_allowed";
   if (action === "retry" && !practiceView(sess).pending) return "practice_turn_conflict";
   return null;
 }
@@ -188,13 +199,15 @@ async function turn(ctx, id, sink) {
     return sink.fail(failure(sess, code, stored));
   }
 
-  const said = action === "open" ? openAttempt(sess) : answerStep(sess, words);
-  const step = sess.practice.steps.findLast((s) => s.status !== "todo").index;
+  const play = { open: openAttempt, hint: giveHint, more_help: moreHelp }[action];
+  const said = play ? play(sess) : answerStep(sess, words);
+  // Coached rows carry a step number only when a hint names the step.
+  const step = sess.practice.stage === 3 ? undefined : (practiceRun(sess).current ?? practiceRun(sess).done.at(-1)) + 1;
   pushMessage(sess, {
     role: "apollo",
     intent: "hoot_tutor",
-    ...said,
     step,
+    ...said,
     action: action === "retry" ? "answer" : action,
   });
   release(sess);

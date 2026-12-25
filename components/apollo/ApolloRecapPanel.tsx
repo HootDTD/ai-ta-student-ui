@@ -33,6 +33,12 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
       <h2 id="apollo-recap-title" className="t-h2">
         {STAGE_NAMES[recap.stage]} finished
       </h2>
+      {recap.started_stage !== recap.stage && (
+        <p>
+          You started at {STAGE_NAMES[recap.started_stage]} and finished at {STAGE_NAMES[recap.stage]}, so it counts as{" "}
+          {STAGE_NAMES[recap.stage]}.
+        </p>
+      )}
 
       <ol className="apollo-recap__steps">
         {recap.steps.map((step) => (

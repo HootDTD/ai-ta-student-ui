@@ -4,3 +4,11 @@
 .apollo-tutor-steps li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .apollo-tutor-steps li[aria-current] { color: var(--text); }
 .apollo-tutor-retry { justify-self: start; }
+/* Hint and "I need more help" share the composer's action row, which wraps on a narrow screen. */
+.apollo-tutor .composer__actions { flex-wrap: wrap; row-gap: 4px; }
+/* The spacer cannot follow Send onto a second row; an auto margin keeps Send on the right of either. */
+.apollo-tutor .composer__spacer { display: none; }
+.apollo-tutor .composer__send { margin-left: auto; }
+.apollo-tutor .composer__actions .link:disabled { opacity: .45; cursor: default; }
+/* "You asked for a hint." sits above the bubble; the owl stays on the bubble's first line. */
+.apollo-tutor .row.turn:has(.row__sublabel) .turn__owl.owl { top: calc(31px + 1.4 * 12px - var(--av) / 2); }
