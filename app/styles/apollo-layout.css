@@ -122,7 +122,7 @@
 
 /* Touch: 44px targets. */
 @media (pointer: coarse) {
-  .apollo-session :is(.btn, .confirm__actions .link) { min-height: 44px; }
+  .apollo-session :is(.btn, .confirm__actions .link, .apollo-meter__label) { min-height: 44px; }
   .apollo-session .icon-btn--sm::after { inset: -8px; }
   .apollo-session .cite > button::after { inset: -22px -10px; }   /* the button itself has no height */
   .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 12px; }
