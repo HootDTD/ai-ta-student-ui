@@ -1,3 +1,5 @@
+import { citationLabel } from "./citations";
+
 // "pending": an unterminated math span at the tail of a streaming message. Renderers withhold it
 // (display nothing) until it closes; once streaming ends it tokenizes normally, so nothing is lost.
 export type Piece = { type: "text" | "protected" | "literal" | "inline" | "display" | "bracket" | "pending"; value: string };
@@ -53,7 +55,10 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
           }
           if (!depth) end = j;
         }
-        take(end === i + label.length ? "bracket" : "protected", end); continue;
+        // Maths like "$p=\$3$" in a label is rewritten where it stands: the label is never split.
+        // A citation marker is left as written, or it loses its source.
+        const text = citationLabel(label) === null && /(?<!\\)\$.*\\\$/.test(label) ? rewriteLabel(label) : label;
+        take(end === i + label.length ? "bracket" : "protected", end, text + source.slice(i + label.length, end)); continue;
       }
       // An unclosed bracket (citation marker still arriving) at the tail of a stream.
       if (streaming && /^!?\[[^\]\n]*$/.test(tail)) { take("pending", source.length); continue; }
@@ -82,13 +87,25 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
   return pieces;
 }
 
+function rewriteLabel(label: string): string {
+  const open = label.indexOf("[") + 1;
+  const pieces = tokenize(label.slice(open, -1));
+  const isMath = (p?: Piece) => p?.type === "inline" || p?.type === "display";
+  return label.slice(0, open) + pieces.map((p, n) =>
+    // Two equations written back to back would run their dollars together.
+    isMath(p) ? (isMath(pieces[n-1]) ? " " : "") + mathMarkdown(p, true)
+      : p.type === "literal" ? literalMarkdown(p.value) : p.value).join("") + "]";
+}
+
 // Numeric entities remain text through Markdown parsing, including raw HTML.
 export function literalMarkdown(value: string): string {
   return value.replace(/[^\p{L}\p{N} ]/gu, c => "&#" + c.codePointAt(0) + ";");
 }
 
 export function mathMarkdown(piece: Piece, inline = false): string {
-  return piece.type === "display" && !inline
-    ? "\n\n$$\n" + piece.value + "\n$$\n\n"
-    : "$" + piece.value.replace(/\s*\n\s*/g, " ") + "$";
+  if (piece.type === "display" && !inline) return "\n\n$$\n" + piece.value + "\n$$\n\n";
+  const value = piece.value.replace(/\s*\n\s*/g, " ");
+  // remark-math knows no escapes, so the "$" of "\$" would close a "$" span. A "$$" span may hold
+  // single dollars, and its one space of padding is stripped.
+  return value.includes("$") ? "$$ " + value + " $$" : "$" + value + "$";
 }

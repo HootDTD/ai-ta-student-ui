@@ -8,7 +8,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import katex from "katex";
 import { upgradeAuthored, symbolicToTex } from "../../../lib/text/asciiMath.ts";
-import { tokenize } from "../../../lib/text/preprocess.ts";
 import { citationLabel, externalSourceUrl } from "../../../lib/text/citations.ts";
 
 // Load the actual TSX entry points. Node strips types but does not compile JSX.
@@ -26,7 +25,8 @@ registerHooks({
     return {source,format:"module",shortCircuit:true};
   }
 });
-const {default: Markdown} = await import("../../../components/MathMarkdown.tsx");
+const {default: Markdown, citationLabels} = await import("../../../components/MathMarkdown.tsx");
+const {tokenize} = await import("../../../lib/text/preprocess.ts");   // its imports need the resolve hook
 const html = (text,kind="model",streaming=false) => renderToStaticMarkup(React.createElement(Markdown,{kind,streaming},text));
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json",import.meta.url)));
 const equations = s => (s.match(/class="katex"/g) ?? []).length;
@@ -228,4 +228,118 @@ test("entire authored problem corpus and distinct symbolic equations",t=>{
     assert.doesNotThrow(()=>katex.renderToString(tex,{throwOnError:true}),s);
   }
   t.diagnostic(files.length+" problems, "+symbols.size+" distinct symbolic expressions");
+});
+
+// The rendered page split into the TeX each equation was given and the text a reader sees outside the equations.
+function typeset(rendered) {
+  const tex = [...rendered.matchAll(/<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/g)].map(m => m[1].trim());
+  let text = "", depth = 0;
+  for (const part of rendered.split(/(<[^>]*>)/)) {
+    if (depth) depth += part.startsWith("<span") ? 1 : part === "</span>" ? -1 : 0;
+    else if (part === '<span class="katex">') depth = 1;
+    else if (!part.startsWith("<")) text += part;
+  }
+  return {tex, text:text.replaceAll("&#x27;","'")};
+}
+
+test("a dollar sign escaped inside inline maths stays part of that equation",()=>{
+  const reply = "Divide the fee for a ticket ($t_1=\\$7$) by the fee for a pass ($t_2=\\$4$). What is the ratio?";
+  const cases = [
+    [reply, ["t_1=\\$7","t_2=\\$4"], "Divide the fee for a ticket () by the fee for a pass (). What is the ratio?"],
+    ["The sheet gives $t_1=\\$7$ per ride and $t_2=\\$4$ per day.", ["t_1=\\$7","t_2=\\$4"], "The sheet gives  per ride and  per day."],
+    ["A fee of \\(t=\\$7\\) applies.", ["t=\\$7"], "A fee of  applies."],
+    ["A sign $\\$$ alone, $\\$7$ first, $c=7\\$$ last.", ["\\$","\\$7","c=7\\$"], "A sign  alone,  first,  last."],
+    ["$$t=\\$7$$", ["t=\\$7"], ""],
+    ["\\[t=\\$7\\]", ["t=\\$7"], ""],
+    ["$t=\\$7$", ["t=\\$7"], ""],
+    ["- $t=\\$7$\n- next", ["t=\\$7"], "next"],
+    ["| fee |\n|---|\n| $t=\\$7$ |", ["t=\\$7"], "fee"],
+    ["- or [the fee $t=\\$7$ applies] here", ["t=\\$7"], "or [the fee  applies] here"],
+    ["- see [the fee $t=\\$7$](https://e.example) too", ["t=\\$7"], "see the fee  too"],
+  ];
+  for (const kind of ["model","inline","plain","authored"]) for (const [source,tex,text] of cases) {
+    if ((kind==="plain" || kind==="authored") && /^[-|]/.test(source)) continue;   // no markdown in these kinds
+    const result = html(source,kind);
+    assert.doesNotMatch(result,/katex-error|math-literal/,kind+": "+source);
+    assert.deepEqual(typeset(result).tex,tex,kind+": "+source);
+    assert.equal(typeset(result).text.trim(),text,kind+": "+source);
+  }
+  // Every prefix of a streaming reply is withheld or typeset, never shown as broken source.
+  for (let i=1;i<=reply.length;i++) {
+    const {text} = typeset(html(reply.slice(0,i),"model",true));
+    assert.doesNotMatch(text,/[\\_]|t=|\$\$/,reply.slice(0,i));
+  }
+});
+
+test("currency in prose is never read as maths",()=>{
+  const cases = [
+    ["Lunch costs $3 and $p_2=2$ here.", ["p_2=2"], "Lunch costs $3 and  here."],
+    ["It is $3 per unit and $2 per unit.", [], "It is $3 per unit and $2 per unit."],
+    ["Divide the first price ($3) by the second ($2).", [], "Divide the first price ($3) by the second ($2)."],
+    ["The fee is $3, so $r=\\frac{3}{2}$ holds.", ["r=\\frac{3}{2}"], "The fee is $3, so  holds."],
+    ["Either $3 or \\$2 works.", [], "Either $3 or $2 works."],
+    ["It costs \\$5 in total.", [], "It costs $5 in total."],
+    ["Between \\$5 and \\$9, so $x=2$.", ["x=2"], "Between $5 and $9, so ."],
+  ];
+  for (const kind of ["model","inline"]) for (const [source,tex,text] of cases) {
+    const result = typeset(html(source,kind));
+    assert.deepEqual(result.tex,tex,kind+": "+source);
+    assert.equal(result.text.trim(),text,kind+": "+source);
+  }
+  // Backend-written prose shows an escaped dollar as a dollar; what a student typed stays as typed.
+  assert.equal(typeset(html("It costs \\$5 in total.","authored")).text,"It costs $5 in total.");
+  assert.equal(typeset(html("It costs \\$5 in total.","plain")).text,"It costs \\$5 in total.");
+  assert.equal(typeset(html("It is $3 per unit and $2 per unit.","plain")).text,"It is $3 per unit and $2 per unit.");
+});
+
+test("ordinary maths, delimiter forms and code are passed through as written",()=>{
+  const source = "Let $x_1$ and $u(x_1,x_2)=ax_1+bx_2$.\n\n$$a+b$$\n\nNote \\(c_1\\) and:\n\n\\[d^2\\]\n\nRun `$y=\\$7$` or:\n\n```\n$z=\\$4$\n```";
+  const result = html(source);
+  assert.deepEqual(typeset(result).tex,["x_1","u(x_1,x_2)=ax_1+bx_2","a+b","c_1","d^2"]);
+  assert.equal(displays(result),2);
+  assert.ok(result.includes("<code>$y=\\$7$</code>"));
+  assert.ok(result.includes("<code>$z=\\$4$\n</code>"));
+});
+
+test("a citation marker is kept whole whatever dollars its title holds",()=>{
+  for (const label of ["From $5 to \\$9, p. 12","Budget $p=\\$3$, p. 12","Earning $5 a day, p. 12","Fees $p=\\$3$, §8.2"]) {
+    const source = "See ["+label+"] ok";
+    assert.deepEqual(citationLabels(source),[label]);
+    for (const kind of ["model","inline"]) assert.ok(html(source,kind).includes('aria-label="Source 1: '+label+'"'),kind+": "+source);
+    assert.match(html(source),/<section class="sources">/);
+  }
+});
+
+test("two dollar equations written with no space between them are both typeset",()=>{
+  for (const kind of ["model","inline","plain","authored"]) {
+    const result = html("So $p=\\$3$$q=\\$2$ here.",kind);
+    assert.doesNotMatch(result,/katex-error|math-literal/,kind);
+    assert.deepEqual(typeset(result).tex,["p=\\$3","q=\\$2"],kind);
+  }
+});
+
+// Each: source, the TeX typeset, and what a reader must still get from the markdown around it.
+const LABELLED_MATHS = [
+  ["a link whose label holds display maths stays a link", String.raw`See [the fee $$p=\$3$$](https://e.example/a) and [Text, p. 2].`,
+    [String.raw`p=\$3`], [/<a href="https:\/\/e\.example\/a"[^>]*>the fee <span class="katex">/, /aria-label="Source 1: Text, p\. 2"/]],
+  ["a citation written straight after such a link keeps its button", String.raw`- See [the fee $$p=\$3$$](https://e.example/a)[Text, p. 2]`,
+    [String.raw`p=\$3`], [/<a href="https:\/\/e\.example\/a"[^>]*>the fee <span class="katex">/, /aria-label="Source 1: Text, p\. 2"/]],
+  ["a link label that opens with display maths stays a link", String.raw`[$$a$$ costs \$5](https://e.example) v`,
+    ["a"], [/<a href="https:\/\/e\.example"[^>]*><span class="katex">/, /costs \$5<\/a> v/]],
+  ["display maths inside brackets stays in its sentence", String.raw`See [the fee $$p=\$3$$ applies] here.`,
+    [String.raw`p=\$3`], [/See \[the fee <span class="katex">/, /applies\] here\./]],
+  ["a label after '!' with a citation locator is not turned into an image", String.raw`Great![Budget $x$ costs \$5, p. 12] ok`,
+    ["x"], [/Great!\[Budget <span class="katex">/, /costs \$5, p\. 12\] ok/]],
+  ["the address of a link with maths in its label is left as written", String.raw`[$x$ is \$5](https://e.example/Price_\(econ\)) z`,
+    ["x"], [/<a href="https:\/\/e\.example\/Price_\(econ\)"/]],
+  ["two equations back to back inside a link label are both typeset", String.raw`[$p=\$3$$q=\$2$ and $$d=\$4$$$r=\$1$](https://e.example) z`,
+    [String.raw`p=\$3`, String.raw`q=\$2`, String.raw`d=\$4`, String.raw`r=\$1`], [/<a href="https:\/\/e\.example"[^>]*><span class="katex">/]],
+];
+for (const [name,source,tex,expected] of LABELLED_MATHS) test(name,()=>{
+  for (const kind of ["model","inline"]) {
+    const result = html(source,kind);
+    assert.doesNotMatch(result,/katex-error|katex-display|math-literal|<img/,kind);
+    assert.deepEqual(typeset(result).tex,tex,kind);
+    for (const pattern of expected) assert.match(result,pattern,kind);
+  }
 });
