@@ -43,6 +43,8 @@ interface Failure {
   /** Nothing to tell the student (a lost open race). */
   quiet: boolean;
   dismissed: boolean;
+  /** The message this send carried is still only in the box. */
+  unsent: boolean;
 }
 
 export default function ApolloTutorChat({
@@ -85,6 +87,7 @@ export default function ApolloTutorChat({
       draftStore.current = "";
     }
     unsent.current = null;
+    setFailure((f) => f && { ...f, unsent: false });
   }
 
   const reread = useCallback(async () => {
@@ -122,7 +125,7 @@ export default function ApolloTutorChat({
       // A reply already on screen is committed, so it stays.
       setTurn((t) => (t?.reply ? t : null));
       if (plan.practice || plan.recap) setAnswered(plan);
-      setFailure({ error: e as Error, quiet: !plan.showError, dismissed: false });
+      setFailure({ error: e as Error, quiet: !plan.showError, dismissed: false, unsent: unsent.current !== null });
       if (plan.reread) await reread();
     } finally {
       setSending(false);
@@ -265,10 +268,12 @@ export default function ApolloTutorChat({
         : failure || practice.pending
           ? tryAgain(practice)
           : null;
+  const sendError = failed && !failed.dismissed && !outdated ? failed : null;
   const errorLine = (
     <ApolloErrorSurface
       compact
-      error={(failed && !failed.dismissed && !outdated ? failed.error : null) ?? unread ?? pageError}
+      unsent={sendError?.unsent}
+      error={sendError?.error ?? unread ?? pageError}
       onDismiss={() => {
         setFailure((f) => f && { ...f, dismissed: true });
         setUnread(null);

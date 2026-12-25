@@ -5,6 +5,7 @@ import {
   isStageErrorCode,
   stageErrorDetail,
   stageErrorTitle,
+  transportDetail,
 } from "../../../lib/apollo/stageErrors.ts";
 
 // The backend's codes (build contracts section 4, as amended): a code dropped here fails.
@@ -57,4 +58,23 @@ test("copy never says band or level", () => {
       assert.doesNotMatch(copy, /\b(band|level)s?\b|—/i, code);
     }
   }
+});
+
+test("a failed fetch never shows the browser's own words, and a failed send says the message is still there", () => {
+  const offline = new TypeError("Failed to fetch");
+  assert.equal(transportDetail(offline, true), "Your message wasn't sent, and it's still in the box. Check your connection and send it again.");
+  assert.equal(transportDetail(offline, false), "Couldn't reach Hoot. Check your connection and try again.");
+});
+
+test("a server error with no code gets a sentence instead of its status line", () => {
+  const crashed = Object.assign(new Error("500 Internal Server Error"), { errorCode: "unknown", status: 500 });
+  assert.equal(transportDetail(crashed, true), "Hoot didn't get that. Your message is still in the box, so send it again.");
+  assert.equal(transportDetail(crashed, false), "Something went wrong on our side. Try again in a moment.");
+});
+
+test("every other error keeps its own message", () => {
+  const written = new Error("Grading didn't finish. Your answer is saved. Submit it again.");
+  const refused = Object.assign(new Error("404 Not Found"), { errorCode: "unknown", status: 404 });
+  const coded = Object.assign(new Error("Busy."), { errorCode: "tutor_unavailable", status: 503 });
+  for (const error of [written, refused, coded]) assert.equal(transportDetail(error, true), null);
 });

@@ -47,6 +47,8 @@ export default function ApolloExamView({
   const [submitted, setSubmitted] = useState<ExamReport | null>(null);
   const [replayAnswered, setReplayAnswered] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // The error of a send that failed; its text stays in the box.
+  const [sendError, setSendError] = useState<Error | null>(null);
   const replayAsked = useRef(false);
   const composerRef = useRef<ComposerHandle | null>(null);
   // Outlives the composer, which is unmounted while grading, so a failed grade keeps the draft.
@@ -160,6 +162,7 @@ export default function ApolloExamView({
       draftStore.current = "";
     } catch (e) {
       setError(e as Error);
+      setSendError(e as Error);
       if (e instanceof ApolloApiError && STALE_SESSION_CODES.includes(e.errorCode)) await reload().catch(setError);
     } finally {
       setSending(false);
@@ -179,6 +182,7 @@ export default function ApolloExamView({
   const errorLine = (
     <ApolloErrorSurface
       compact
+      unsent={error !== null && error === sendError}
       error={error ?? pageError}
       onDismiss={() => {
         setError(null);

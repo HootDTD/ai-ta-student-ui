@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 
 import { ApolloApiError } from "@/lib/apollo/api";
-import { isStageErrorCode, stageErrorDetail, stageErrorTitle } from "@/lib/apollo/stageErrors";
+import { isStageErrorCode, stageErrorDetail, stageErrorTitle, transportDetail } from "@/lib/apollo/stageErrors";
 import { DUR } from "@/lib/motion";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   onDismiss?: () => void;
   /** One small line (the teaching session): fades in place, takes no room of its own. The copy is the same. */
   compact?: boolean;
+  /** The error is this view's own failed send, and the text is still in the box. */
+  unsent?: boolean;
 }
 
 const GENERIC_TITLE = "Something went wrong";
@@ -39,7 +41,9 @@ function titleFor(err: ApolloApiError | Error): string {
   }
 }
 
-function detailFor(err: ApolloApiError | Error): string {
+function detailFor(err: ApolloApiError | Error, unsent = false): string {
+  const transport = transportDetail(err, unsent);
+  if (transport) return transport;
   if (!(err instanceof ApolloApiError)) return err.message;
   const { errorCode, extra, message } = err;
   if (isStageErrorCode(errorCode)) return stageErrorDetail(errorCode, extra);
@@ -98,11 +102,11 @@ function DetailText({ text, codes }: { text: string; codes: string[] }) {
   return <>{parts}</>;
 }
 
-export default function ApolloErrorSurface({ error, onDismiss, compact }: Props) {
+export default function ApolloErrorSurface({ error, onDismiss, compact, unsent }: Props) {
   const folded = useReducedMotion() ? { opacity: 0 } : { opacity: 0, height: 0 };
   if (compact) {
     const title = error ? titleFor(error) : "";
-    const detail = error ? detailFor(error) : "";
+    const detail = error ? detailFor(error, unsent) : "";
     return (
       <AnimatePresence initial={false}>
         {error && (
@@ -145,7 +149,7 @@ export default function ApolloErrorSurface({ error, onDismiss, compact }: Props)
         >
           <strong className="notice__title">{titleFor(error)}</strong>
           <p className="apollo-error__detail">
-            <DetailText text={detailFor(error)} codes={machineStrings(error)} />
+            <DetailText text={detailFor(error, unsent)} codes={machineStrings(error)} />
           </p>
           {onDismiss && (
             <div>

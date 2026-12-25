@@ -118,3 +118,21 @@ export function stageErrorDetail(code: StageErrorCode, extra: Extra): string {
   const { detail } = COPY[code];
   return typeof detail === "function" ? detail(extra) : detail;
 }
+
+/**
+ * The sentence for a failure whose own message is not fit for a student: a fetch that never connected
+ * (a TypeError) or a server error with no code. Null for everything else, which keeps its message.
+ * `unsent` is true when the failed send's text is still in the box.
+ */
+export function transportDetail(error: unknown, unsent: boolean): string | null {
+  if (error instanceof TypeError) {
+    return unsent
+      ? "Your message wasn't sent, and it's still in the box. Check your connection and send it again."
+      : "Couldn't reach Hoot. Check your connection and try again.";
+  }
+  const { errorCode, status } = error as { errorCode?: string; status?: number };
+  if (errorCode !== "unknown" || !status || status < 500) return null;
+  return unsent
+    ? "Hoot didn't get that. Your message is still in the box, so send it again."
+    : "Something went wrong on our side. Try again in a moment.";
+}

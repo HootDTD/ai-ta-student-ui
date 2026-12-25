@@ -15,7 +15,7 @@ Error-code → human-copy renderer — the concrete implementation of the
 
 ## Interface
 default `ApolloErrorSurface({error: ApolloApiError|Error|null, onDismiss?,
-compact?})`. Renders nothing for `null`; otherwise a
+compact?, unsent?})`. Renders nothing for `null`; otherwise a
 `motion.div.notice.fold.apollo-error` with `role="alert"` and
 `data-tone="danger"` that folds in/out (height + opacity; opacity only under
 reduced motion), a `.notice__title`, the detail sentence, and a `.link--ui`
@@ -37,7 +37,11 @@ interpolating `err.extra` (e.g. `parser_could_not_extract` quotes
 and detail from `stageErrorTitle` / `stageErrorDetail`
 ([ladder.md](ladder.md)) before the switch. For `malformed_equation` the
 interpolated machine strings are wrapped in `<code>` (markup only; the copy
-is unchanged). A non-`ApolloApiError` gets a generic title + `err.message`;
+is unchanged). `transportDetail(error, unsent)` (`stageErrors.ts`) runs first: a `TypeError`
+(a fetch that never connected) and an `unknown` 5xx get a fixed sentence, with
+a "still in the box" variant when `unsent`. The tutor chat and the Exam set it
+for their own failed send; Teach Apollo does not, because it clears the box
+when it sends. Any other non-`ApolloApiError` gets a generic title + `err.message`;
 any code without a case falls to the generic "Something went wrong".
 
 ## Invariants & gotchas

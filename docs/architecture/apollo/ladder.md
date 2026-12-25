@@ -59,7 +59,8 @@ difficulty. [browse.md](browse.md) holds the selection and the list rules.
 **`stageErrors.ts`** (no imports): `STAGE_ERROR_CODES` (the backend's stage
 `error_code` strings), `StageErrorCode` (those plus the client-only
 `stage_echo_mismatch`), `isStageErrorCode`, `stageErrorTitle(code)`,
-`stageErrorDetail(code, extra)`. Every code has its own copy. Only
+`stageErrorDetail(code, extra)`,
+`transportDetail(error, unsent)` (see [error-surface.md](error-surface.md)). Every code has its own copy. Only
 `tutor_unavailable` reads `extra`: `student_message` null means nothing was
 saved.
 
