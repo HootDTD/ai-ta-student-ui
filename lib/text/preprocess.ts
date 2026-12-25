@@ -44,9 +44,7 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
     }
     if (markdown && (c === "[" || c === "!")) {
       const label = /^!?\[(?:\\.|[^\[\]\n])*\]/.exec(tail)?.[0];
-      // A label with maths like "$p=\$3$" is not taken whole, as the maths needs its own piece.
-      // A citation marker always is: a split one loses its source.
-      if (label && (citationLabel(label) !== null || !/(?<!\\)\$.*\\\$/.test(label))) {
+      if (label) {
         let end = i + label.length;
         if (source[end] === "(") {
           let depth = 1, j = end + 1;
@@ -57,7 +55,10 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
           }
           if (!depth) end = j;
         }
-        take(end === i + label.length ? "bracket" : "protected", end); continue;
+        // Maths like "$p=\$3$" in a label is rewritten where it stands: the label is never split.
+        // A citation marker is left as written, or it loses its source.
+        const text = citationLabel(label) === null && /(?<!\\)\$.*\\\$/.test(label) ? rewriteLabel(label) : label;
+        take(end === i + label.length ? "bracket" : "protected", end, text + source.slice(i + label.length, end)); continue;
       }
       // An unclosed bracket (citation marker still arriving) at the tail of a stream.
       if (streaming && /^!?\[[^\]\n]*$/.test(tail)) { take("pending", source.length); continue; }
@@ -84,6 +85,16 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
   }
   if (start < source.length) pieces.push({type:"text", value:source.slice(start)});
   return pieces;
+}
+
+function rewriteLabel(label: string): string {
+  const open = label.indexOf("[") + 1;
+  const pieces = tokenize(label.slice(open, -1));
+  const isMath = (p?: Piece) => p?.type === "inline" || p?.type === "display";
+  return label.slice(0, open) + pieces.map((p, n) =>
+    // Two equations written back to back would run their dollars together.
+    isMath(p) ? (isMath(pieces[n-1]) ? " " : "") + mathMarkdown(p, true)
+      : p.type === "literal" ? literalMarkdown(p.value) : p.value).join("") + "]";
 }
 
 // Numeric entities remain text through Markdown parsing, including raw HTML.

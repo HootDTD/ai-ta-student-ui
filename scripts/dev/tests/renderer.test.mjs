@@ -317,3 +317,29 @@ test("two dollar equations written with no space between them are both typeset",
     assert.deepEqual(typeset(result).tex,["p=\\$3","q=\\$2"],kind);
   }
 });
+
+// Each: source, the TeX typeset, and what a reader must still get from the markdown around it.
+const LABELLED_MATHS = [
+  ["a link whose label holds display maths stays a link", String.raw`See [the fee $$p=\$3$$](https://e.example/a) and [Text, p. 2].`,
+    [String.raw`p=\$3`], [/<a href="https:\/\/e\.example\/a"[^>]*>the fee <span class="katex">/, /aria-label="Source 1: Text, p\. 2"/]],
+  ["a citation written straight after such a link keeps its button", String.raw`- See [the fee $$p=\$3$$](https://e.example/a)[Text, p. 2]`,
+    [String.raw`p=\$3`], [/<a href="https:\/\/e\.example\/a"[^>]*>the fee <span class="katex">/, /aria-label="Source 1: Text, p\. 2"/]],
+  ["a link label that opens with display maths stays a link", String.raw`[$$a$$ costs \$5](https://e.example) v`,
+    ["a"], [/<a href="https:\/\/e\.example"[^>]*><span class="katex">/, /costs \$5<\/a> v/]],
+  ["display maths inside brackets stays in its sentence", String.raw`See [the fee $$p=\$3$$ applies] here.`,
+    [String.raw`p=\$3`], [/See \[the fee <span class="katex">/, /applies\] here\./]],
+  ["a label after '!' with a citation locator is not turned into an image", String.raw`Great![Budget $x$ costs \$5, p. 12] ok`,
+    ["x"], [/Great!\[Budget <span class="katex">/, /costs \$5, p\. 12\] ok/]],
+  ["the address of a link with maths in its label is left as written", String.raw`[$x$ is \$5](https://e.example/Price_\(econ\)) z`,
+    ["x"], [/<a href="https:\/\/e\.example\/Price_\(econ\)"/]],
+  ["two equations back to back inside a link label are both typeset", String.raw`[$p=\$3$$q=\$2$ and $$d=\$4$$$r=\$1$](https://e.example) z`,
+    [String.raw`p=\$3`, String.raw`q=\$2`, String.raw`d=\$4`, String.raw`r=\$1`], [/<a href="https:\/\/e\.example"[^>]*><span class="katex">/]],
+];
+for (const [name,source,tex,expected] of LABELLED_MATHS) test(name,()=>{
+  for (const kind of ["model","inline"]) {
+    const result = html(source,kind);
+    assert.doesNotMatch(result,/katex-error|katex-display|math-literal|<img/,kind);
+    assert.deepEqual(typeset(result).tex,tex,kind);
+    for (const pattern of expected) assert.match(result,pattern,kind);
+  }
+});
