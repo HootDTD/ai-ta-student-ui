@@ -109,9 +109,8 @@ interface Props {
   // both the staged-progress panel and the Done button's loading state, so the
   // two can never disagree about whether a grade is running.
   grading?: boolean;
-  // Presentation only: tells the page whether the transcript has any turn
-  // yet, so the problem band can collapse to its two-line clamp.
-  onHasConversation?: (has: boolean) => void;
+  // Presentation only: a send, Ask Hoot, Done or "Grade anyway".
+  onConversationAction?: () => void;
   // A session-action failure owned by the page (Done with nothing taught,
   // Start over). Shown in the chat's one small error line, so the page has
   // no error row of its own to push the stage around.
@@ -195,7 +194,7 @@ export default function ApolloChat({
   initialCoverage = null,
   disabled,
   grading = false,
-  onHasConversation,
+  onConversationAction,
   pageError = null,
   onDismissPageError,
 }: Props) {
@@ -247,6 +246,7 @@ export default function ApolloChat({
   // past a warning the student never read. No coverage snapshot (older
   // backend) ⇒ straight through, as before.
   function handleDoneClick() {
+    onConversationAction?.();
     if (coverage && coverage.open > 0) {
       setConfirmingDone(true);
       return;
@@ -296,6 +296,7 @@ export default function ApolloChat({
     ) {
       return;
     }
+    onConversationAction?.();
     const wasAskMode = askMode;
     composerRef.current?.clear();
     draftStore.current = "";
@@ -404,9 +405,6 @@ export default function ApolloChat({
   }
 
   const hasConversation = messages.length > 0 || sending;
-  useEffect(() => {
-    onHasConversation?.(hasConversation);
-  }, [hasConversation, onHasConversation]);
   // Grading runs for a clicked Done (parent-owned `grading`) and for an
   // auto-done turn, which the stream announces mid-turn as `working(grading)`.
   // Both mount the SAME staged panel — mount/unmount is its whole API.
@@ -573,6 +571,7 @@ export default function ApolloChat({
                   <button
                     onClick={() => {
                       setConfirmingDone(false);
+                      onConversationAction?.();
                       onDoneClicked();
                     }}
                     disabled={disabled || sending}

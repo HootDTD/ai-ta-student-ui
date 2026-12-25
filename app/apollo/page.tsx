@@ -1,7 +1,11 @@
 import { Suspense } from "react";
+import type { Viewport } from "next";
 
 import ApolloPageClient from "./ApolloPageClient";
 import { TopBar } from "@/components/shell/TopBar";
+
+// On a phone the keyboard shrinks the layout instead of covering the composer.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 // The fallback keeps the page frame (same shell, same top bar height and
 // wordmark position) so a route change into Apollo never shows a blank page

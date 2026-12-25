@@ -98,7 +98,7 @@ Manual checks (the view has no automated tests; `set?speed=1&grade=9000`):
 - Never POST `/done` to check on a grade; only Submit and the one replay do.
 - The draft lives in a `draftStore` ref because the composer is unmounted while
   waiting; a failed grade returns it.
-- Call `onHasConversation` on mount and on every change: the page does not reset
-  it when the session changes.
+- Call `onConversationAction` when the student acts and when the recap or
+  report first shows: the narrow-screen problem closes on it.
 - The Exam's new fetcher files AND proxy route files (`exam/message`)
   are owned here, not in `apollo/session-proxies`.

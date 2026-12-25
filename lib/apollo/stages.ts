@@ -148,8 +148,8 @@ export interface ApolloStageViewProps {
   startStage: (stage: ApolloStage, problemId?: string) => Promise<void>;
   onEnd: () => void;
   onBackToProblems: () => void;
-  /** Collapses the problem panel. Call on mount and on every change. */
-  onHasConversation: (has: boolean) => void;
+  /** Call when the student sends or submits, and when a recap or report first shows. */
+  onConversationAction: () => void;
   /** Call after practice XP or an Exam grade. */
   onProgressChanged: () => void;
   busy: boolean;
@@ -170,8 +170,4 @@ export function showsEndedView(state: SessionResult & Pick<ApolloSessionState, "
 
 export function endedSentence(state: Pick<ApolloSessionState, "closed">): string {
   return state.closed?.reason ?? "You've ended this Apollo session.";
-}
-
-export function collapsesProblem(state: SessionResult, hasConversation: boolean): boolean {
-  return hasConversation || hasResult(state);
 }

@@ -1,0 +1,61 @@
+/* Apollo session layout: the two-pane shell and the problem pane. Components layer, imported after the other
+   Apollo sheets. Every rule is scoped under .apollo-session or .apollo-browse.
+
+   Two panes from 960px wide, or from 840px when the window is short (a zoomed laptop). Below that one pane, and
+   the problem is a bar. The two media queries are exact opposites and are repeated wherever they are needed. */
+
+.apollo-session { --topbar-h: 44px; --gutter: 24px; --measure: 640px; --apollo-pane: clamp(320px, 30%, 560px); --apollo-col: 920px; height: var(--apollo-h, 100dvh); font-size: 15px; line-height: 1.55; }
+@media (max-width: 679.98px) { .apollo-session { --gutter: 16px; } }
+/* Every .folio in the conversation pane is the column; the loading, error and ended notes keep the site's. */
+.apollo-session .apollo-stage-wrap { --folio: var(--apollo-col); }
+
+/* One pane: top bar | problem bar | stage. The page itself never scrolls. */
+.apollo-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); overflow: clip; }
+.apollo-main > .topbar { grid-column: 1 / -1; }
+.apollo-main > .scroller.apollo-main__body { grid-row: 2 / -1; }
+@media (min-width: 1921px) { .apollo-session > .apollo-main { justify-self: center; width: 1920px; border-inline: 1px solid var(--border); } }
+.apollo-session .topbar > .folio { max-width: none; padding-inline: 12px 16px; }
+.apollo-session .topbar__inner > .apollo-topbar__back { margin-left: 0; }
+.apollo-session .topbar__actions > :last-child > .t-nav, .apollo-session .topbar__actions > :last-child.t-nav { margin-inline: 0; }
+
+/* The problem pane. */
+.apollo-problem { min-width: 0; min-height: 0; background: var(--bg-soft); --code-bg: var(--bg); --bubble-bg: var(--bg-soft); }
+.apollo-problem__label { margin: 0 0 8px; }
+.apollo-problem__text { font: 400 15px/1.55 var(--sans); color: var(--text); overflow-wrap: break-word; }
+.apollo-problem__text :is(.plain, .prose) { font: inherit; max-width: none; }
+.apollo-problem__text th .plain, .apollo-problem__text td .plain { white-space: normal; }
+.apollo-problem__text img { max-width: 100%; height: auto; }
+.apollo-problem__aside { border-top: 1px solid var(--border); padding: 12px 20px 16px; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.apollo-problem__aside:empty { display: none; }
+
+@media (min-width: 960px), (min-width: 840px) and (max-height: 600px) {
+  .apollo-main { grid-template-columns: var(--apollo-pane) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .apollo-main > .apollo-problem { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: minmax(0, 1fr) fit-content(min(40%, 260px)); border-right: 1px solid var(--border); }
+  .apollo-main > .apollo-stage-wrap { grid-column: 2; grid-row: 2; }
+  .apollo-problem__bar { display: none; }
+  .apollo-problem__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 24px; }
+}
+/* A short window gives the statement the room; the step list scrolls to the current step. */
+@media (min-width: 960px) and (max-height: 840px), (min-width: 840px) and (max-height: 600px) {
+  .apollo-main > .apollo-problem { grid-template-rows: minmax(0, 1fr) fit-content(88px); }
+}
+
+@media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
+  .apollo-problem__bar { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; height: 44px; padding: 0 var(--gutter); background: var(--bg-soft); border: 0; border-bottom: 1px solid var(--border); color: var(--text); text-align: left; }
+  .apollo-problem__peek { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 15px/1.4 var(--sans); }
+  .apollo-problem__peek .plain { font: inherit; white-space: nowrap; max-width: none; }
+  .apollo-problem__bar > .t-label, .apollo-problem__bar .disclosure__mark { flex: none; }
+  .apollo-problem__bar .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
+  .apollo-problem__bar[aria-expanded="true"] .disclosure__mark { transform: rotate(45deg); }
+  .apollo-problem__label, .apollo-problem__aside, .apollo-problem[data-open="false"] > .apollo-problem__scroll { display: none; }
+
+  /* Open, the problem takes the transcript's row, so it never covers the composer. */
+  .apollo-main:has(> .apollo-problem[data-open="true"]) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .apollo-problem[data-open="true"] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .apollo-problem[data-open="true"] > .apollo-problem__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px var(--gutter) 24px; animation: fadein var(--dur-swap) var(--ease); }
+  .apollo-problem__text { max-width: var(--measure); }
+  /* Collapsed, not removed: the transcript keeps its scroll position and nothing hidden takes focus. */
+  .apollo-main:has(> .apollo-problem[data-open="true"]) .apollo-stage-wrap .scroller { height: 0; min-height: 0; overflow: hidden; visibility: hidden; }
+  .apollo-main:has(> .apollo-problem[data-open="true"]) :is(.apollo-stage, .apollo-report-view) { grid-template-rows: 0 auto; }
+  .apollo-session .apollo-main:has(> .apollo-problem[data-open="true"]) .composer__input { min-height: calc(1lh + 20px); max-height: calc(4lh + 20px); }
+}

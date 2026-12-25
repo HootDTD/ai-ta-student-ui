@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -18,7 +18,7 @@ Apollo teaching conversation. Renders with the shared chat kit
 default `ApolloChat({sessionId, initialMessages,
 onCoverageSnapshot(topics), onDoneClicked(), onDoneFromChat?(result),
 initialCoverage?, askHootAvailable?, disabled?, grading?,
-onHasConversation?(has), pageError?, onDismissPageError?()})`. `ChatMessage = {id?, role, content, intent?,
+onConversationAction?(), pageError?, onDismissPageError?()})`. `ChatMessage = {id?, role, content, intent?,
 aside?}` (exported; `id` is a client-only stable key). Also exports
 `GradedCoverage` and the pure helpers `readGradedCoverage(resp)`,
 `coverageMeterLabel(coverage)`, `doneWarningText(open)`,
@@ -49,7 +49,7 @@ The wait row is `Turn` with a flying owl and `ApolloTurnWait`; the
 `Transcript` status gets the wait sentence while `sending`. Before the first
 turn: `.apollo-chat__welcome` — a `stand` owl (`flight="turn"`) beside
 "I'm listening — walk me through your thinking." as its speech bubble
-(`.apollo-bubble`); no owl in the dock. `onHasConversation` reports that state to the page.
+(`.apollo-bubble`); no owl in the dock. `onConversationAction` fires on a send, Ask Hoot, Done and "Grade anyway".
 
 **Bubbles (CSS only, `apollo-session.css`, scoped to `.apollo-chat`).** The
 transcript is speech bubbles, in the same style as the opening line: Apollo's

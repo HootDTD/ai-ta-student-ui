@@ -7,7 +7,7 @@ owns:
   - components/apollo/ApolloFinishLine.tsx
   - app/styles/apollo-session.css
 related: [apollo/chat, apollo/coverage-celebrations, apollo/grading-progress, apollo/session-page, shared-ui/wait-line, shared-ui/ui-primitives]
-last_verified: 2026-12-06
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -38,8 +38,7 @@ Presentational parts split out of `ApolloChat`; state stays in the chat.
   while `grading`; `aria-describedby` the note in both states.
 
 ## apollo-session.css
-Session page grid (top bar | problem band | stage; no error row), problem
-band, the speech-bubble transcript and welcome (`--av` owl column, see
+The speech-bubble transcript and welcome (`--av` owl column, see
 [chat.md](chat.md)), stage/scroller/dock, the floating error line (`.apollo-error-slot`,
 `.apollo-error-line`, `.apollo-stage-error`), wait row, finish line,
 checklist, tally/meter, coverage pop and list items, and ask-mode status.
@@ -59,4 +58,3 @@ Components layer.
   refocuses the composer when it returns.
 - The dock is `motion.div layout="position"`: height changes slide its top edge; a full `layout` scaled and stretched the composer/grading row.
 - The Ask Hoot status line is an always-mounted `.apollo-ask-fold` (grid-rows fold, inert when closed) with a separate sr-only live span.
-- Problem-band "+" toggle fades in when the band collapses.

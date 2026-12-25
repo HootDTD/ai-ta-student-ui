@@ -1,0 +1,44 @@
+---
+doc: apollo/session-layout
+description: apollo-layout.css, the two-pane Apollo session grid and the problem pane
+owns:
+  - app/styles/apollo-layout.css
+related: [apollo/session-page, apollo/problem-panel, apollo/chat-dock, apollo/tutor-chat, shell/layout-and-design-system]
+last_verified: 2026-12-24
+stub: false
+---
+
+# Apollo session layout
+
+One stylesheet for every level, imported after the other Apollo sheets. Every
+rule is scoped under `.apollo-session` or `.apollo-browse`, so Hoot and the
+progress page are untouched.
+
+## Interface
+`.shell.apollo-session > .main.apollo-main` holds the top bar,
+`.apollo-problem` and `.apollo-stage-wrap`.
+
+| Window | Layout |
+|---|---|
+| 960px and wider, or 840px and wider when 600px high or less | problem pane `clamp(320px, 30%, 560px)` left, conversation right |
+| anything narrower | one pane; the problem is a 44px bar, opening in the transcript's place |
+| above 1920px | the frame is capped at 1920px and centred |
+
+The document never scrolls: the problem pane, the step list, the transcript and
+the composer's textarea each scroll on their own. The top bar is 44px.
+
+## Invariants & gotchas
+- The two media queries are exact opposites; change them together.
+- Open on narrow, the transcript is collapsed with `height: 0; visibility:
+  hidden`, not `display: none`, so it keeps its scroll position.
+- The shell's height is `var(--apollo-h, 100dvh)`; `SessionShell` sets
+  `--apollo-h` for coarse pointers when the keyboard covers the page. Write any
+  viewport-height cap inside the session as a fraction of it.
+- The conversation column is `--folio` re-declared on `.apollo-stage-wrap`, not
+  on the shell, so the loading, error and ended notes keep the site's column.
+- No new container query context on the conversation pane: `.popover` and
+  `.sheet` are `position: fixed`.
+
+## Related
+- [session-page.md](session-page.md), [problem-panel.md](problem-panel.md),
+  [chat-dock.md](chat-dock.md).

@@ -123,8 +123,8 @@ file's header lists the magic words.
 
 ## Invariants & gotchas
 - Sending disables the textarea and drops focus; the view gives it back.
-- Call `onHasConversation` on mount and on every change: the page does not reset
-  it when the session changes.
+- Call `onConversationAction` when the student acts and when the recap or
+  report first shows: the narrow-screen problem closes on it.
 - The practice stages' new fetcher files AND proxy route files
   (`practice/turn`, `practice/turn/stream`) are owned here, not in
   `apollo/session-proxies`. The stream proxy must never buffer the body.

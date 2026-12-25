@@ -38,9 +38,8 @@ it is sent. A payload with no `stages` / `stage` key is a course with stages off
   it, else the recommended stage.
 - `showsEndedView(state)`: ended with no `recap` and no `report`.
   `endedSentence(state)`: `closed.reason`, else the fixed sentence.
-  `collapsesProblem(state, hasConversation)`: a conversation, recap or report.
 - `ApolloStageViewProps`: what every stage view is given (`sessionId`, `state`,
-  `reload`, `startStage`, `onEnd`, `onBackToProblems`, `onHasConversation`,
+  `reload`, `startStage`, `onEnd`, `onBackToProblems`, `onConversationAction`,
   `onProgressChanged`, `busy`, `error`, `onDismissError`).
 
 **`ApolloLadderView({stage, children, ...ApolloStageViewProps})`**: the only

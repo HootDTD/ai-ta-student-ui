@@ -23,9 +23,8 @@ view ([exam-view.md](exam-view.md)) passes "Exam grade".
 ## Layout
 Root `section.apollo-report[data-grade={bandColorKey(band)}]`, a grid of four
 areas. CSS (`apollo-report.css`) binds the key to a `--grade-*` family; no
-band ⇒ no `data-grade` (neutral). The report page, the top bar and the
-problem band widen from the folio to `--report-w` (1320px) while
-`.apollo-report-view` is mounted.
+band ⇒ no `data-grade` (neutral). The report page takes the conversation pane, up to
+`--report-w` (1320px).
 
 - **Top strip** (`.apollo-report__top`, only when a band resolves): `Owl
   pose="stand" flight="report"`, then `.t-label` `label` over the

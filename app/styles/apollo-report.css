@@ -4,12 +4,9 @@
    one; base.css's reduced-motion rule zeroes delays and durations so nothing is ever hidden. Text is never dimmed
    with opacity to show state. */
 
-/* The report page, and with it the top bar and problem band, widen from the 760px folio to the dashboard width. */
+/* The report page takes the whole conversation pane, up to the dashboard width. */
 .apollo-session { --report-w: 1320px; }
 .apollo-report-view .apollo-page { max-width: var(--report-w); padding-block: var(--sp-6) var(--sp-9); }
-.apollo-session .topbar > .folio, .apollo-session .apollo-problem > .folio { transition: max-width var(--dur-fold) var(--ease); }
-.apollo-session:has(.apollo-report-view) :is(.topbar, .apollo-problem) > .folio { max-width: var(--report-w); }
-.apollo-session:has(.apollo-report-view) .apollo-problem__body { max-width: none; }   /* its toggle follows the page's right edge */
 
 .apollo-report { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "summary" "body" "actions"; gap: var(--sp-7) var(--sp-8); padding-top: var(--sp-5); }
 .apollo-report__top { grid-area: top; }

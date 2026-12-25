@@ -20,7 +20,6 @@ import {
 } from "@/lib/apollo/api";
 import {
   STAGE_NAMES,
-  collapsesProblem,
   endedSentence,
   sessionStage,
   showsEndedView,
@@ -68,8 +67,23 @@ function SessionShell({
   level?: number;
   after?: React.ReactNode;
 }) {
+  const shellRef = useRef<HTMLDivElement>(null);
+  // Where the keyboard only covers the page (iOS), the shell follows the visible height instead.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const shell = shellRef.current;
+    if (!view || !shell || !window.matchMedia("(pointer: coarse)").matches) return;
+    const fit = () => {
+      // Pinch zoom shrinks the visual viewport too, and must not shrink the layout.
+      if (view.scale > 1.01 || Math.round(view.height) >= window.innerHeight) shell.style.removeProperty("--apollo-h");
+      else shell.style.setProperty("--apollo-h", `${view.height}px`);
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    return () => view.removeEventListener("resize", fit);
+  }, []);
   return (
-    <div className="shell apollo-session">
+    <div ref={shellRef} className="shell apollo-session">
       <div className="main apollo-main" data-apollo-level={level}>
         {children}
         <AnimatePresence initial={false}>
@@ -120,9 +134,13 @@ export default function ApolloPageClient() {
   const seenCoveredNamesRef = useRef(new Set<string>());
   const celebrationIdRef = useRef(0);
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // Presentation only: whether the live transcript has a turn (collapses the
-  // problem band). Reported by ApolloChat.
-  const [chatHasTurns, setChatHasTurns] = useState(false);
+  // Presentation only: rises on every student action in the conversation, and when a report
+  // arrives, so the narrow-screen problem gets out of the way.
+  const [actions, setActions] = useState(0);
+  const noteAction = useCallback(() => setActions((n) => n + 1), []);
+  useEffect(() => {
+    if (report) noteAction();
+  }, [report, noteAction]);
 
   useEffect(() => {
     return () => celebrationTimersRef.current.forEach(clearTimeout);
@@ -535,10 +553,7 @@ export default function ApolloPageClient() {
           </>
         }
       />
-      <ApolloProblemPanel
-        problem={state.problem}
-        collapsed={collapsesProblem(state, !!report || chatHasTurns)}
-      />
+      <ApolloProblemPanel problem={state.problem} closeSignal={actions} />
       <div className="apollo-stage-wrap">
         <ApolloLadderView
           stage={stage}
@@ -548,7 +563,7 @@ export default function ApolloPageClient() {
           startStage={startStage}
           onEnd={() => void handleEnd()}
           onBackToProblems={() => router.push(`/apollo?class=${classId}`)}
-          onHasConversation={setChatHasTurns}
+          onConversationAction={noteAction}
           onProgressChanged={refreshProgress}
           busy={busy}
           error={error}
@@ -620,7 +635,7 @@ export default function ApolloPageClient() {
                   onDoneFromChat={(result) => setReport(result)}
                   disabled={busy}
                   grading={grading}
-                  onHasConversation={setChatHasTurns}
+                  onConversationAction={noteAction}
                   pageError={error}
                   onDismissPageError={() => setError(null)}
                 />

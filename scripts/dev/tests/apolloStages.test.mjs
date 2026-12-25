@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  collapsesProblem,
   endedSentence,
   initialStage,
   sessionStage,
@@ -79,11 +78,4 @@ test("an ended session with a recap or report shows the stage view", () => {
   assert.equal(showsEndedView({ status: "ended", recap: {} }), false);
   assert.equal(showsEndedView({ status: "ended", report: {} }), false);
   assert.equal(showsEndedView({ status: "active" }), false);
-});
-
-test("the problem panel collapses for a conversation, a recap or a report", () => {
-  assert.equal(collapsesProblem({}, false), false);
-  assert.equal(collapsesProblem({}, true), true);
-  assert.equal(collapsesProblem({ recap: {} }, false), true);
-  assert.equal(collapsesProblem({ report: {} }, false), true);
 });

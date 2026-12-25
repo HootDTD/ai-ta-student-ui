@@ -49,7 +49,7 @@ export default function ApolloTutorChat({
   state,
   reload,
   onBackToProblems,
-  onHasConversation,
+  onConversationAction,
   onProgressChanged,
   error: pageError,
   onDismissError,
@@ -98,6 +98,7 @@ export default function ApolloTutorChat({
   async function send(body: PracticeTurnBody) {
     const after = state.messages.at(-1)?.turn_index ?? -1;
     const sent = body.message ?? null;
+    if (body.action !== "open") onConversationAction();
     unsent.current = draftSent(body, after);
     refocus.current = body.action === "open" ? null : body.action;
     setConfirmingDrop(false);
@@ -204,8 +205,10 @@ export default function ApolloTutorChat({
     if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
   }, [currentStep]);
 
-  const hasConversation = messages.length > 0 || waiting;
-  useEffect(() => onHasConversation(hasConversation), [hasConversation, onHasConversation]);
+  const finished = !!recap;
+  useEffect(() => {
+    if (finished) onConversationAction();
+  }, [finished, onConversationAction]);
 
   useEffect(() => {
     if (recap) recapRef.current?.scrollIntoView({ block: "nearest" });

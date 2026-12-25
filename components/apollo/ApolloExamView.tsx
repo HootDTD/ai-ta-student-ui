@@ -31,7 +31,7 @@ export default function ApolloExamView({
   startStage,
   onEnd,
   onBackToProblems,
-  onHasConversation,
+  onConversationAction,
   onProgressChanged,
   busy,
   error: pageError,
@@ -63,9 +63,6 @@ export default function ApolloExamView({
   // The report is saved after the grade, so a snapshot can carry it without its topics.
   const thin = report !== null && !report.topics;
   const waiting = calling || polling || (exam === "graded" && !report && !replayAnswered);
-  const hasConversation = messages.length > 0 || report !== null;
-
-  useEffect(() => onHasConversation(hasConversation), [hasConversation, onHasConversation]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -93,8 +90,10 @@ export default function ApolloExamView({
   // A grade can arrive from the Done response or from a polled snapshot.
   const graded = report !== null;
   useEffect(() => {
-    if (graded) onProgressChanged();
-  }, [graded, onProgressChanged]);
+    if (!graded) return;
+    onConversationAction();
+    onProgressChanged();
+  }, [graded, onConversationAction, onProgressChanged]);
 
   // A graded snapshot without its report: one Done replays the stored grade.
   useEffect(() => {
@@ -150,6 +149,7 @@ export default function ApolloExamView({
 
   async function send(draft: string) {
     if (!draft.trim()) return;
+    onConversationAction();
     setSending(true);
     setError(null);
     onDismissError();
@@ -171,6 +171,7 @@ export default function ApolloExamView({
       setError(new Error(UNSENT_TEXT));
       return;
     }
+    onConversationAction();
     onDismissError();
     void grade();
   }
