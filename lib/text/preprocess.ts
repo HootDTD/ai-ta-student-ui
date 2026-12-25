@@ -88,7 +88,9 @@ export function literalMarkdown(value: string): string {
 }
 
 export function mathMarkdown(piece: Piece, inline = false): string {
-  return piece.type === "display" && !inline
-    ? "\n\n$$\n" + piece.value + "\n$$\n\n"
-    : "$" + piece.value.replace(/\s*\n\s*/g, " ") + "$";
+  if (piece.type === "display" && !inline) return "\n\n$$\n" + piece.value + "\n$$\n\n";
+  const value = piece.value.replace(/\s*\n\s*/g, " ");
+  // remark-math knows no escapes, so the "$" of "\$" would close a "$" span. A "$$" span may hold
+  // single dollars, and its one space of padding is stripped.
+  return value.includes("$") ? "$$ " + value + " $$" : "$" + value + "$";
 }

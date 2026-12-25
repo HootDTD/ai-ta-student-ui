@@ -229,3 +229,72 @@ test("entire authored problem corpus and distinct symbolic equations",t=>{
   }
   t.diagnostic(files.length+" problems, "+symbols.size+" distinct symbolic expressions");
 });
+
+// The rendered page split into the TeX each equation was given and the text a reader sees outside the equations.
+function typeset(rendered) {
+  const tex = [...rendered.matchAll(/<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/g)].map(m => m[1].trim());
+  let text = "", depth = 0;
+  for (const part of rendered.split(/(<[^>]*>)/)) {
+    if (depth) depth += part.startsWith("<span") ? 1 : part === "</span>" ? -1 : 0;
+    else if (part === '<span class="katex">') depth = 1;
+    else if (!part.startsWith("<")) text += part;
+  }
+  return {tex, text:text.replaceAll("&#x27;","'")};
+}
+
+test("a dollar sign escaped inside inline maths stays part of that equation",()=>{
+  const reply = "Divide the fee for a ticket ($t_1=\\$7$) by the fee for a pass ($t_2=\\$4$). What is the ratio?";
+  const cases = [
+    [reply, ["t_1=\\$7","t_2=\\$4"], "Divide the fee for a ticket () by the fee for a pass (). What is the ratio?"],
+    ["The sheet gives $t_1=\\$7$ per ride and $t_2=\\$4$ per day.", ["t_1=\\$7","t_2=\\$4"], "The sheet gives  per ride and  per day."],
+    ["A fee of \\(t=\\$7\\) applies.", ["t=\\$7"], "A fee of  applies."],
+    ["A sign $\\$$ alone, $\\$7$ first, $c=7\\$$ last.", ["\\$","\\$7","c=7\\$"], "A sign  alone,  first,  last."],
+    ["$$t=\\$7$$", ["t=\\$7"], ""],
+    ["\\[t=\\$7\\]", ["t=\\$7"], ""],
+    ["$t=\\$7$", ["t=\\$7"], ""],
+    ["- $t=\\$7$\n- next", ["t=\\$7"], "next"],
+    ["| fee |\n|---|\n| $t=\\$7$ |", ["t=\\$7"], "fee"],
+  ];
+  for (const kind of ["model","inline","plain","authored"]) for (const [source,tex,text] of cases) {
+    if ((kind==="plain" || kind==="authored") && /^[-|]/.test(source)) continue;   // no markdown in these kinds
+    const result = html(source,kind);
+    assert.doesNotMatch(result,/katex-error|math-literal/,kind+": "+source);
+    assert.deepEqual(typeset(result).tex,tex,kind+": "+source);
+    assert.equal(typeset(result).text.trim(),text,kind+": "+source);
+  }
+  // Every prefix of a streaming reply is withheld or typeset, never shown as broken source.
+  for (let i=1;i<=reply.length;i++) {
+    const {text} = typeset(html(reply.slice(0,i),"model",true));
+    assert.doesNotMatch(text,/[\\_]|t=|\$\$/,reply.slice(0,i));
+  }
+});
+
+test("currency in prose is never read as maths",()=>{
+  const cases = [
+    ["Lunch costs $3 and $p_2=2$ here.", ["p_2=2"], "Lunch costs $3 and  here."],
+    ["It is $3 per unit and $2 per unit.", [], "It is $3 per unit and $2 per unit."],
+    ["Divide the first price ($3) by the second ($2).", [], "Divide the first price ($3) by the second ($2)."],
+    ["The fee is $3, so $r=\\frac{3}{2}$ holds.", ["r=\\frac{3}{2}"], "The fee is $3, so  holds."],
+    ["Either $3 or \\$2 works.", [], "Either $3 or $2 works."],
+    ["It costs \\$5 in total.", [], "It costs $5 in total."],
+    ["Between \\$5 and \\$9, so $x=2$.", ["x=2"], "Between $5 and $9, so ."],
+  ];
+  for (const kind of ["model","inline"]) for (const [source,tex,text] of cases) {
+    const result = typeset(html(source,kind));
+    assert.deepEqual(result.tex,tex,kind+": "+source);
+    assert.equal(result.text.trim(),text,kind+": "+source);
+  }
+  // Backend-written prose shows an escaped dollar as a dollar; what a student typed stays as typed.
+  assert.equal(typeset(html("It costs \\$5 in total.","authored")).text,"It costs $5 in total.");
+  assert.equal(typeset(html("It costs \\$5 in total.","plain")).text,"It costs \\$5 in total.");
+  assert.equal(typeset(html("It is $3 per unit and $2 per unit.","plain")).text,"It is $3 per unit and $2 per unit.");
+});
+
+test("ordinary maths, delimiter forms and code are passed through as written",()=>{
+  const source = "Let $x_1$ and $u(x_1,x_2)=ax_1+bx_2$.\n\n$$a+b$$\n\nNote \\(c_1\\) and:\n\n\\[d^2\\]\n\nRun `$y=\\$7$` or:\n\n```\n$z=\\$4$\n```";
+  const result = html(source);
+  assert.deepEqual(typeset(result).tex,["x_1","u(x_1,x_2)=ax_1+bx_2","a+b","c_1","d^2"]);
+  assert.equal(displays(result),2);
+  assert.ok(result.includes("<code>$y=\\$7$</code>"));
+  assert.ok(result.includes("<code>$z=\\$4$\n</code>"));
+});

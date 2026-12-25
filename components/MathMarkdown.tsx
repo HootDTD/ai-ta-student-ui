@@ -142,7 +142,7 @@ function MathMarkdown({ children, kind = "model", streaming = false, notes = tru
     return <span className="plain">{tokenize(source, false, streaming).map((p,i) =>
       p.type === "inline" || p.type === "display"
         ? <ReactMarkdown key={i} components={{...components, p: ({children}) => <>{children}</>}} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{mathMarkdown(p)}</ReactMarkdown>
-        : p.type === "pending" ? null : p.value)}</span>;
+        : p.type === "pending" ? null : kind === "authored" && p.value === "\\$" ? "$" : p.value)}</span>;
   }
   let prefix = cite ? "#hoot-source-" : "";
   while (prefix && children.includes(prefix)) prefix += "-";

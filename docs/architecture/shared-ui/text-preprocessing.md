@@ -6,7 +6,7 @@ owns:
   - lib/text/asciiMath.ts
   - lib/text/citations.ts
 related: [shared-ui/math-markdown, shared-ui/chat-kit]
-last_verified: 2026-12-21
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -28,7 +28,9 @@ Node (`node --test scripts/dev/tests/`).
   - `literalMarkdown(value)` — escapes a literal piece for Markdown (numeric
     entities).
   - `mathMarkdown(piece, inline?)` — emits the `$`/`$$` Markdown for a math
-    piece.
+    piece. A value holding a dollar (`$p=\$3$`) is wrapped as `$$ … $$`:
+    remark-math has no escapes, so inside a single-`$` span the `\$` would
+    close the equation and set the prose after it as math.
 - **`asciiMath.ts`**
   - `symbolicToTex(source)` — (used by `upgradeAuthored` and the renderer tests) translates a SymPy-style / ASCII expression
     (`**`, `<=`, `sqrt`, `sin`, …) to TeX, or `null` when any token is outside
