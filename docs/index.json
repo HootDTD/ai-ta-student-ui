@@ -91,6 +91,7 @@
     "components/apollo/ApolloRecapPanel.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
+    "components/apollo/ApolloStepList.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
     "components/apollo/ApolloTurnWait.tsx": "apollo/chat-dock",
     "components/apollo/ApolloTutorChat.tsx": "apollo/tutor-chat",
@@ -363,6 +364,7 @@
       "description": "ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies",
       "owns": [
         "components/apollo/ApolloTutorChat.tsx",
+        "components/apollo/ApolloStepList.tsx",
         "components/apollo/ApolloRecapPanel.tsx",
         "app/styles/apollo-tutor.css",
         "app/styles/apollo-recap.css",

@@ -18,6 +18,7 @@ import { sendTurn } from "@/lib/apollo/tutorStream";
 import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloRecapPanel from "./ApolloRecapPanel";
+import ApolloStepList from "./ApolloStepList";
 import ApolloTurnWait from "./ApolloTurnWait";
 
 const POLL_MS = 3000;
@@ -196,15 +197,6 @@ export default function ApolloTutorChat({
     (control ?? composerRef.current)?.focus();
   }, [blocked]);
 
-  // The pinned list scrolls inside itself, so a later current step can sit below its cap.
-  const stepsRef = useRef<HTMLOListElement | null>(null);
-  const currentStep = practice.steps.find((s) => s.status === "current")?.index;
-  useEffect(() => {
-    const list = stepsRef.current;
-    const row = list?.querySelector<HTMLElement>("[aria-current]");
-    if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
-  }, [currentStep]);
-
   const finished = !!recap;
   useEffect(() => {
     if (finished) onConversationAction();
@@ -318,18 +310,7 @@ export default function ApolloTutorChat({
     <section className="apollo-stage apollo-chat apollo-tutor">
       <motion.div ref={scrollRef} className="scroller" layoutScroll>
         <div className="folio">
-          {!practice.finished && steps.rows.length > 0 && (
-            <ol ref={stepsRef} className="apollo-tutor-steps" aria-label={steps.title}>
-              {steps.rows.map((s) => (
-                <li key={s.index} aria-current={s.status === "current" ? "step" : undefined}>
-                  <span>
-                    {s.index}. {s.name}
-                  </span>
-                  <span className="t-label">{s.word}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+          {!practice.finished && <ApolloStepList steps={steps} complete={practice.stage === 2} />}
           <Transcript
             conversationKey={`apollo-tutor-${sessionId}`}
             status={waiting ? sentence.replaceAll("...", "…") : ""}

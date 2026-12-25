@@ -24,7 +24,7 @@ function subscribe(onChange: () => void) {
 
 // Portal targets come and go (the chat remounts per attempt, the report
 // replaces the dock), so they are looked up as an external store.
-function useElementById(id: string): HTMLElement | null {
+export function useElementById(id: string): HTMLElement | null {
   return useSyncExternalStore(
     subscribe,
     () => document.getElementById(id),

@@ -3,6 +3,7 @@ doc: apollo/tutor-chat
 description: ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies
 owns:
   - components/apollo/ApolloTutorChat.tsx
+  - components/apollo/ApolloStepList.tsx
   - components/apollo/ApolloRecapPanel.tsx
   - app/styles/apollo-tutor.css
   - app/styles/apollo-recap.css
@@ -27,9 +28,12 @@ It renders `state.practice`, `state.messages` and `state.recap`; a turn's
 response or error body wins only while its `practice.rev` is newer than the
 snapshot's. It does not use `startStage`, `onEnd` or `busy`.
 
-**The view.** The `apollo-stage apollo-chat` layout: the step list (`stepList`:
-name and Current, Done, Shown or To do, never a number; Guided gets every step
-from the start; the pinned list scrolls the current step into view), the transcript, then the composer. The three stages share this
+**The view.** The `apollo-stage apollo-chat` layout: the steps, the
+transcript, then the composer. `ApolloStepList` renders `stepList` (name and
+Current, Done, Shown or To do, never a number; Guided gets every step from the
+start) twice and CSS shows one: on a wide screen portalled under the problem
+(`PROBLEM_ASIDE_ID`), on a narrow one as a line stuck over the transcript that
+opens the list. Each copy scrolls its own list to the current step. The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
 keeps the draft. In the composer's action row Send stays on the right, also when
 the row wraps on a phone.
