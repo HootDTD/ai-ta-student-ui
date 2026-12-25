@@ -42,10 +42,10 @@ stub: false
 | File | Layer | Holds |
 |---|---|---|
 | `tokens.css` | none | palette (light `:root`, `html.dark`), grade + status families, fonts, spacing `--sp-1..11`, layout constants, z-index scale, Tailwind `@theme inline` bindings, class-based `dark` variant |
-| `base.css` | base | box sizing, body type (17px/1.6 Inter on `--bg`), selection, `:focus-visible` outline, scrollbars, `.theme-transition`, global reduced-motion rule, `.sr-only`, `button` cursor |
+| `base.css` | base | box sizing, body type (17px/1.6 Inter on `--bg`), selection, `:focus-visible` outline (hidden on `[data-quiet-focus]`, set by `lib/focusHeading.ts`), scrollbars, `.theme-transition`, global reduced-motion rule, `.sr-only`, `button` cursor |
 | `type.css` | components | `.t-display .t-figure .t-h2 .t-h3 .wordmark .fwn .t-lead(--ink) .t-body .t-ui .t-small .t-label .t-chrome .t-nav` |
 | `motion.css` | components | `--dur-{swap,fold,roll,page,fill}`, `--ease`, `--ease-out`, `--linear`; `.roll`, `.fold`, keyframes `fadein`, `roll-in` |
-| `shell.css` | components | page grid `.shell .main .scroller .folio .dock`, `.topbar*`, `.rail*`, `.sidenav*` (the `shell/SideNav` kit), `.row.turn`, `#running-head`, and the single `.cite` / `.sources` / `.citation-chip*` rules (boxed source chips + hover card) |
+| `shell.css` | components | page grid `.shell .main .scroller .folio .dock`, `.topbar*`, `.rail*`, `.sidenav*` (the `shell/SideNav` kit), `.row.turn`, `#running-head`, and the single `.cite` / `.sources` / `.citation-chip*` rules (boxed source chips + hover card). Neighbouring numbers' hit areas overlap, so `.cite > button::before` keeps each number on top over its own glyph; `.cite .popover` has its own line height |
 
 Surface/feature stylesheets are owned by their leaves: `primitives.css`
 (shared-ui/ui-primitives), `owl.css` (shared-ui/owl), `waits.css`

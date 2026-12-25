@@ -9,7 +9,7 @@ owns:
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -27,7 +27,8 @@ these pieces; each page keeps its own state, transports and handlers.
 - **`Turn({ speaker, label, sublabel?, owl?, busy?, inScope?, children })`**
   (forwardRef) — `motion.div.row.turn[data-speaker]`, speaker ∈
   `student|hoot|apollo|hoot-aside`; rises in, fades out,
-  `layout="position"`. Student rows get `.band`; `busy` sets `aria-busy` on the
+  `layout="position"`. Under `prefers-reduced-motion` rows neither fade nor rise,
+  and `Transcript` swaps conversations at once (`MotionConfig` alone keeps both). Student rows get `.band`; `busy` sets `aria-busy` on the
   body; `inScope={false}` sets `data-in-scope=false` (dashed aside rule). The
   label text is wrapped in `span.row__name` so a page can hide the name
   visually while keeping the owl (Apollo's bubble transcript does).

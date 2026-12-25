@@ -41,11 +41,11 @@
 @media (min-width: 960px) and (max-height: 840px), (min-width: 840px) and (max-height: 600px) {
   .apollo-main > .apollo-problem { display: flex; flex-direction: column; }
   .apollo-problem__scroll { flex: 1 1 auto; }
-  .apollo-problem__aside { flex: 0 1000 auto; min-height: 88px; max-height: min(40%, 260px); }
+  .apollo-problem__aside { flex: 0 1000 auto; min-height: max(88px, var(--current-step-fits, 0px)); max-height: min(40%, 260px); }
 }
 @media (min-width: 840px) and (max-height: 600px) {
   .apollo-problem__scroll { padding-block: 12px 16px; }
-  .apollo-problem__aside { min-height: 72px; padding-block: 8px; }
+  .apollo-problem__aside { min-height: max(72px, var(--current-step-fits, 0px)); padding-block: 8px; }
 }
 
 @media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
@@ -86,7 +86,6 @@
 .apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
 .apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
 .apollo-session .cite > button { font-size: .8em; }
-.apollo-session .cite .popover { line-height: 1.4; }   /* .cite's own line-height is 0, which stacks a wrapped label */
 /* math.css is unlayered, so only !important reaches its display spacing from here. */
 .apollo-session .katex-display { margin-block: .5em !important; padding-block: 2px 4px !important; }
 .apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }

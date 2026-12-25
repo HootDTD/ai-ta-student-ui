@@ -14,7 +14,7 @@ owns:
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -33,7 +33,7 @@ transcript, then the composer. `ApolloStepList` renders `stepList` (name and
 Current, Done, Shown or To do, never a number; Guided gets every step from the
 start) twice and CSS shows one: on a wide screen portalled under the problem
 (`PROBLEM_ASIDE_ID`), on a narrow one as a line stuck over the transcript that
-opens the list. Each copy scrolls its own list to the current step, also when the list is resized. The three stages share this
+opens the list. Each copy scrolls its own list to the current step, also when the list is resized; the wide copy also tells the pane how tall it must stay to show that step whole (`--current-step-fits`). The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
 keeps the draft. In the composer's action row Send stays on the right, also when
 the row wraps on a phone.
@@ -54,7 +54,7 @@ reply that replaces it are one row. The composer is disabled until
   if the attempt finished while the view was up.
 - A closed, unfinished session is the page's ended view, not this one.
 **`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name (the heading
-takes focus on arrival), each step's
+takes focus on arrival through `focusHeading`), each step's
 outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 `progress`, and a line when `repeat`), the recommendation's reason. The primary
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker

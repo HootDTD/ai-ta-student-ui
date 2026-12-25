@@ -29,6 +29,7 @@ import {
 } from "@/lib/apollo/stages";
 import type { PickerTarget } from "@/lib/apollo/pickerLink";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
+import { focusHeading } from "@/lib/focusHeading";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloLadderPicker from "./ApolloLadderPicker";
 import ApolloSidebar from "./ApolloSidebar";
@@ -80,7 +81,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const promptRef = useCallback((node: HTMLHeadingElement | null) => {
     if (!node || !landOnList.current) return;
     landOnList.current = false;
-    node.focus({ preventScroll: true });
+    focusHeading(node);
     node.parentElement?.scrollIntoView({ block: "nearest" });
   }, []);
   // The course of the latest problem list, and whether it carried stages. A link with a stage comes from a staged course.

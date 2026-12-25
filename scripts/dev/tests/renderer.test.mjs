@@ -8,7 +8,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import katex from "katex";
 import { upgradeAuthored, symbolicToTex } from "../../../lib/text/asciiMath.ts";
-import { citationLabel, externalSourceUrl, shiftIntoWindow } from "../../../lib/text/citations.ts";
+import { citationLabel, externalSourceUrl, placeNote, shiftIntoWindow } from "../../../lib/text/citations.ts";
 
 // Load the actual TSX entry points. Node strips types but does not compile JSX.
 registerHooks({
@@ -352,4 +352,32 @@ test("a citation's label moves only when it would leave the window, and then jus
   assert.equal(shiftIntoWindow(-20, 300, width), 28);
   assert.equal(shiftIntoWindow(30, 350, 340), -18);
   assert.equal(shiftIntoWindow(30, 370, 340), -22);        // wider than the room: the start stays readable
+});
+
+const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
+
+test("a citation's label that opens beside its number and inside the window is left where it is", () => {
+  const number = box(600, 300, 7, 12);
+  for (const note of [box(607, 298, 200, 50), box(614, 318, 200, 50)]) assert.equal(placeNote(note, number, 1280, 720), null);
+});
+
+test("a citation's label that opens away from its number goes just below it, or above when below is cut", () => {
+  const far = (top) => box(100, top, 200, 50);
+  assert.deepEqual(placeNote(far(450), box(600, 300, 7, 12), 1280, 720), { left: 600, top: 316 });
+  assert.deepEqual(placeNote(far(100), box(600, 690, 7, 12), 1280, 720), { left: 600, top: 636 });
+});
+
+test("a moved citation label stays wholly inside the window on both axes", () => {
+  // Past the right edge, so it ends 8px inside it.
+  assert.deepEqual(placeNote(box(380, 300, 200, 50), box(373, 300, 7, 12), 390, 844), { left: 182, top: 316 });
+  // Cut at the bottom, though beside its number.
+  assert.deepEqual(placeNote(box(107, 800, 200, 80), box(100, 802, 7, 12), 390, 844), { left: 100, top: 718 });
+  // Taller than either side of the number: it keeps to the top edge.
+  assert.deepEqual(placeNote(box(107, 90, 200, 180), box(100, 100, 7, 12), 390, 200), { left: 100, top: 8 });
+});
+
+test("a citation's label that covers its number, or is squeezed against the window's edge, is moved", () => {
+  const number = box(300, 300, 7, 12);
+  assert.deepEqual(placeNote(box(150, 298, 200, 50), number, 390, 844), { left: 182, top: 316 });
+  assert.deepEqual(placeNote(box(307, 298, 83, 120), number, 390, 844), { left: 300, top: 316 });
 });

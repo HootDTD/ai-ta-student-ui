@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // End-to-end check of the mock backend, directly and through the Next app.
 //
-//   node scripts/dev/mock/verify.mjs                      # mock only
-//   node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001
-//   node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001 --scenarios   # + magic words (~1.5 min)
+//   node scripts/dev/mock/verify.mjs --mock http://127.0.0.1:8787               # mock only
+//   ... --next http://127.0.0.1:3001                                            # + pages and /api proxies
+//   ... --scenarios                                                             # + magic words (~1.5 min)
 //
+// --mock is required: the run resets that mock, which may be one somebody else is using.
 // Uses fetch only. Exits non-zero on the first summary with failures.
 
 import { verifyExam } from "./verify/apollo-exam.mjs";
@@ -16,8 +17,12 @@ const arg = (name, fallback) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const MOCK = arg("--mock", "http://127.0.0.1:8787");
+const MOCK = arg("--mock", null);
 const NEXT = arg("--next", null);
+if (!/^https?:\/\//.test(MOCK ?? "")) {
+  console.error("Give the mock to check with --mock <http address>. The check resets it.");
+  process.exit(2);
+}
 
 let failures = 0;
 const ok = (cond, label, extra = "") => {

@@ -9,7 +9,7 @@
 .apollo-tutor .row.turn { scroll-margin-top: 12px; }
 @media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
   .apollo-tutor .row.turn { scroll-margin-top: 44px; }   /* clear of the step line */
-  .apollo-stepline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .apollo-stepline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--border); }
   .apollo-stepline:empty { display: none; }
   .apollo-stepline > p { margin: 0; line-height: 36px; white-space: nowrap; }
   .apollo-stepline > button { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; height: 36px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: 400 14px/1.45 var(--sans); }

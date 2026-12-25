@@ -64,7 +64,11 @@ function Rows({ steps }: Pick<Props, "steps">) {
     // Also reports once on observe.
     const observer = new ResizeObserver(() => {
       const row = list.querySelector<HTMLElement>("[aria-current]");
-      if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+      if (!row) return;
+      // In a short window the list gives its room to the statement, but never less than the whole current step.
+      const box = list.parentElement!;
+      box.style.setProperty("--current-step-fits", `${box.offsetHeight - list.clientHeight + row.offsetHeight}px`);
+      list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
     });
     observer.observe(list);
     return () => observer.disconnect();

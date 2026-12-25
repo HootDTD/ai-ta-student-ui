@@ -5,6 +5,7 @@ owns:
   - components/apollo/ApolloBrowse.tsx
   - components/apollo/ApolloSidebar.tsx
   - app/styles/apollo-browse.css
+  - lib/focusHeading.ts
 related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, apollo/exam-view, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
 last_verified: 2026-12-25
 stub: false
@@ -57,6 +58,11 @@ selected together (one `listProblems`), and the concept's first list preselects
 when the stage is not available. Then the link is spent. An unknown concept
 leaves the concept cards. A linked list scrolls into view and its prompt takes
 focus.
+
+**`focusHeading(node)`** (`lib/focusHeading.ts`, also used by the recap) moves
+focus to a heading for screen readers. It shows the focus box only when the last
+input was a key: `:focus-visible` alone also matches after a page load and after
+typing in a text box.
 
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the

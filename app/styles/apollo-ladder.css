@@ -20,6 +20,17 @@
 .apollo-ladder__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); }
 .apollo-ladder__empty > p { flex-basis: 100%; }
 
+/* Beside the problems (apollo-browse.css), the marks share the name's line so a description keeps the whole width
+   and all the rows fit a 720px window. */
+@container page (min-width: 900px) {
+  .apollo-ladder__row { row-gap: 2px; padding-block: 6px; }
+  .apollo-ladder__row > input { grid-row: 1 / span 2; }
+  .apollo-ladder__text { display: contents; }
+  .apollo-ladder__name { grid-area: 1 / 2; }
+  .apollo-ladder__text > .t-small { grid-area: 2 / 2 / auto / -1; }
+  .apollo-ladder__marks { grid-area: 1 / 3; display: flex; gap: var(--sp-3); }
+}
+
 @media (max-width: 679.98px) {
   .apollo-ladder__row { grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; }
   .apollo-ladder__marks { grid-column: 2; display: flex; justify-content: flex-start; gap: var(--sp-5); }

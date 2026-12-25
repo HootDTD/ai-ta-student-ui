@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import MathMarkdown from "@/components/MathMarkdown";
 import { Meter } from "@/components/ui/Meter";
 import type { ApolloSessionState } from "@/lib/apollo/api";
+import { focusHeading } from "@/lib/focusHeading";
 import { pickerHref } from "@/lib/apollo/pickerLink";
 import { STAGE_NAMES, type StageRecap } from "@/lib/apollo/stages";
 
@@ -31,7 +32,7 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
   // The composer leaves as the recap arrives, which would drop keyboard focus to the page.
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
+    if (titleRef.current) focusHeading(titleRef.current);
   }, []);
   return (
     <section ref={ref} className="apollo-recap" aria-labelledby="apollo-recap-title">
