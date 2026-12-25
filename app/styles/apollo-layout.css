@@ -118,3 +118,15 @@
   .apollo-session .composer__actions, .apollo-session .composer__toggle { min-height: 44px; }
   .apollo-session .composer__send { height: 44px; min-height: 44px; }
 }
+
+/* Touch: 44px targets. */
+@media (pointer: coarse) {
+  .apollo-session :is(.btn, .confirm__actions .link) { min-height: 44px; }
+  .apollo-session .icon-btn--sm::after { inset: -8px; }
+  .apollo-session .cite > button::after { inset: -16px -10px; }
+  .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 12px; }
+  .apollo-session .citation-chip__label { position: relative; min-height: 32px; align-items: stretch; }
+  .apollo-session .citation-chip__label::after { content: ""; position: absolute; inset: -6px 0; }
+  /* The tutor's help links wrap on a phone, so each is its own 44px row rather than an overlapping hit area. */
+  .apollo-session .composer__actions .link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+}
