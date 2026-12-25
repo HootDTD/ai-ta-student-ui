@@ -43,7 +43,8 @@ toggle / `.scroller > .folio`). One keyed view at a time (`VIEW_SWAP`):
   problem text (`kind="authored"`) is a `<button>` stretched over the whole
   line (sr-only "Start teaching:" prefix; `aria-busy` + a "Starting…" label
   while starting) → `startSession` then `onStarted(session_id)`; the band
-  chip or "Tried" sits at the right end, then an arrow shown on hover/focus.
+  chip or "Tried" sits at the right end, then "Start →". Above the list: "Pick a
+  problem to start {stage}" ("to teach" without stages).
 **Layout.** The frame is 1120px (`--folio` on `.apollo-browse`). In a column of
 900px or more the difficulty panel is two columns: the stages, sticky, at the
 left and the problems at the right. Under 680px only the selected stage shows

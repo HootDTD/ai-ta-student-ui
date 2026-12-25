@@ -40,6 +40,8 @@
   .apollo-browse__picker > .seg__panel:not(:has(> .apollo-ladder)) > .apollo-browse__view { grid-column: 1 / -1; }
 }
 
+.apollo-browse__prompt { margin: 0 0 -12px; font-weight: 400; }
+
 /* Problem rows: one line each; the whole line starts the session, the result sits at its right end */
 .apollo-browse__list { list-style: none; margin: 0; padding: 0; }
 .apollo-browse__entry { border-top: 1px solid var(--border); }
@@ -55,12 +57,8 @@
 .apollo-browse__line > .chip, .apollo-browse__line > .t-label { flex: none; }
 .apollo-browse__chip { position: relative; z-index: 1; }   /* above the line target: opens the feedback instead */
 .apollo-browse__chev { color: var(--muted); }
-.apollo-browse__arrow { flex: none; font: 400 15px/1 var(--mono); color: var(--muted); transition: opacity var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease); }
+.apollo-browse__arrow { flex: none; font: 400 13px/1 var(--mono); color: var(--muted); transition: color var(--dur-swap) var(--ease); }
 .apollo-browse__line:hover .apollo-browse__arrow, .apollo-browse__line:focus-within .apollo-browse__arrow { color: var(--text); }
-@media (hover: hover) and (pointer: fine) {
-  .apollo-browse__arrow { opacity: 0; }
-  .apollo-browse__line:hover .apollo-browse__arrow, .apollo-browse__line:focus-within .apollo-browse__arrow { opacity: 1; }
-}
 .apollo-browse__more { margin: -4px 0 12px; min-height: 32px; }
 
 /* Feedback: the band appears only as the chip's square and this 2px rule. */

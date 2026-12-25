@@ -288,6 +288,11 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         </p>
       )}
       {rows !== null && !empty && rows.length > 0 && (
+        <h2 className="t-label apollo-browse__prompt">
+          Pick a problem to {ladder ? `start ${STAGE_NAMES[ladder.stage]}` : "teach"}
+        </h2>
+      )}
+      {rows !== null && !empty && rows.length > 0 && (
         <ol className="apollo-browse__list">
           {rows.map((p) => {
             const isLong = p.problem_text.length > PREVIEW_CHARS;
@@ -371,7 +376,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                   {starting ? (
                     <span className="t-label apollo-browse__starting">Starting…</span>
                   ) : (
-                    <span className="apollo-browse__arrow" aria-hidden="true">→</span>
+                    <span className="apollo-browse__arrow" aria-hidden="true">Start →</span>
                   )}
                 </div>
                 {confirmId === p.id && (
