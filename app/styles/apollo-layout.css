@@ -25,6 +25,7 @@
 .apollo-problem__text :is(.plain, .prose) { font: inherit; max-width: none; }
 .apollo-problem__text th .plain, .apollo-problem__text td .plain { white-space: normal; }
 .apollo-problem__text img { max-width: 100%; height: auto; }
+.apollo-problem__text .prose-table { margin-top: 8px; }
 .apollo-problem__aside { border-top: 1px solid var(--border); padding: 12px 20px 16px; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .apollo-problem__aside:empty { display: none; }
 
