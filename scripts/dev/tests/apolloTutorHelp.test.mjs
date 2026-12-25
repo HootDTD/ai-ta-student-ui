@@ -95,6 +95,14 @@ test("Coached shows how many hints are left, down to none, and no other stage ha
   assert.equal(hintBudget({ hints: { used: 1, limit: null } }), null);
 });
 
+test("tries used show on the current step only, and nothing when the count is absent", () => {
+  const rows = (steps) => stepList(view({ steps })).rows.map((r) => r.tries);
+  const all = (misses) => STEPS.map((s) => ({ ...s, misses }));
+  assert.deepEqual(rows(all(2)), [undefined, undefined, undefined, "2 tries", undefined]);
+  assert.deepEqual(rows(all(1)), [undefined, undefined, undefined, "1 try", undefined]);
+  for (const steps of [all(0), STEPS]) assert.deepEqual(rows(steps), Array(5).fill(undefined));
+});
+
 test("help is held, with its reason, while a saved answer waits for a reply", () => {
   const saved = view({ pending: { message_id: 7, action: "answer" }, in_flight: false });
   assert.equal(helpHeld(saved, false), "Help is off until your last answer gets a reply.");

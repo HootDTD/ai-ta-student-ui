@@ -68,7 +68,8 @@ export interface PracticeView {
   opened: boolean;
   finished: boolean;
   awaiting: "open" | "plan" | "answer" | null;
-  steps: Array<{ index: number; name: string; status: "own" | "hint" | "shown" | "current" | "todo" }>;
+  /** `misses` is the tries used on a step; absent from an older backend. */
+  steps: Array<{ index: number; name: string; status: "own" | "hint" | "shown" | "current" | "todo"; misses?: number }>;
   hints: { used: number; limit: number | null };
   next_hint: "nudge" | "formula" | "step" | null;
   can_ask_hint: boolean;
@@ -117,6 +118,18 @@ export function visibleProblems<T extends { id: string }>(
 ): T[] {
   const offered = picker.offered[stage] ?? [];
   return problems.filter((p) => offered.includes(p.id));
+}
+
+/** The start the recap offers one level up, as the problem list would, or null for none. */
+export function nextLevel(picker: StagePicker, stage: ApolloStage): { stage: ApolloStage; problemId: string } | null {
+  const up = (stage + 1) as ApolloStage;
+  if (!picker.available.includes(up)) return null;
+  const offered = picker.offered[up] ?? [];
+  const problemId =
+    offered.find((code) => !picker.done[code]?.length && !picker.started[code]?.length) ??
+    // Finishing the same problem at the same level again is left to the student to choose in the list.
+    offered.find((code) => !picker.done[code]?.includes(up));
+  return problemId ? { stage: up, problemId } : null;
 }
 
 type StageMark =

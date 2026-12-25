@@ -54,6 +54,8 @@ export default function ApolloTutorChat({
   onBackToProblems,
   onConversationAction,
   onProgressChanged,
+  startStage,
+  busy,
   error: pageError,
   onDismissError,
 }: ApolloStageViewProps) {
@@ -349,7 +351,14 @@ export default function ApolloTutorChat({
           {recap && (
             <>
               {errorLine}
-              <ApolloRecapPanel ref={recapRef} recap={recap} state={state} onBackToProblems={onBackToProblems} />
+              <ApolloRecapPanel
+                ref={recapRef}
+                recap={recap}
+                state={state}
+                startStage={startStage}
+                busy={busy}
+                onBackToProblems={onBackToProblems}
+              />
             </>
           )}
         </div>
@@ -392,6 +401,7 @@ export default function ApolloTutorChat({
               )}
               <Composer
                 ref={composerRef}
+                enterSends
                 draftStore={draftStore}
                 onSend={(text) => {
                   // Cmd+Enter reaches here even while SEND is disabled.

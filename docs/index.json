@@ -1,7 +1,7 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-24",
+  "generated_at": "2026-12-25",
   "repo": "ai-ta-student-ui-stages-fix4",
   "docs_root": "docs/architecture",
   "source_to_doc": {
@@ -146,6 +146,7 @@
     "lib/apollo/tutorHelp.ts": "apollo/tutor-chat",
     "lib/apollo/tutorStream.ts": "apollo/tutor-chat",
     "lib/apollo/tutorTurn.ts": "apollo/tutor-chat",
+    "lib/chat/enterKey.ts": "shared-ui/chat-kit",
     "lib/flags.ts": "shell/feature-flags",
     "lib/focusHeading.ts": "apollo/browse",
     "lib/motion.ts": "shell/layout-and-design-system",
@@ -469,6 +470,7 @@
         "components/chat/Transcript.tsx",
         "components/chat/Turn.tsx",
         "components/chat/Composer.tsx",
+        "lib/chat/enterKey.ts",
         "components/chat/JumpToLatest.tsx",
         "components/chat/SourceNotes.tsx",
         "app/styles/composer.css"

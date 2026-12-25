@@ -5,7 +5,7 @@ owns:
   - components/apollo/ApolloProblemPanel.tsx
   - lib/apollo/problemBlocks.ts
 related: [shared-ui/math-markdown, apollo/api-client, apollo/session-layout, apollo/session-page, apollo/tutor-chat]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -20,14 +20,20 @@ default `ApolloProblemPanel({problem: ApolloProblem|null, ref?: Ref<ProblemPanel
 the handle's one method, `close()`, shuts the narrow-screen problem. Plus `PROBLEM_ASIDE_ID`, an empty slot under the statement that a stage view may
 portal into (the tutor's step list on wide). The slot is hidden while empty.
 
+`hasMarkdown(text)` says whether a text block holds a list, heading, quote,
+fence, table dash row, bold or inline code (maths is ignored).
+
 `problemBlocks(text)` splits a statement into `text` and `table` blocks (a row
 starting with `|` followed by a dash row). A pipe that is escaped or inside
 `$...$` is not a cell boundary.
 
 ## Data flow
-Shows `problem.problem_text` **only**: text blocks through
-`<MathMarkdown kind="authored">`, table blocks as a real table with each cell
-through the same. Null gives "No problem loaded yet."
+Shows `problem.problem_text` **only**: a text block through
+`<MathMarkdown kind="authored">`, or, when `hasMarkdown`, through the reply
+renderer (`kind="model"`, citations off, after `upgradeAuthored`), so a plain
+statement keeps its line breaks; table blocks as a real table with each cell
+through `authored`. A wide table scrolls inside itself. Null gives "No problem
+loaded yet." The bar's one line and the picker's rows stay `authored`.
 
 On a narrow screen the bar (first line of the statement, `aria-expanded`,
 labels "Show full problem" / "Hide problem") opens the whole problem in the

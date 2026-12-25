@@ -34,6 +34,9 @@ it is sent. A payload with no `stages` / `stage` key is a course with stages off
   backend order.
 - `stageMark(picker, stage, code)`: `grade` (stages 4 and 5 only), else
   `finished`, else `tried`, else `null`.
+- `nextLevel(picker, stage)`: `{stage, problemId}` for the recap's one-level-up
+  button, or null when that level is not served, offers nothing, or only
+  problems already finished at it. It prefers a problem not worked at any level.
 - `initialStage(picker, selected?)`: `selected` while the course still serves
   it, else the recommended stage.
 - `showsEndedView(state)`: ended with no `recap` and no `report`.

@@ -44,6 +44,7 @@ export default function ApolloStepList({ steps, complete, hints }: Props) {
             </span>
             {complete && <span className="t-label">of {steps.rows.length}</span>}
             <span className="t-label">{current.word}</span>
+            {current.tries && <span className="t-label">{current.tries}</span>}
             <Plus size={16} aria-hidden="true" className="disclosure__mark" />
           </button>
         )}
@@ -81,6 +82,7 @@ function Rows({ steps }: Pick<Props, "steps">) {
             {s.index}. {s.name}
           </span>
           <span className="t-label">{s.word}</span>
+          {s.tries && <span className="t-label">{s.tries}</span>}
         </li>
       ))}
     </ol>

@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -59,6 +59,9 @@ transcript is speech bubbles, in the same style as the opening line: Apollo's
 row with the owl carries the tail); the student's is right-aligned in the
 band colour; a Hoot aside is an outlined bubble (dashed when out of scope)
 under its visible label. "You"/"Apollo" names are visually hidden, not removed.
+
+The composer passes `enterSends`: Enter sends, Shift+Enter is a new line
+([chat-kit](../shared-ui/chat-kit.md)).
 
 **Ask Hoot** (button-gated aside lane): visible only when `askHootAvailable`
 (server mirror of the backend aside gate). "Unsure? Ask Hoot!" is an
