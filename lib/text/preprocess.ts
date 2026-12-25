@@ -42,7 +42,8 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
     }
     if (markdown && (c === "[" || c === "!")) {
       const label = /^!?\[(?:\\.|[^\[\]\n])*\]/.exec(tail)?.[0];
-      if (label) {
+      // A label with maths like "$p=\$3$" is not taken whole: the maths needs its own piece.
+      if (label && !/(?<!\\)\$.*\\\$/.test(label)) {
         let end = i + label.length;
         if (source[end] === "(") {
           let depth = 1, j = end + 1;

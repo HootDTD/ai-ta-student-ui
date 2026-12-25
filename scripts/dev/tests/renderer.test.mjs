@@ -254,6 +254,8 @@ test("a dollar sign escaped inside inline maths stays part of that equation",()=
     ["$t=\\$7$", ["t=\\$7"], ""],
     ["- $t=\\$7$\n- next", ["t=\\$7"], "next"],
     ["| fee |\n|---|\n| $t=\\$7$ |", ["t=\\$7"], "fee"],
+    ["- or [the fee $t=\\$7$ applies] here", ["t=\\$7"], "or [the fee  applies] here"],
+    ["- see [the fee $t=\\$7$](https://e.example) too", ["t=\\$7"], "see the fee  too"],
   ];
   for (const kind of ["model","inline","plain","authored"]) for (const [source,tex,text] of cases) {
     if ((kind==="plain" || kind==="authored") && /^[-|]/.test(source)) continue;   // no markdown in these kinds
