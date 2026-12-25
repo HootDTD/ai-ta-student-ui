@@ -247,7 +247,7 @@ export default function ApolloExamView({
   }
 
   return (
-    <section className="apollo-stage apollo-exam">
+    <section className="apollo-stage apollo-chat apollo-exam">
       <div ref={scrollRef} className="scroller">
         <div className="folio">
           <p className="t-lead apollo-exam__intro">

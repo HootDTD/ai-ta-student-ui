@@ -60,7 +60,8 @@ is the one the next snapshot gives the same row. The Exam's Done is
   guards React strict mode) to replay the stored grade.
 - `onProgressChanged` is called when a report appears.
 
-Layout classes come from `apollo-session.css` and the finish line
+Sent parts are the same student bubbles as the other levels (the section carries
+`apollo-chat`). Layout classes come from `apollo-session.css` and the finish line
 (`chat-dock.md`); `apollo-exam.css` adds the instruction, the receipt line and
 the disabled Submit; it also sets the answer box (five lines, up to 45% of the
 height; three lines on a narrow window).
