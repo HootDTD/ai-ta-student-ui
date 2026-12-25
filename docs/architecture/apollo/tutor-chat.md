@@ -53,7 +53,8 @@ reply that replaces it are one row. The composer is disabled until
   `ApolloRecapPanel` under the transcript. `onProgressChanged` fires once, only
   if the attempt finished while the view was up.
 - A closed, unfinished session is the page's ended view, not this one.
-**`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name, each step's
+**`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name (the heading
+takes focus on arrival), each step's
 outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 `progress`, and a line when `repeat`), the recommendation's reason. The primary
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
