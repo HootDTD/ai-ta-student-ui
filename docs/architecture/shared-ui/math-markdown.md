@@ -41,8 +41,10 @@ math. `react-katex` is no longer used anywhere.
   never red KaTeX error text.
 - `span.katex-display` is a `Display` that becomes focusable (`tabIndex=0`,
   `role="math"`) only when it overflows horizontally.
-- A citation's note opens at its number; `keepInWindow` moves it sideways (with
-  `shiftIntoWindow`) only when the window would cut it.
+- A citation's note is left where the browser opens it when that is beside its
+  number, uncovered and inside the window. Otherwise `placeByNumber` (with
+  `placeNote`) puts it under the number, or above it when the window would cut
+  it. It is measured against the button's text, since the button has no height.
 - Tables are wrapped in a scrollable `.prose-table` region; `pre[data-lang]`;
   `h2[data-section]` slug; links open in a new tab.
 - `prose.css` (components layer) styles `.prose`, `.prose-inline`, `.plain`,

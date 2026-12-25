@@ -7,6 +7,9 @@
 .cite { font-size: inherit; line-height: 0; vertical-align: baseline; position: relative; top: 0; }
 .cite > button { display: inline; font: 400 0.7em/0 var(--mono); vertical-align: super; color: var(--text); background: none; border: 0; padding: 0; margin: 0 0 0 0.06em; position: relative; cursor: pointer; }
 .cite > button::after { content: ""; position: absolute; inset: -8px -6px; }      /* 24px+ target */
+/* Neighbouring targets overlap, so each number stays on top of them over its own glyph. */
+.cite > button::before { content: ""; position: absolute; inset: -7px 0; z-index: 1; }
+.cite .popover { line-height: 1.4; }   /* .cite's own line-height is 0, which stacks a wrapped label */
 .cite > button:hover { color: var(--muted); }
 .main { grid-column:2; }
 .topbar { position:relative; z-index:var(--z-topbar); background:var(--bg); }

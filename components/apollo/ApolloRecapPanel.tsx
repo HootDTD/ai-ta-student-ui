@@ -7,6 +7,7 @@ import MathMarkdown from "@/components/MathMarkdown";
 import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { Meter } from "@/components/ui/Meter";
 import { listProblems, type ApolloDifficulty, type ApolloSessionState } from "@/lib/apollo/api";
+import { focusHeading } from "@/lib/focusHeading";
 import { pickerHref } from "@/lib/apollo/pickerLink";
 import { nextLevel, STAGE_NAMES, type ApolloStageViewProps, type StagePicker, type StageRecap } from "@/lib/apollo/stages";
 
@@ -34,7 +35,7 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
   // The composer leaves as the recap arrives, which would drop keyboard focus to the page.
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
+    if (titleRef.current) focusHeading(titleRef.current);
   }, []);
 
   // What the problem list offers now. Read again after a start that failed, whose list was out of date.

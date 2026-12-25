@@ -26,6 +26,22 @@ export function shiftIntoWindow(left: number, right: number, width: number, gutt
   return Math.max(gutter - left, Math.min(0, width - gutter - right));
 }
 
+type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+
+/** Where to put a citation's note, given where it opened and where its number is, in a window `width` by `height`.
+ *  Null leaves it: beside its number, uncovered, and inside the window. */
+export function placeNote(note: Box, number: Box, width: number, height: number, gutter = 8): { left: number; top: number } | null {
+  const beside = note.left >= number.right - 1 && note.top <= number.bottom + gutter && note.bottom >= number.top - gutter;
+  // A note squeezed for lack of room ends exactly at the window's edge.
+  if (beside && note.top >= 0 && note.right < width - 0.5 && note.bottom <= height) return null;
+  const w = note.right - note.left, h = note.bottom - note.top;
+  const below = number.bottom + 4;
+  return {
+    left: number.left + shiftIntoWindow(number.left, number.left + w, width, gutter),
+    top: below + h <= height - gutter ? below : Math.max(gutter, number.top - 4 - h),
+  };
+}
+
 export function citationNumber(labels: string[], label: string): number {
   const existing = labels.indexOf(label);
   return existing >= 0 ? existing + 1 : labels.push(label);

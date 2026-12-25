@@ -65,8 +65,12 @@ Node (`node --test scripts/dev/tests/`).
   - `externalSourceUrl(value)` — the value when it is an absolute http(s) URL
     that `new URL` parses, without whitespace, quotes or angle brackets, else
     `null` (used by `CitationChip` and the section viewer).
-  - `shiftIntoWindow(left, right, width, gutter?)` — how far to move a citation's
-    note so the window does not cut it; 0 when it fits.
+  - `shiftIntoWindow(left, right, width, gutter?)` — how far to move a box so the
+    window does not cut it; 0 when it fits.
+  - `placeNote(note, number, width, height, gutter?)` — where to put a citation's
+    note: `null` to leave it (beside its number and inside the window; a note
+    ending exactly at the right edge was squeezed and moves), else `{left, top}`
+    below the number, above it when there is no room below.
   - `citationNumber(labels, label)` — 1-based index of `label`, appending it
     if new (first-appearance numbering).
 

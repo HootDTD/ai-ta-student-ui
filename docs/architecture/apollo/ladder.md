@@ -9,7 +9,7 @@ owns:
   - components/apollo/ApolloLadderView.tsx
   - app/styles/apollo-ladder.css
 related: [apollo/api-client, apollo/browse, apollo/error-surface, apollo/session-page, apollo/tutor-chat, apollo/exam-view]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -58,6 +58,8 @@ native radios, one per `picker.available`, with name, one-line description,
 difficulty. [browse.md](browse.md) holds the selection and the list rules.
 
 `apollo-ladder.css` holds the picker, the "Continue" row and the empty stage.
+In the two-column picker (page 900px or wider) "Recommended" and "Finished" share
+the name's line, so the five rows and a "Continue" row fit a 720px window.
 
 **`stageErrors.ts`** (no imports): `STAGE_ERROR_CODES` (the backend's stage
 `error_code` strings), `StageErrorCode` (those plus the client-only

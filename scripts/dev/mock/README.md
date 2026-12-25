@@ -29,10 +29,12 @@ deployment.
 ## Check it
 
 ```bash
-node scripts/dev/mock/verify.mjs                                    # mock only
-node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001       # + pages and /api proxies through Next
-node scripts/dev/mock/verify.mjs --next http://127.0.0.1:3001 --scenarios   # + magic words (~1.5 min)
+node scripts/dev/mock/verify.mjs --mock http://127.0.0.1:8787                               # mock only
+node scripts/dev/mock/verify.mjs --mock http://127.0.0.1:8787 --next http://127.0.0.1:3001  # + pages and /api proxies through Next
+node scripts/dev/mock/verify.mjs --mock http://127.0.0.1:8787 --next http://127.0.0.1:3001 --scenarios   # + magic words (~1.5 min)
 ```
+
+`--mock` has no default, because the check resets the mock it is given.
 
 ## Switches
 
