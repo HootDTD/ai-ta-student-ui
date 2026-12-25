@@ -84,7 +84,7 @@ const LONG_PROBLEM = String.raw`A water treatment plant draws from a reservoir t
 | Inlet pressure | $P_1$ | $220\ \mathrm{kPa}$ |
 | Density | $\rho$ | $1000\ \mathrm{kg/m^3}$ |
 
-First find the speed of the water in the middle section and in the outlet section. Then find the pressure in each of those two sections, and say which section is at the lowest pressure and why. Finally, explain what would happen to the outlet pressure if the plant doubled the inlet speed while every area stayed the same, and check your answer against the units of each term.`;
+First find the speed of the water in the middle section and in the outlet section. Then find the pressure in each of those two sections, and say which section is at the lowest pressure and why. Finally, explain what would happen to the outlet pressure if the plant doubled the inlet speed while every area stayed the same.`;
 
 function snapshot(sess) {
   const problem = sessionProblem(sess);
