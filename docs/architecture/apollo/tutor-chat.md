@@ -65,7 +65,11 @@ counts as.
 
 ## Help in Guided and Coached
 - A hint button (`hintControl`) and "I need more help" (`dropControl`) sit in
-  `Composer`'s `extraActions`, disabled whenever the composer is. They send
+  `Composer`'s `extraActions`, disabled whenever the composer is, and also while
+  `practice.pending` is set (a saved answer with no reply: the backend drops it
+  if a hint or more help goes first). Then `helpHeld` puts "Help is off until
+  your last answer gets a reply." above the composer as both buttons'
+  description; the composer and "Try again" stay enabled. They send
   `hint` or `more_help` through the same `send()` as an answer; "I need more
   help" asks first with `ConfirmInline`. Walkthrough has neither.
 - Focus returns to the control used, or to the composer when it is gone.
@@ -83,7 +87,8 @@ counts as.
 `tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
 `PracticeView`: `hintControl` (label or null), `hintBudget` ("Hints: N of M
 left" in the step header where there is a limit; once it is spent a disabled "No
-hints left" stands where the button was), `dropControl(practice,
+hints left" stands where the button was), `helpHeld(practice, sending)` (that
+reason, or null; null while a turn runs), `dropControl(practice,
 STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
 `stepList` (title, rows and their words).
 
