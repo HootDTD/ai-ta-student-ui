@@ -6,7 +6,7 @@ owns:
   - app/styles/prose.css
   - app/styles/math.css
 related: [shared-ui/text-preprocessing, shared-ui/chat-kit, shared-ui/citation-chip, hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/report-panel]
-last_verified: 2026-12-19
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -24,12 +24,13 @@ math. `react-katex` is no longer used anywhere.
   | `"model"` (default) | LLM prose (Hoot answers, Apollo/aside replies, report narrative) | `<div class="prose">`: `react-markdown` + `remark-math` + `remark-gfm` + KaTeX. `[Title, p. N]` markers (and the page-less `[Title, §8.2]` shape of web sources) become numbered `sup.cite > button` notes (label in a small popover on focus/click) and, unless `notes={false}` or `streaming`, a trailing `section.sources` row of boxed, numbered source chips (same markup as `CitationChip`, labels only). A trailing `Citations: [...]` line is stripped. |
   | `"inline"` | short LLM strings inside a sentence/label | `<span class="prose-inline">`, block elements flattened, so it is safe inside `<p>`, `<li>`, buttons, headings. Runs `upgradeAuthored` first, so a feedback line with ASCII math and no TeX is typeset too |
   | `"plain"` | anything the student typed, machine text | `<span class="plain">`: no markdown; characters and line breaks kept; math only inside explicit `$..$` / `\(..\)` / `\[..\]` |
-  | `"authored"` | problem statements, reference text, topic/concept names | `plain` after `upgradeAuthored` (typesets the ASCII math inside the prose) |
+  | `"authored"` | problem statements, reference text, topic/concept names | `plain` after `upgradeAuthored` (typesets the ASCII math inside the prose); an escaped `\$` shows as `$` |
   `streaming` withholds an unterminated `$`, `$$`, `\(`, `\[` or `\begin{..}`
   at the tail (a `pending` piece) until it closes. `skipHtml` is on.
 - named `normalizeMath(source, inline?, streaming?, labels?, prefix?)` —
   tokenizes, numbers citations into `labels`, promotes lone/display math to
-  `$$` blocks (indented inside list items). Renderer-internal; no other module
+  `$$` blocks (indented inside list items), and puts a space between two inline
+  equations written back to back. Renderer-internal; no other module
   imports it.
 - named `citationLabels(text)` — distinct citation labels in numeral order
   (used by `chat/SourceNotes`).

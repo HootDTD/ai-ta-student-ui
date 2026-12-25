@@ -115,7 +115,11 @@ export function normalizeMath(source: string, inline = false, streaming = false,
         const indent = list ? " ".repeat(left.length) : left.match(/^ */)![0];
         const block = "$$\n" + p.value + "\n$$";
         out += list ? block.replace(/\n/g, "\n" + indent) + "\n" : "\n\n" + block.replace(/^/gm, indent) + "\n\n";
-      } else out += mathMarkdown(p, inline);
+      } else {
+        // Two equations written back to back would run their dollars together.
+        if (pieces[index-1]?.type === "inline") out += " ";
+        out += mathMarkdown(p, inline);
+      }
     } else out += p.value;
   }
   return out;
@@ -142,7 +146,7 @@ function MathMarkdown({ children, kind = "model", streaming = false, notes = tru
     return <span className="plain">{tokenize(source, false, streaming).map((p,i) =>
       p.type === "inline" || p.type === "display"
         ? <ReactMarkdown key={i} components={{...components, p: ({children}) => <>{children}</>}} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{mathMarkdown(p)}</ReactMarkdown>
-        : p.type === "pending" ? null : p.value)}</span>;
+        : p.type === "pending" ? null : kind === "authored" && p.value === "\\$" ? "$" : p.value)}</span>;
   }
   let prefix = cite ? "#hoot-source-" : "";
   while (prefix && children.includes(prefix)) prefix += "-";
