@@ -15,6 +15,8 @@
     "app/api/apollo/sessions/[id]/end/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/exam/message/route.ts": "apollo/exam-view",
     "app/api/apollo/sessions/[id]/next/route.ts": "apollo/session-proxies",
+    "app/api/apollo/sessions/[id]/practice/turn/route.ts": "apollo/tutor-chat",
+    "app/api/apollo/sessions/[id]/practice/turn/stream/route.ts": "apollo/tutor-chat",
     "app/api/apollo/sessions/[id]/restart_problem/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/retry/route.ts": "apollo/session-proxies",
     "app/api/apollo/sessions/[id]/route.ts": "apollo/session-proxies",
@@ -85,6 +87,7 @@
     "components/apollo/ApolloLadderView.tsx": "apollo/ladder",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
     "components/apollo/ApolloProgressCard.tsx": "apollo/progress-card",
+    "components/apollo/ApolloRecapPanel.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
@@ -132,10 +135,13 @@
     "lib/apollo/chatStream.ts": "apollo/api-client",
     "lib/apollo/examApi.ts": "apollo/exam-view",
     "lib/apollo/pickerLink.ts": "apollo/exam-view",
+    "lib/apollo/practiceApi.ts": "apollo/tutor-chat",
     "lib/apollo/reviewPointer.ts": "apollo/report-panel",
     "lib/apollo/stageErrors.ts": "apollo/ladder",
     "lib/apollo/stageStart.ts": "apollo/ladder",
     "lib/apollo/stages.ts": "apollo/ladder",
+    "lib/apollo/tutorStream.ts": "apollo/tutor-chat",
+    "lib/apollo/tutorTurn.ts": "apollo/tutor-chat",
     "lib/flags.ts": "shell/feature-flags",
     "lib/motion.ts": "shell/layout-and-design-system",
     "lib/source/highlight.ts": "shared-ui/citation-chip",
@@ -342,11 +348,17 @@
     "apollo/tutor-chat": {
       "path": "docs/architecture/apollo/tutor-chat.md",
       "kind": "leaf",
-      "description": "ApolloTutorChat, the practice view for stages 1 to 3",
+      "description": "ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies",
       "owns": [
         "components/apollo/ApolloTutorChat.tsx",
+        "components/apollo/ApolloRecapPanel.tsx",
         "app/styles/apollo-tutor.css",
-        "app/styles/apollo-recap.css"
+        "app/styles/apollo-recap.css",
+        "lib/apollo/practiceApi.ts",
+        "lib/apollo/tutorStream.ts",
+        "lib/apollo/tutorTurn.ts",
+        "app/api/apollo/sessions/[id]/practice/turn/route.ts",
+        "app/api/apollo/sessions/[id]/practice/turn/stream/route.ts"
       ]
     },
     "hoot/_index": {
