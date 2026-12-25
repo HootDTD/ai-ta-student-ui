@@ -1,3 +1,5 @@
+import { citationLabel } from "./citations";
+
 // "pending": an unterminated math span at the tail of a streaming message. Renderers withhold it
 // (display nothing) until it closes; once streaming ends it tokenizes normally, so nothing is lost.
 export type Piece = { type: "text" | "protected" | "literal" | "inline" | "display" | "bracket" | "pending"; value: string };
@@ -42,8 +44,9 @@ export function tokenize(source: string, markdown = true, streaming = false): Pi
     }
     if (markdown && (c === "[" || c === "!")) {
       const label = /^!?\[(?:\\.|[^\[\]\n])*\]/.exec(tail)?.[0];
-      // A label with maths like "$p=\$3$" is not taken whole: the maths needs its own piece.
-      if (label && !/(?<!\\)\$.*\\\$/.test(label)) {
+      // A label with maths like "$p=\$3$" is not taken whole, as the maths needs its own piece.
+      // A citation marker always is: a split one loses its source.
+      if (label && (citationLabel(label) !== null || !/(?<!\\)\$.*\\\$/.test(label))) {
         let end = i + label.length;
         if (source[end] === "(") {
           let depth = 1, j = end + 1;

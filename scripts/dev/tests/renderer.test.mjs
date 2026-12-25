@@ -8,7 +8,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import katex from "katex";
 import { upgradeAuthored, symbolicToTex } from "../../../lib/text/asciiMath.ts";
-import { tokenize } from "../../../lib/text/preprocess.ts";
 import { citationLabel, externalSourceUrl } from "../../../lib/text/citations.ts";
 
 // Load the actual TSX entry points. Node strips types but does not compile JSX.
@@ -26,7 +25,8 @@ registerHooks({
     return {source,format:"module",shortCircuit:true};
   }
 });
-const {default: Markdown} = await import("../../../components/MathMarkdown.tsx");
+const {default: Markdown, citationLabels} = await import("../../../components/MathMarkdown.tsx");
+const {tokenize} = await import("../../../lib/text/preprocess.ts");   // its imports need the resolve hook
 const html = (text,kind="model",streaming=false) => renderToStaticMarkup(React.createElement(Markdown,{kind,streaming},text));
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json",import.meta.url)));
 const equations = s => (s.match(/class="katex"/g) ?? []).length;
@@ -299,4 +299,21 @@ test("ordinary maths, delimiter forms and code are passed through as written",()
   assert.equal(displays(result),2);
   assert.ok(result.includes("<code>$y=\\$7$</code>"));
   assert.ok(result.includes("<code>$z=\\$4$\n</code>"));
+});
+
+test("a citation marker is kept whole whatever dollars its title holds",()=>{
+  for (const label of ["From $5 to \\$9, p. 12","Budget $p=\\$3$, p. 12","Earning $5 a day, p. 12","Fees $p=\\$3$, §8.2"]) {
+    const source = "See ["+label+"] ok";
+    assert.deepEqual(citationLabels(source),[label]);
+    for (const kind of ["model","inline"]) assert.ok(html(source,kind).includes('aria-label="Source 1: '+label+'"'),kind+": "+source);
+    assert.match(html(source),/<section class="sources">/);
+  }
+});
+
+test("two dollar equations written with no space between them are both typeset",()=>{
+  for (const kind of ["model","inline","plain","authored"]) {
+    const result = html("So $p=\\$3$$q=\\$2$ here.",kind);
+    assert.doesNotMatch(result,/katex-error|math-literal/,kind);
+    assert.deepEqual(typeset(result).tex,["p=\\$3","q=\\$2"],kind);
+  }
 });

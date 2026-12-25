@@ -29,7 +29,8 @@ math. `react-katex` is no longer used anywhere.
   at the tail (a `pending` piece) until it closes. `skipHtml` is on.
 - named `normalizeMath(source, inline?, streaming?, labels?, prefix?)` —
   tokenizes, numbers citations into `labels`, promotes lone/display math to
-  `$$` blocks (indented inside list items). Renderer-internal; no other module
+  `$$` blocks (indented inside list items), and puts a space between two inline
+  equations written back to back. Renderer-internal; no other module
   imports it.
 - named `citationLabels(text)` — distinct citation labels in numeral order
   (used by `chat/SourceNotes`).

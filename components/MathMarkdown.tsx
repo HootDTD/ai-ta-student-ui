@@ -115,7 +115,11 @@ export function normalizeMath(source: string, inline = false, streaming = false,
         const indent = list ? " ".repeat(left.length) : left.match(/^ */)![0];
         const block = "$$\n" + p.value + "\n$$";
         out += list ? block.replace(/\n/g, "\n" + indent) + "\n" : "\n\n" + block.replace(/^/gm, indent) + "\n\n";
-      } else out += mathMarkdown(p, inline);
+      } else {
+        // Two equations written back to back would run their dollars together.
+        if (pieces[index-1]?.type === "inline") out += " ";
+        out += mathMarkdown(p, inline);
+      }
     } else out += p.value;
   }
   return out;

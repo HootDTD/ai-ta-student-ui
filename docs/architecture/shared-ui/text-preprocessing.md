@@ -32,7 +32,8 @@ Node (`node --test scripts/dev/tests/`).
     remark-math has no escapes, so inside a single-`$` span the `\$` would
     close the equation and set the prose after it as math. For the same reason a
     `[...]` or link label with such math in it is tokenized through, not taken
-    whole.
+    whole, unless `citationLabel` recognizes it: a citation marker always stays
+    one piece.
 - **`asciiMath.ts`**
   - `symbolicToTex(source)` — (used by `upgradeAuthored` and the renderer tests) translates a SymPy-style / ASCII expression
     (`**`, `<=`, `sqrt`, `sin`, …) to TeX, or `null` when any token is outside
