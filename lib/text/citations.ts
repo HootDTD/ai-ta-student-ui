@@ -20,6 +20,12 @@ export function externalSourceUrl(value: unknown): string | null {
   }
 }
 
+/** How far to move a box spanning `left` to `right` so a window `width` wide does not cut it; 0 if it fits. */
+export function shiftIntoWindow(left: number, right: number, width: number, gutter = 8): number {
+  if (left >= 0 && right <= width) return 0;
+  return Math.max(gutter - left, Math.min(0, width - gutter - right));
+}
+
 export function citationNumber(labels: string[], label: string): number {
   const existing = labels.indexOf(label);
   return existing >= 0 ? existing + 1 : labels.push(label);

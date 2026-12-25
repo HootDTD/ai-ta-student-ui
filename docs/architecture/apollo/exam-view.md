@@ -8,7 +8,7 @@ owns:
   - lib/apollo/examApi.ts
   - lib/apollo/pickerLink.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/report-panel, apollo/grading-progress]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -60,9 +60,11 @@ is the one the next snapshot gives the same row. The Exam's Done is
   guards React strict mode) to replay the stored grade.
 - `onProgressChanged` is called when a report appears.
 
-Layout classes come from `apollo-session.css` and the finish line
+Sent parts are the same student bubbles as the other levels (the section carries
+`apollo-chat`). Layout classes come from `apollo-session.css` and the finish line
 (`chat-dock.md`); `apollo-exam.css` adds the instruction, the receipt line and
-the disabled Submit.
+the disabled Submit; it also sets the answer box (five lines, up to 45% of the
+height; three lines on a narrow window).
 
 ## Picker link
 `lib/apollo/pickerLink.ts`, pure, for any view that sends the student to the
@@ -98,7 +100,9 @@ Manual checks (the view has no automated tests; `set?speed=1&grade=9000`):
 - Never POST `/done` to check on a grade; only Submit and the one replay do.
 - The draft lives in a `draftStore` ref because the composer is unmounted while
   waiting; a failed grade returns it.
-- Call `onHasConversation` on mount and on every change: the page does not reset
-  it when the session changes.
+- Call `onConversationAction` when the student acts and when the recap or
+  report first shows: the narrow-screen problem closes on it. For an action it is
+  the first thing the handler does; from an effect it goes through
+  `queueMicrotask` ([problem-panel.md](problem-panel.md)).
 - The Exam's new fetcher files AND proxy route files (`exam/message`)
   are owned here, not in `apollo/session-proxies`.

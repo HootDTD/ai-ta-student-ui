@@ -9,7 +9,7 @@ owns:
   - components/apollo/ApolloLadderView.tsx
   - app/styles/apollo-ladder.css
 related: [apollo/api-client, apollo/browse, apollo/error-surface, apollo/session-page, apollo/tutor-chat, apollo/exam-view]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -38,9 +38,8 @@ it is sent. A payload with no `stages` / `stage` key is a course with stages off
   it, else the recommended stage.
 - `showsEndedView(state)`: ended with no `recap` and no `report`.
   `endedSentence(state)`: `closed.reason`, else the fixed sentence.
-  `collapsesProblem(state, hasConversation)`: a conversation, recap or report.
 - `ApolloStageViewProps`: what every stage view is given (`sessionId`, `state`,
-  `reload`, `startStage`, `onEnd`, `onBackToProblems`, `onHasConversation`,
+  `reload`, `startStage`, `onEnd`, `onBackToProblems`, `onConversationAction`,
   `onProgressChanged`, `busy`, `error`, `onDismissError`).
 
 **`ApolloLadderView({stage, children, ...ApolloStageViewProps})`**: the only
@@ -60,7 +59,8 @@ difficulty. [browse.md](browse.md) holds the selection and the list rules.
 **`stageErrors.ts`** (no imports): `STAGE_ERROR_CODES` (the backend's stage
 `error_code` strings), `StageErrorCode` (those plus the client-only
 `stage_echo_mismatch`), `isStageErrorCode`, `stageErrorTitle(code)`,
-`stageErrorDetail(code, extra)`. Every code has its own copy. Only
+`stageErrorDetail(code, extra)`,
+`transportDetail(error, unsent)` (see [error-surface.md](error-surface.md)). Every code has its own copy. Only
 `tutor_unavailable` reads `extra`: `student_message` null means nothing was
 saved.
 

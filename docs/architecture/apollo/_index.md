@@ -24,7 +24,8 @@ owl and wait line live in `shell/` and `shared-ui/`.
 | [chat-dock.md](chat-dock.md) | Turn wait body, coverage tally, finish line, apollo-session.css |
 | [echo-guard.md](echo-guard.md) | echoGuard.ts copied-reply detector |
 | [grading-progress.md](grading-progress.md) | ApolloGradingProgress staged Done wait |
-| [problem-panel.md](problem-panel.md) | ApolloProblemPanel problem band |
+| [problem-panel.md](problem-panel.md) | ApolloProblemPanel problem pane and narrow bar |
+| [session-layout.md](session-layout.md) | apollo-layout.css: two-pane grid, scrolling panes |
 | [progress-card.md](progress-card.md) | ApolloProgressCard XP/level figures |
 | [report-panel.md](report-panel.md) | ApolloReportPanel band-only scorecard |
 | [coverage-celebrations.md](coverage-celebrations.md) | Running-head roll + covered-topics list |

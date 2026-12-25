@@ -49,6 +49,7 @@
     "app/styles/apollo-browse.css": "apollo/browse",
     "app/styles/apollo-exam.css": "apollo/exam-view",
     "app/styles/apollo-ladder.css": "apollo/ladder",
+    "app/styles/apollo-layout.css": "apollo/session-layout",
     "app/styles/apollo-progress.css": "apollo/progress-page",
     "app/styles/apollo-recap.css": "apollo/tutor-chat",
     "app/styles/apollo-report.css": "apollo/report-panel",
@@ -90,6 +91,7 @@
     "components/apollo/ApolloRecapPanel.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
+    "components/apollo/ApolloStepList.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
     "components/apollo/ApolloTurnWait.tsx": "apollo/chat-dock",
     "components/apollo/ApolloTutorChat.tsx": "apollo/tutor-chat",
@@ -136,6 +138,7 @@
     "lib/apollo/examApi.ts": "apollo/exam-view",
     "lib/apollo/pickerLink.ts": "apollo/exam-view",
     "lib/apollo/practiceApi.ts": "apollo/tutor-chat",
+    "lib/apollo/problemBlocks.ts": "apollo/problem-panel",
     "lib/apollo/reviewPointer.ts": "apollo/report-panel",
     "lib/apollo/stageErrors.ts": "apollo/ladder",
     "lib/apollo/stageStart.ts": "apollo/ladder",
@@ -281,9 +284,10 @@
     "apollo/problem-panel": {
       "path": "docs/architecture/apollo/problem-panel.md",
       "kind": "leaf",
-      "description": "ApolloProblemPanel full-bleed problem band with optional two-line clamp",
+      "description": "ApolloProblemPanel, the problem pane beside the conversation and the narrow-screen problem bar",
       "owns": [
-        "components/apollo/ApolloProblemPanel.tsx"
+        "components/apollo/ApolloProblemPanel.tsx",
+        "lib/apollo/problemBlocks.ts"
       ]
     },
     "apollo/progress-card": {
@@ -312,6 +316,14 @@
         "components/apollo/ApolloReportPanel.tsx",
         "lib/apollo/reviewPointer.ts",
         "app/styles/apollo-report.css"
+      ]
+    },
+    "apollo/session-layout": {
+      "path": "docs/architecture/apollo/session-layout.md",
+      "kind": "leaf",
+      "description": "apollo-layout.css, the two-pane Apollo session grid and the problem pane",
+      "owns": [
+        "app/styles/apollo-layout.css"
       ]
     },
     "apollo/session-page": {
@@ -352,6 +364,7 @@
       "description": "ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies",
       "owns": [
         "components/apollo/ApolloTutorChat.tsx",
+        "components/apollo/ApolloStepList.tsx",
         "components/apollo/ApolloRecapPanel.tsx",
         "app/styles/apollo-tutor.css",
         "app/styles/apollo-recap.css",
@@ -667,6 +680,7 @@
         "apollo/progress-card",
         "apollo/progress-page",
         "apollo/report-panel",
+        "apollo/session-layout",
         "apollo/session-page",
         "apollo/session-proxies",
         "apollo/top-bar",

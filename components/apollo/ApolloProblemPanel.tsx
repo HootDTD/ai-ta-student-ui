@@ -1,83 +1,113 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { Plus } from "lucide-react";
 
 import type { ApolloProblem } from "@/lib/apollo/api";
+import { problemBlocks, type ProblemBlock } from "@/lib/apollo/problemBlocks";
 import MathMarkdown from "@/components/MathMarkdown";
+
+/** The slot under the statement that a stage view may portal into. */
+export const PROBLEM_ASIDE_ID = "apollo-problem-aside";
 
 interface Props {
   problem: ApolloProblem | null;
-  // Additive: once the first turn exists the band collapses to a two-line
-  // clamp (DESIGN.md 4.6.1). Omitted ⇒ always expanded.
-  collapsed?: boolean;
+  ref?: Ref<ProblemPanelHandle>;
+}
+
+export interface ProblemPanelHandle {
+  /** Closes the narrow-screen problem. Call it before updating the conversation, and never while React renders. */
+  close(): void;
 }
 
 /**
- * The full-bleed problem band between the top bar and the scroller. It is a
- * grid row of the shell, never inside the scroller, so it never scrolls away.
+ * The problem, whole: a pane beside the conversation on a wide screen, and a bar
+ * under the top bar that opens over the transcript on a narrow one. Which of the
+ * two it is, CSS decides.
  */
-export default function ApolloProblemPanel({ problem, collapsed = false }: Props) {
+export default function ApolloProblemPanel({ problem, ref }: Props) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
-  // Natural height of the statement, fed to CSS so the collapse to two lines
-  // is a clipped max-height fold from the real height (line-clamp would snap).
-  const innerRef = useRef<HTMLDivElement>(null);
-  const [fullPx, setFullPx] = useState<number | null>(null);
-  useEffect(() => {
-    const el = innerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setFullPx(Math.ceil(el.offsetHeight)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [problem]);
-  if (!problem) {
-    return (
-      <section className="band apollo-problem" data-collapsed="false">
-        <div className="folio">
-          <div className="row">
-            <div className="row__label t-label">Problem</div>
-            <div className="row__body">
-              <p className="t-small">No problem loaded yet.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
+  const barRef = useRef<HTMLButtonElement>(null);
+
+  // Committed at once, ahead of the caller's own updates: rows that re-render while the transcript
+  // is still collapsed would slide up from there.
+  useImperativeHandle(ref, () => ({ close: () => flushSync(() => setOpen(false)) }), []);
+
+  function toggle() {
+    // Closes the on-screen keyboard, which would otherwise leave the problem almost no room.
+    const active = document.activeElement;
+    if (active instanceof HTMLTextAreaElement && window.matchMedia("(pointer: coarse)").matches) active.blur();
+    setOpen((v) => !v);
   }
-  const clamped = collapsed && !open;
+
   return (
     <section
-      className="band apollo-problem"
-      data-collapsed={collapsed ? "true" : "false"}
-      data-open={collapsed && open ? "true" : undefined}
+      className="apollo-problem"
+      aria-label="Problem"
+      data-open={open}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        setOpen(false);
+        barRef.current?.focus();
+      }}
     >
-      <div className="folio">
-        <div className="row">
-          <div className="row__label t-label">Problem</div>
-          <div className="row__body apollo-problem__body">
-            <div id={bodyId} className="apollo-problem__text t-lead t-lead--ink" data-clamped={clamped}
-              style={fullPx == null ? undefined : ({ "--problem-full": `${fullPx}px` } as React.CSSProperties)}
-            >
-              <div ref={innerRef}>
-                <MathMarkdown kind="authored">{problem.problem_text}</MathMarkdown>
-              </div>
-            </div>
-            {collapsed && (
-              <button
-                type="button"
-                className="icon-btn icon-btn--sm apollo-problem__toggle"
-                aria-expanded={open}
-                aria-controls={bodyId}
-                aria-label={open ? "Show less of the problem" : "Show full problem"}
-                onClick={() => setOpen((v) => !v)}
-              >
-                <Plus size={16} aria-hidden="true" className="disclosure__mark" />
-              </button>
-            )}
-          </div>
+      <button
+        ref={barRef}
+        type="button"
+        className="apollo-problem__bar"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        aria-label={open ? "Hide problem" : "Show full problem"}
+        onClick={toggle}
+      >
+        <span className="t-label">Problem</span>
+        <span className="apollo-problem__peek">
+          {problem && <MathMarkdown kind="authored">{problem.problem_text.split("\n")[0]}</MathMarkdown>}
+        </span>
+        <Plus size={16} aria-hidden="true" className="disclosure__mark" />
+      </button>
+      <div id={bodyId} className="apollo-problem__scroll">
+        <h2 className="apollo-problem__label t-label">Problem</h2>
+        <div className="apollo-problem__text">
+          {problem ? (
+            problemBlocks(problem.problem_text).map((block, i) => <Block key={i} block={block} />)
+          ) : (
+            <p className="t-small">No problem loaded yet.</p>
+          )}
         </div>
       </div>
+      <div id={PROBLEM_ASIDE_ID} className="apollo-problem__aside" />
     </section>
+  );
+}
+
+function Block({ block }: { block: ProblemBlock }) {
+  if (block.kind === "text") return <MathMarkdown kind="authored">{block.text}</MathMarkdown>;
+  const cell = (text: string) => <MathMarkdown kind="authored">{text}</MathMarkdown>;
+  return (
+    <div className="prose">
+      <div className="prose-table" role="region" tabIndex={0} aria-label="Table">
+        <table>
+          <thead>
+            <tr>
+              {block.head.map((text, i) => (
+                <th key={i} align={block.align[i]}>{cell(text)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((text, j) => (
+                  <td key={j} align={block.align[j]}>{cell(text)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

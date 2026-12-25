@@ -4,7 +4,7 @@ description: ApolloCoverageCelebrations running-head roll and covered-topics che
 owns:
   - components/apollo/ApolloCoverageCelebrations.tsx
 related: [apollo/session-page, apollo/chat-dock, apollo/api-client, shell/app-chrome]
-last_verified: 2026-12-06
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -16,7 +16,8 @@ mounted in the session page with the same props.
 ## Interface
 default `ApolloCoverageCelebrations({celebrating, covered})`, both
 `CoverageCelebration[]`; `CoverageCelebration = {eventId: number,
-displayName: string}` (type exported here).
+displayName: string}` (type exported here). Also exports `useElementById(id)`,
+the portal-target lookup the tutor's step list reuses.
 
 ## Data flow
 - `celebrating` → portalled into `#running-head` (`shell/app-chrome`): an

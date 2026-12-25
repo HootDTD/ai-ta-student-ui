@@ -4,8 +4,8 @@ description: Apollo session page orchestrator (ApolloPageClient) and its layout
 owns:
   - app/apollo/page.tsx
   - app/apollo/ApolloPageClient.tsx
-related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
-last_verified: 2026-12-24
+related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/session-layout, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -32,19 +32,25 @@ is fired **in parallel** with `getSessionState`, each with its own handler
 (session error → `ApolloErrorSurface`; progress error → silent
 `setProgress(null)`). Do not fold them into a `Promise.all`.
 
-Layout: `.shell.apollo-session > .main.apollo-main[data-apollo-level]` grid:
-`ApolloTopBar` (running head = humanized concept id + difficulty; actions =
-"Start over", which moves
-into the menu below 680px via `mobileActions`), `ApolloProblemPanel`
-(`collapsed` once the chat has turns or a report shows), then one stage cell
-(the grid's `1fr` row, so the chat dock is pinned to the bottom) where chat
-and report cross-fade (the report page is `--report-w` wide, not the folio;
-see [report-panel.md](report-panel.md)) (`AnimatePresence`, keys include `attemptNonce`). There is no
+Layout: `.shell.apollo-session > .main.apollo-main[data-apollo-level]`
+([session-layout.md](session-layout.md)): `ApolloTopBar` (running head =
+stage name (stages other than 4), humanized concept id, difficulty; actions = "Start over", which moves into the
+menu below 680px via `mobileActions`), `ApolloProblemPanel` (a pane beside the
+conversation, or a bar above it), then one stage cell where chat and report
+cross-fade (`AnimatePresence`, keys include `attemptNonce`). There is no
 knowledge/"Understanding" panel (removed at the owner's request).
 `ApolloCoverageCelebrations` is mounted once and portals into the top bar
 and dock. Loading is `<WaitLine text="Loading session…">`; the ended view
 shows a sleeping owl, "Session ended", and a button to `/apollo` under
 `APOLLO_ONLY` ("Browse problems") or `/` ("Return to Hoot").
+
+"Problems" in the top bar and every "Back to problems" go to this concept's list
+(`pickerHref` with the session's concept, stage and difficulty).
+
+`closeProblem` calls the panel's `close()` handle: views get it as
+`onConversationAction` and call it first thing when the student sends or
+submits, and the page calls it (in a microtask) when a report arrives. `app/apollo/page.tsx` exports a `viewport` with
+`interactiveWidget: "resizes-content"`.
 
 Done path: "I'm done teaching" → `finishTeaching(sessionId)` **or** chat-detected
 `intent_executed` (`onDoneFromChat`) → swaps chat for `ApolloReportPanel` and
@@ -63,13 +69,12 @@ top of the stage.
 `ApolloLadderView` ([ladder.md](ladder.md)) with the chat/report block as its
 children. For stages other than 4: no "Start over" (bar or menu), no
 celebrations, no `ApolloChat` or report panel (so retry, next and restart are
-unreachable), and the stage name ends the running head.
+unreachable), and the stage name leads the running head.
 - `reload()` re-reads the snapshot; `onProgressChanged` refetches progress.
   Both drop an answer for a session or class no longer open, and both are
   stable per session / class.
 - `startStage()` uses `startStageFromSnapshot`, then replaces the URL; a
   failure goes to `error`. It does nothing once the session has changed.
-- The problem panel also collapses when the snapshot has a `recap` or `report`.
 - An ended session with a `recap` or `report` shows the live layout. Otherwise
   the ended view shows `closed.reason` in place of its fixed sentence.
 

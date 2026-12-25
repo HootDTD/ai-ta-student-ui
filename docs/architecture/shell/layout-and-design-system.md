@@ -11,7 +11,7 @@ owns:
   - app/styles/shell.css
   - lib/motion.ts
 related: [shell/theme-and-motion, shell/app-chrome, shared-ui/ui-primitives, shared-ui/owl, shared-ui/wait-line, shared-ui/math-markdown, shell/session-refresh]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -57,7 +57,8 @@ Surface/feature stylesheets are owned by their leaves: `primitives.css`
 (apollo/report-panel), `apollo-browse.css` (apollo/browse),
 `apollo-progress.css` (apollo/progress-page), `apollo-ladder.css`
 (apollo/ladder), `apollo-tutor.css` and `apollo-recap.css` (apollo/tutor-chat),
-`apollo-exam.css` (apollo/exam-view).
+`apollo-exam.css` (apollo/exam-view), and last `apollo-layout.css`
+(apollo/session-layout), which re-sizes the Apollo session's shared roles.
 
 ## Visual language
 - **Flat paper and ink.** Light page `--bg #ece3d2`, band `--bg-soft`, paper

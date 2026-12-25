@@ -20,7 +20,6 @@ import {
 } from "@/lib/apollo/api";
 import {
   STAGE_NAMES,
-  collapsesProblem,
   endedSentence,
   sessionStage,
   showsEndedView,
@@ -28,14 +27,14 @@ import {
 } from "@/lib/apollo/stages";
 import { startStageFromSnapshot } from "@/lib/apollo/stageStart";
 import ApolloBrowse from "@/components/apollo/ApolloBrowse";
-import { pickerTarget } from "@/lib/apollo/pickerLink";
+import { pickerHref, pickerTarget } from "@/lib/apollo/pickerLink";
 import ApolloChat, { readGradedCoverage } from "@/components/apollo/ApolloChat";
 import ApolloCoverageCelebrations, {
   type CoverageCelebration,
 } from "@/components/apollo/ApolloCoverageCelebrations";
 import ApolloErrorSurface from "@/components/apollo/ApolloErrorSurface";
 import ApolloLadderView from "@/components/apollo/ApolloLadderView";
-import ApolloProblemPanel from "@/components/apollo/ApolloProblemPanel";
+import ApolloProblemPanel, { type ProblemPanelHandle } from "@/components/apollo/ApolloProblemPanel";
 import ApolloReportPanel from "@/components/apollo/ApolloReportPanel";
 import ApolloTopBar from "@/components/apollo/ApolloTopBar";
 import { APOLLO_ONLY } from "@/lib/flags";
@@ -68,8 +67,23 @@ function SessionShell({
   level?: number;
   after?: React.ReactNode;
 }) {
+  const shellRef = useRef<HTMLDivElement>(null);
+  // Where the keyboard only covers the page (iOS), the shell follows the visible height instead.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const shell = shellRef.current;
+    if (!view || !shell || !window.matchMedia("(pointer: coarse)").matches) return;
+    const fit = () => {
+      // Pinch zoom shrinks the visual viewport too, and must not shrink the layout.
+      if (view.scale > 1.01 || Math.round(view.height) >= window.innerHeight) shell.style.removeProperty("--apollo-h");
+      else shell.style.setProperty("--apollo-h", `${view.height}px`);
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    return () => view.removeEventListener("resize", fit);
+  }, []);
   return (
-    <div className="shell apollo-session">
+    <div ref={shellRef} className="shell apollo-session">
       <div className="main apollo-main" data-apollo-level={level}>
         {children}
         <AnimatePresence initial={false}>
@@ -120,9 +134,13 @@ export default function ApolloPageClient() {
   const seenCoveredNamesRef = useRef(new Set<string>());
   const celebrationIdRef = useRef(0);
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // Presentation only: whether the live transcript has a turn (collapses the
-  // problem band). Reported by ApolloChat.
-  const [chatHasTurns, setChatHasTurns] = useState(false);
+  // Presentation only: the narrow-screen problem gets out of the way of every student action in
+  // the conversation, and of an arriving report.
+  const problemRef = useRef<ProblemPanelHandle>(null);
+  const closeProblem = useCallback(() => problemRef.current?.close(), []);
+  useEffect(() => {
+    if (report) queueMicrotask(closeProblem);   // close() cannot flush from inside an effect
+  }, [report, closeProblem]);
 
   useEffect(() => {
     return () => celebrationTimersRef.current.forEach(clearTimeout);
@@ -441,12 +459,20 @@ export default function ApolloPageClient() {
     );
   }
 
+  // This concept's problem list, not the course's concept cards.
+  const problemsHref = pickerHref({
+    classId,
+    conceptId: state.concept_id,
+    stage: state.stage,
+    difficulty: state.problem?.difficulty,
+  });
+
   if (showsEndedView(state)) {
     return (
       <SessionShell>
         <ApolloTopBar
           classId={classId}
-          onBack={() => router.push(`/apollo?class=${classId}`)}
+          onBack={() => router.push(problemsHref)}
           backLabel="Back to problems"
           maxWidthClassName="max-w-4xl"
         />
@@ -483,10 +509,11 @@ export default function ApolloPageClient() {
   const stage = sessionStage(state);
   const teachApollo = stage === 4;
   const levelForAvatar = progress?.level ?? 1;
+  // The level comes first: a narrow bar cuts the end off.
   const runningHead = [
+    teachApollo ? "" : STAGE_NAMES[stage],
     humanize(state.problem?.concept_id ?? state.concept_cluster_id),
     humanize(state.problem?.difficulty),
-    teachApollo ? "" : STAGE_NAMES[stage],
   ]
     .filter(Boolean)
     .join(" · ");
@@ -505,7 +532,7 @@ export default function ApolloPageClient() {
     >
       <ApolloTopBar
         classId={classId}
-        onBack={() => router.push(`/apollo?class=${classId}`)}
+        onBack={() => router.push(problemsHref)}
         backLabel="Back to problems"
         maxWidthClassName="max-w-3xl"
         runningHead={runningHead}
@@ -535,10 +562,7 @@ export default function ApolloPageClient() {
           </>
         }
       />
-      <ApolloProblemPanel
-        problem={state.problem}
-        collapsed={collapsesProblem(state, !!report || chatHasTurns)}
-      />
+      <ApolloProblemPanel problem={state.problem} ref={problemRef} />
       <div className="apollo-stage-wrap">
         <ApolloLadderView
           stage={stage}
@@ -547,8 +571,8 @@ export default function ApolloPageClient() {
           reload={reload}
           startStage={startStage}
           onEnd={() => void handleEnd()}
-          onBackToProblems={() => router.push(`/apollo?class=${classId}`)}
-          onHasConversation={setChatHasTurns}
+          onBackToProblems={() => router.push(problemsHref)}
+          onConversationAction={closeProblem}
           onProgressChanged={refreshProgress}
           busy={busy}
           error={error}
@@ -620,7 +644,7 @@ export default function ApolloPageClient() {
                   onDoneFromChat={(result) => setReport(result)}
                   disabled={busy}
                   grading={grading}
-                  onHasConversation={setChatHasTurns}
+                  onConversationAction={closeProblem}
                   pageError={error}
                   onDismissPageError={() => setError(null)}
                 />

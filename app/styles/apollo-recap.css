@@ -1,8 +1,8 @@
 /* Owned by the practice stages: the recap. Components layer. */
-.apollo-recap { display: grid; gap: var(--sp-5); padding-block: var(--sp-5) var(--sp-7); border-top: 1px solid var(--border); }
+.apollo-recap { display: grid; gap: var(--sp-3); padding-block: var(--sp-4) var(--sp-6); border-top: 1px solid var(--border); }
 .apollo-recap p, .apollo-recap h2, .apollo-recap h3 { margin: 0; }
 .apollo-recap__steps { list-style: none; margin: 0; padding: 0; display: grid; }
-.apollo-recap__steps li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding-block: 8px; border-bottom: 1px solid var(--border); }
+.apollo-recap__steps li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding-block: 6px; border-bottom: 1px solid var(--border); }
 .apollo-recap__mistakes { margin: 8px 0 0; padding-left: 20px; }
 .apollo-recap__xp { display: grid; gap: 8px; }
 .apollo-recap__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-5); }

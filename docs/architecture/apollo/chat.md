@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-07
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -18,7 +18,7 @@ Apollo teaching conversation. Renders with the shared chat kit
 default `ApolloChat({sessionId, initialMessages,
 onCoverageSnapshot(topics), onDoneClicked(), onDoneFromChat?(result),
 initialCoverage?, askHootAvailable?, disabled?, grading?,
-onHasConversation?(has), pageError?, onDismissPageError?()})`. `ChatMessage = {id?, role, content, intent?,
+onConversationAction?(), pageError?, onDismissPageError?()})`. `ChatMessage = {id?, role, content, intent?,
 aside?}` (exported; `id` is a client-only stable key). Also exports
 `GradedCoverage` and the pure helpers `readGradedCoverage(resp)`,
 `coverageMeterLabel(coverage)`, `doneWarningText(open)`,
@@ -49,7 +49,7 @@ The wait row is `Turn` with a flying owl and `ApolloTurnWait`; the
 `Transcript` status gets the wait sentence while `sending`. Before the first
 turn: `.apollo-chat__welcome` — a `stand` owl (`flight="turn"`) beside
 "I'm listening — walk me through your thinking." as its speech bubble
-(`.apollo-bubble`); no owl in the dock. `onHasConversation` reports that state to the page.
+(`.apollo-bubble`); no owl in the dock. `onConversationAction` fires on a send, Ask Hoot, Done and "Grade anyway".
 
 **Bubbles (CSS only, `apollo-session.css`, scoped to `.apollo-chat`).** The
 transcript is speech bubbles, in the same style as the opening line: Apollo's
@@ -82,8 +82,9 @@ hit (`window.confirm`); see [echo-guard.md](echo-guard.md).
 `handleSend` → optimistic student turn → transport → settle:
 `apolloTurnMessages`, `onKgUpdate`, `onCoverageSnapshot`, `readGradedCoverage`
 (seeded from `initialCoverage`), and on `intent_executed.intent === 'done'`
-`onDoneFromChat`. Errors pop the optimistic student turn unless `reply`
-already landed, and show as one compact `ApolloErrorSurface` line in
+`onDoneFromChat`. An error before `reply` landed pops the optimistic student
+turn and puts the draft back in the box (`Composer.restore`, with `unsent` on
+the error line); after `reply` the turn stays. Errors show as one compact `ApolloErrorSurface` line in
 `.apollo-error-slot`: absolutely positioned just above the dock's content, so
 the composer and transcript never move. The same line shows the page's
 `pageError` (e.g. Done with nothing taught); a send or Dismiss clears both.

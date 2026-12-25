@@ -109,9 +109,8 @@ interface Props {
   // both the staged-progress panel and the Done button's loading state, so the
   // two can never disagree about whether a grade is running.
   grading?: boolean;
-  // Presentation only: tells the page whether the transcript has any turn
-  // yet, so the problem band can collapse to its two-line clamp.
-  onHasConversation?: (has: boolean) => void;
+  // Presentation only: a send, Ask Hoot, Done or "Grade anyway".
+  onConversationAction?: () => void;
   // A session-action failure owned by the page (Done with nothing taught,
   // Start over). Shown in the chat's one small error line, so the page has
   // no error row of its own to push the stage around.
@@ -195,13 +194,15 @@ export default function ApolloChat({
   initialCoverage = null,
   disabled,
   grading = false,
-  onHasConversation,
+  onConversationAction,
   pageError = null,
   onDismissPageError,
 }: Props) {
   const [messages, setMessages] = useState(() => withIds(initialMessages));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
+  // The failed send's text is back in the box.
+  const [unsent, setUnsent] = useState(false);
   const [askMode, setAskMode] = useState(false);
   // Ask Hoot is capped at 3 questions per session. Reloaded history carries
   // no counter of its own, so seed it by counting transcript turns already
@@ -247,6 +248,7 @@ export default function ApolloChat({
   // past a warning the student never read. No coverage snapshot (older
   // backend) ⇒ straight through, as before.
   function handleDoneClick() {
+    onConversationAction?.();
     if (coverage && coverage.open > 0) {
       setConfirmingDone(true);
       return;
@@ -296,6 +298,7 @@ export default function ApolloChat({
     ) {
       return;
     }
+    onConversationAction?.();
     const wasAskMode = askMode;
     composerRef.current?.clear();
     draftStore.current = "";
@@ -396,7 +399,11 @@ export default function ApolloChat({
       // in-band `error` frame. So a reply the student has seen is already
       // durable. Do not "fix" this to roll back unconditionally — that would
       // delete a turn a refresh will show.
-      if (!replied) setMessages((m) => m.slice(0, -1));
+      setUnsent(!replied);
+      if (!replied) {
+        setMessages((m) => m.slice(0, -1));
+        composerRef.current?.restore(rawDraft);
+      }
     } finally {
       setSending(false);
       setTurn(null);
@@ -404,9 +411,6 @@ export default function ApolloChat({
   }
 
   const hasConversation = messages.length > 0 || sending;
-  useEffect(() => {
-    onHasConversation?.(hasConversation);
-  }, [hasConversation, onHasConversation]);
   // Grading runs for a clicked Done (parent-owned `grading`) and for an
   // auto-done turn, which the stream announces mid-turn as `working(grading)`.
   // Both mount the SAME staged panel — mount/unmount is its whole API.
@@ -573,6 +577,7 @@ export default function ApolloChat({
                   <button
                     onClick={() => {
                       setConfirmingDone(false);
+                      onConversationAction?.();
                       onDoneClicked();
                     }}
                     disabled={disabled || sending}
@@ -591,6 +596,7 @@ export default function ApolloChat({
           <div className="apollo-error-slot">
             <ApolloErrorSurface
               compact
+              unsent={error !== null && unsent}
               error={error ?? pageError}
               onDismiss={() => {
                 setError(null);

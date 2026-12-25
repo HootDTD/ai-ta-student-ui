@@ -74,6 +74,18 @@ function topicCounts(sess) {
   return { graded_topic_total: topics.length, open_graded_topics: topics.length - sess.covered.size };
 }
 
+/** `set?longproblem=1`: a statement long enough to need the problem pane's own scroll. */
+const LONG_PROBLEM = String.raw`A water treatment plant draws from a reservoir through a horizontal pipeline that narrows twice before the filter house, from the inlet to a middle section of 0.030 square metres and an outlet of 0.020. An engineer has surveyed the line during steady operation and recorded the values below. Treat the water as incompressible, ignore friction losses and assume that each reading was taken on the centre streamline.
+
+| Quantity | Symbol | Value |
+| :--- | :---: | ---: |
+| Inlet area | $A_1$ | $0.050\ \mathrm{m^2}$ |
+| Inlet speed | $v_1$ | $1.6\ \mathrm{m/s}$ |
+| Inlet pressure | $P_1$ | $220\ \mathrm{kPa}$ |
+| Density | $\rho$ | $1000\ \mathrm{kg/m^3}$ |
+
+First find the speed of the water in the middle section and in the outlet section. Then find the pressure in each of those two sections, and say which section is at the lowest pressure and why. Finally, explain what would happen to the outlet pressure if the plant doubled the inlet speed while every area stayed the same.`;
+
 function snapshot(sess) {
   const problem = sessionProblem(sess);
   const concept = problem ? conceptBySlug(problem.concept_id) : null;
@@ -96,7 +108,9 @@ function snapshot(sess) {
     }),
   };
   // A stage session keeps its stage even after the switch is turned off.
-  return config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
+  const view = config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
+  if (config.longproblem && view.problem) view.problem = { ...view.problem, problem_text: LONG_PROBLEM };
+  return view;
 }
 
 function asideCount(sess) {

@@ -6,7 +6,7 @@ owns:
   - components/apollo/ApolloSidebar.tsx
   - app/styles/apollo-browse.css
 related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, apollo/exam-view, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -43,13 +43,20 @@ toggle / `.scroller > .folio`). One keyed view at a time (`VIEW_SWAP`):
   problem text (`kind="authored"`) is a `<button>` stretched over the whole
   line (sr-only "Start teaching:" prefix; `aria-busy` + a "Starting…" label
   while starting) → `startSession` then `onStarted(session_id)`; the band
-  chip or "Tried" sits at the right end, then an arrow shown on hover/focus.
+  chip or "Tried" sits at the right end, then "Start →". Above the list: "Pick a
+  problem to start {stage}" ("to teach" without stages).
+**Layout.** The frame is 1120px (`--folio` on `.apollo-browse`). In a column of
+900px or more the difficulty panel is two columns: the stages, sticky, at the
+left and the problems at the right. Under 680px only the selected stage shows
+its description.
+
 **Linked open** (`target`, read on mount): when the course's concepts arrive
 and include `target.conceptId`, that concept and `target.difficulty` are
 selected together (one `listProblems`), and the concept's first list preselects
 `target.stage` through `initialStage`, which falls back to the recommendation
 when the stage is not available. Then the link is spent. An unknown concept
-leaves the concept cards.
+leaves the concept cards. A linked list scrolls into view and its prompt takes
+focus.
 
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the
@@ -66,8 +73,9 @@ selected stage; see [ladder.md](ladder.md) for the picker.
   problems" link per `other_difficulties` (focus moves to that difficulty's
   tab). The stage stays selectable.
 - A start refused with `stages_not_enabled`, `stage_not_available`,
-  `problem_already_practiced`, `step_script_unavailable` or `problem_not_found`
-  shows the error and reloads the list once.
+  `problem_already_practiced`, `step_script_unavailable`, `problem_not_found` or
+  `no_matching_concept` (shown with the `problem_not_found` copy) scrolls to the
+  notice and reloads the list once.
 
 Loading states are `WaitLine`s ("Loading courses…", "Loading concepts…",
 "Loading problems…").

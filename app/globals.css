@@ -24,3 +24,4 @@
 @import "./styles/apollo-tutor.css" layer(components);
 @import "./styles/apollo-recap.css" layer(components);
 @import "./styles/apollo-exam.css" layer(components);
+@import "./styles/apollo-layout.css" layer(components);

@@ -6,7 +6,7 @@ owns:
   - lib/text/asciiMath.ts
   - lib/text/citations.ts
 related: [shared-ui/math-markdown, shared-ui/chat-kit]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -65,6 +65,8 @@ Node (`node --test scripts/dev/tests/`).
   - `externalSourceUrl(value)` — the value when it is an absolute http(s) URL
     that `new URL` parses, without whitespace, quotes or angle brackets, else
     `null` (used by `CitationChip` and the section viewer).
+  - `shiftIntoWindow(left, right, width, gutter?)` — how far to move a citation's
+    note so the window does not cut it; 0 when it fits.
   - `citationNumber(labels, label)` — 1-based index of `label`, appending it
     if new (first-appearance numbering).
 

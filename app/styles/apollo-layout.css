@@ -1,0 +1,152 @@
+/* Apollo session layout: the two-pane shell, the problem pane, and the denser type and chrome. Components layer, imported after the other
+   Apollo sheets. Every rule is scoped under .apollo-session or .apollo-browse.
+
+   Two panes from 960px wide, or from 840px when the window is short (a zoomed laptop). Below that one pane, and
+   the problem is a bar. The two media queries are exact opposites and are repeated wherever they are needed. */
+
+.apollo-session { --topbar-h: 44px; --gutter: 24px; --measure: 640px; --apollo-pane: clamp(320px, 30%, 560px); --apollo-col: 920px; height: var(--apollo-h, 100dvh); font-size: 15px; line-height: 1.55; }
+@media (max-width: 679.98px) { .apollo-session { --gutter: 16px; } }
+/* Every .folio in the conversation pane is the column; the loading, error and ended notes keep the site's. */
+.apollo-session .apollo-stage-wrap { --folio: var(--apollo-col); }
+
+/* One pane: top bar | problem bar | stage. The page itself never scrolls. */
+.apollo-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); overflow: clip; }
+.apollo-main > .topbar { grid-column: 1 / -1; }
+.apollo-main > .scroller.apollo-main__body { grid-row: 2 / -1; }
+@media (min-width: 1921px) { .apollo-session > .apollo-main { justify-self: center; width: 1920px; border-inline: 1px solid var(--border); } }
+.apollo-session .topbar > .folio { max-width: none; padding-inline: 12px 16px; }
+.apollo-session .topbar__inner > .apollo-topbar__back { margin-left: 0; }
+.apollo-session .topbar__actions > :last-child > .t-nav, .apollo-session .topbar__actions > :last-child.t-nav { margin-inline: 0; }
+
+/* The problem pane. */
+.apollo-problem { min-width: 0; min-height: 0; background: var(--bg-soft); --code-bg: var(--bg); --bubble-bg: var(--bg-soft); }
+.apollo-problem__label { margin: 0 0 8px; }
+.apollo-problem__text { font: 400 15px/1.55 var(--sans); color: var(--text); overflow-wrap: break-word; }
+.apollo-problem__text :is(.plain, .prose) { font: inherit; max-width: none; }
+.apollo-problem__text th .plain, .apollo-problem__text td .plain { white-space: normal; }
+.apollo-problem__text img { max-width: 100%; height: auto; }
+.apollo-session .apollo-problem__text .prose-table:first-child { margin-top: 8px; }
+.apollo-problem__aside { border-top: 1px solid var(--border); padding: 12px 20px 16px; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.apollo-problem__aside:empty { display: none; }
+
+@media (min-width: 960px), (min-width: 840px) and (max-height: 600px) {
+  .apollo-main { grid-template-columns: var(--apollo-pane) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .apollo-main > .apollo-problem { grid-column: 1; grid-row: 2; display: grid; grid-template-rows: minmax(0, 1fr) fit-content(min(40%, 260px)); border-right: 1px solid var(--border); }
+  .apollo-main > .apollo-stage-wrap { grid-column: 2; grid-row: 2; }
+  .apollo-problem__bar { display: none; }
+  .apollo-problem__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 24px; }
+}
+/* In a short window a long statement takes its room from the step list, which scrolls to the current step;
+   the shrink factor makes the list give way first, down to its minimum, and only then the statement. */
+@media (min-width: 960px) and (max-height: 840px), (min-width: 840px) and (max-height: 600px) {
+  .apollo-main > .apollo-problem { display: flex; flex-direction: column; }
+  .apollo-problem__scroll { flex: 1 1 auto; }
+  .apollo-problem__aside { flex: 0 1000 auto; min-height: 88px; max-height: min(40%, 260px); }
+}
+@media (min-width: 840px) and (max-height: 600px) {
+  .apollo-problem__scroll { padding-block: 12px 16px; }
+  .apollo-problem__aside { min-height: 72px; padding-block: 8px; }
+}
+
+@media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
+  .apollo-problem__bar { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; height: 44px; padding: 0 var(--gutter); background: var(--bg-soft); border: 0; border-bottom: 1px solid var(--border); color: var(--text); text-align: left; }
+  .apollo-problem__peek { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 15px/1.4 var(--sans); }
+  .apollo-problem__peek .plain { font: inherit; white-space: nowrap; max-width: none; }
+  .apollo-problem__bar > .t-label, .apollo-problem__bar .disclosure__mark { flex: none; }
+  .apollo-problem__bar .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
+  .apollo-problem__bar[aria-expanded="true"] .disclosure__mark { transform: rotate(45deg); }
+  .apollo-problem__label, .apollo-problem__aside, .apollo-problem[data-open="false"] > .apollo-problem__scroll { display: none; }
+
+  /* Open, the problem takes the transcript's row, so it never covers the composer. */
+  .apollo-main:has(> .apollo-problem[data-open="true"]) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .apollo-problem[data-open="true"] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  .apollo-problem[data-open="true"] > .apollo-problem__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px var(--gutter) 24px; animation: fadein var(--dur-swap) var(--ease); }
+  .apollo-problem__text { max-width: var(--measure); }
+  /* Collapsed, not removed: the transcript keeps its scroll position and nothing hidden takes focus. */
+  .apollo-main:has(> .apollo-problem[data-open="true"]) .apollo-stage-wrap .scroller { height: 0; min-height: 0; overflow: hidden; visibility: hidden; }
+  .apollo-main:has(> .apollo-problem[data-open="true"]) :is(.apollo-stage, .apollo-report-view) { grid-template-rows: 0 auto; }
+  .apollo-session .apollo-main:has(> .apollo-problem[data-open="true"]) .composer__input { min-height: calc(1lh + 20px); max-height: calc(4lh + 20px); }
+}
+
+/* Type: the site's shared roles, one step denser inside a session. Nothing below 13px. */
+.apollo-session :is(.prose, .plain) { font: 400 15px/1.55 var(--sans); }
+.apollo-session :is(.t-display, .t-figure, .t-h2, .t-h3, .t-lead, .t-small, .t-ui, .t-label) > .plain { font: inherit; }
+.apollo-session .prose > * + * { margin-top: .7em; }
+.apollo-session .prose h1 { font-size: 19px; line-height: 1.25; margin-block: 1.2em .4em; }
+.apollo-session .prose h2 { font-size: 17px; line-height: 1.3; margin-block: 1.1em .35em; }
+.apollo-session .prose h3 { font-size: 16px; line-height: 1.35; margin-block: 1em .3em; }
+.apollo-session .prose h4 { font-size: 15px; line-height: 1.5; margin-block: 1em .2em; }
+.apollo-session .prose :is(h5, h6), .apollo-session .row.turn[data-speaker=hoot-aside] .prose h2 { font-size: 13px; }
+.apollo-session .prose > :first-child { margin-top: 0; }
+.apollo-session .prose table { font-size: 15px; line-height: 1.4; }
+.apollo-session .prose th { font-size: 13px; letter-spacing: .03em; padding: 6px 16px 6px 0; }
+.apollo-session .prose td { padding: 6px 16px 6px 0; }
+.apollo-session .prose :is(th, td):last-child { padding-right: 0; }
+.apollo-session .prose :is(th, h5, h6) code { font-size: 1em; }
+.apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
+.apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
+.apollo-session .cite > button { font-size: .8em; }
+.apollo-session .cite .popover { line-height: 1.4; }   /* .cite's own line-height is 0, which stacks a wrapped label */
+/* math.css is unlayered, so only !important reaches its display spacing from here. */
+.apollo-session .katex-display { margin-block: .5em !important; padding-block: 2px 4px !important; }
+.apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }
+.apollo-session :is(.t-nav, .t-chrome, .link--chrome, .chip) { font-size: 13px; letter-spacing: .06em; }
+.apollo-session :is(.btn, .seg__item) { font-size: 13px; letter-spacing: .08em; }
+.apollo-session .citation-chip__label { font-size: 13px; }
+.apollo-session .t-small { font-size: 14px; line-height: 1.45; }
+.apollo-session .t-lead { font-size: 15px; line-height: 1.5; }
+.apollo-session .t-h2 { font-size: 20px; line-height: 1.2; }
+.apollo-session .t-figure { font-size: 36px; line-height: 1.08; }
+.apollo-session .notice { font-size: 14px; }
+.apollo-session .notice__title { font-size: 15px; }
+.apollo-session .link:not(.link--chrome) { font-size: 14px; }
+.apollo-session .wait__line { font-size: 15px; line-height: 1.55; }
+.apollo-session .sources { margin-top: 12px; }
+
+/* Wide tables and display maths that still overflow (a phone) say so: a shadow at the right edge, hidden by a
+   cover in the surface's colour once the end is reached. */
+.apollo-session :is(.katex-display, .prose-table) {
+  background-image: linear-gradient(var(--bubble-bg, var(--bg)), var(--bubble-bg, var(--bg))), linear-gradient(to left, color-mix(in srgb, var(--line-strong) 45%, transparent), transparent);
+  background-position: right center; background-size: 20px 100%, 12px 100%; background-repeat: no-repeat; background-attachment: local, scroll;
+}
+
+/* Dock and composer: one line when empty, and capped so Send and the finish line stay in the window. */
+.apollo-session .dock { padding-block: 8px max(12px, env(safe-area-inset-bottom)); }
+.apollo-session .composer__input { min-height: calc(1lh + 20px); max-height: min(calc(var(--apollo-h, 100dvh) * .32), 280px); padding: 10px 14px; font: 400 15px/1.5 var(--sans); }
+.apollo-session .composer__actions { min-height: 36px; padding: 0 8px 6px 14px; column-gap: 16px; }
+.apollo-session .composer__toggle { min-height: 36px; font-size: 14px; }
+.apollo-session .composer__send { height: 36px; min-height: 36px; padding-block: 0; }
+.apollo-session .composer__hint { font-size: 13px; opacity: 1; }
+@media (max-width: 679.98px) {
+  .apollo-session .composer__actions { column-gap: 28px; }
+  /* One toggle only, so its 14px hit area still clears the next link, and Guided's row fits a 390px phone. */
+  .apollo-session .apollo-tutor .composer__actions { column-gap: 20px; }
+}
+@media (max-height: 520px) {
+  .apollo-session .composer__input { max-height: calc(4lh + 20px); }
+  .apollo-session .apollo-exam .composer__input { min-height: calc(2lh + 20px); max-height: calc(4lh + 20px); }
+  .apollo-session .composer .char-palette__grid { max-height: 96px; overflow-y: auto; }
+}
+@media (pointer: coarse) {
+  /* Under 16px iOS zooms the page when the field takes focus. */
+  .apollo-session .composer__input { font-size: 16px; line-height: 1.5; }
+  .apollo-session .composer__actions, .apollo-session .composer__toggle { min-height: 44px; }
+  .apollo-session .composer__send { height: 44px; min-height: 44px; }
+  .apollo-session .dock { padding-block: 4px max(10px, env(safe-area-inset-bottom)); }   /* 10px holds the Done link's 44px area */
+  .apollo-session .composer__actions { padding-bottom: 2px; }
+  .apollo-session .apollo-dock__compose > .apollo-finish { margin-top: -4px; }
+  .apollo-session .apollo-meter .tally { flex: none; }
+}
+
+/* Touch: 44px targets. */
+@media (pointer: coarse) {
+  .apollo-session :is(.btn, .confirm__actions .link, .apollo-meter__label) { min-height: 44px; }
+  .apollo-session .icon-btn--sm::after { inset: -8px; }
+  .apollo-session .cite > button::after { inset: -22px -6px; }   /* the button has no height; wider would cover the next number */
+  .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 14px; }
+  .apollo-session .citation-chip__label { position: relative; min-height: 32px; align-items: stretch; }
+  .apollo-session .citation-chip__label::after { content: ""; position: absolute; inset: -7px 0; }   /* inside the 1px border */
+  .apollo-session .citation-chip__text { align-content: center; }
+  /* The tutor's help links wrap on a phone, so each is its own 44px row rather than an overlapping hit area. */
+  .apollo-session .composer__actions .link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+}

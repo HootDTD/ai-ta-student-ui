@@ -13,11 +13,12 @@ import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { ApolloApiError } from "@/lib/apollo/api";
 import type { PracticeAction, PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
 import { STAGE_NAMES, type ApolloStageViewProps, type PracticeView, type StageRecap } from "@/lib/apollo/stages";
-import { composerPrompt, dropControl, hintControl, stepList } from "@/lib/apollo/tutorHelp";
+import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "@/lib/apollo/tutorHelp";
 import { sendTurn } from "@/lib/apollo/tutorStream";
 import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloRecapPanel from "./ApolloRecapPanel";
+import ApolloStepList from "./ApolloStepList";
 import ApolloTurnWait from "./ApolloTurnWait";
 
 const POLL_MS = 3000;
@@ -42,6 +43,8 @@ interface Failure {
   /** Nothing to tell the student (a lost open race). */
   quiet: boolean;
   dismissed: boolean;
+  /** The message this send carried is still only in the box. */
+  unsent: boolean;
 }
 
 export default function ApolloTutorChat({
@@ -49,7 +52,7 @@ export default function ApolloTutorChat({
   state,
   reload,
   onBackToProblems,
-  onHasConversation,
+  onConversationAction,
   onProgressChanged,
   error: pageError,
   onDismissError,
@@ -84,6 +87,7 @@ export default function ApolloTutorChat({
       draftStore.current = "";
     }
     unsent.current = null;
+    setFailure((f) => f && { ...f, unsent: false });
   }
 
   const reread = useCallback(async () => {
@@ -98,6 +102,7 @@ export default function ApolloTutorChat({
   async function send(body: PracticeTurnBody) {
     const after = state.messages.at(-1)?.turn_index ?? -1;
     const sent = body.message ?? null;
+    if (body.action !== "open") onConversationAction();
     unsent.current = draftSent(body, after);
     refocus.current = body.action === "open" ? null : body.action;
     setConfirmingDrop(false);
@@ -120,7 +125,7 @@ export default function ApolloTutorChat({
       // A reply already on screen is committed, so it stays.
       setTurn((t) => (t?.reply ? t : null));
       if (plan.practice || plan.recap) setAnswered(plan);
-      setFailure({ error: e as Error, quiet: !plan.showError, dismissed: false });
+      setFailure({ error: e as Error, quiet: !plan.showError, dismissed: false, unsent: unsent.current !== null });
       if (plan.reread) await reread();
     } finally {
       setSending(false);
@@ -195,22 +200,28 @@ export default function ApolloTutorChat({
     (control ?? composerRef.current)?.focus();
   }, [blocked]);
 
-  // The pinned list scrolls inside itself, so a later current step can sit below its cap.
-  const stepsRef = useRef<HTMLOListElement | null>(null);
-  const currentStep = practice.steps.find((s) => s.status === "current")?.index;
+  const finished = !!recap;
   useEffect(() => {
-    const list = stepsRef.current;
-    const row = list?.querySelector<HTMLElement>("[aria-current]");
-    if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
-  }, [currentStep]);
+    if (finished) queueMicrotask(onConversationAction);
+  }, [finished, onConversationAction]);
 
-  const hasConversation = messages.length > 0 || waiting;
-  useEffect(() => onHasConversation(hasConversation), [hasConversation, onHasConversation]);
-
+  // What was on screen at mount: a reload opens at the bottom.
+  const mountedRows = useRef(messages.length);
+  const fromHoot = messages.at(-1)?.student === false;
   useEffect(() => {
-    if (recap) recapRef.current?.scrollIntoView({ block: "nearest" });
-    else if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages.length, waiting, recap]);
+    // Nothing here may be returned: scrollIntoView gives a promise in newer Chrome, which React would call as a cleanup.
+    if (recap) {
+      recapRef.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const row = scroller.querySelector<HTMLElement>(".transcript > .turn:last-child");
+    const arrived = !waiting && fromHoot && messages.length > mountedRows.current;
+    // A reply taller than the view is read from its first line.
+    if (arrived && row && row.offsetHeight > scroller.clientHeight) row.scrollIntoView({ block: "start" });
+    else scroller.scrollTop = scroller.scrollHeight;
+  }, [messages.length, fromHoot, waiting, recap]);
 
   // Rows are only ever appended, so a speaker's count is a stable key: the wait
   // row and the reply that replaces it share one.
@@ -270,10 +281,12 @@ export default function ApolloTutorChat({
         : failure || practice.pending
           ? tryAgain(practice)
           : null;
+  const sendError = failed && !failed.dismissed && !outdated ? failed : null;
   const errorLine = (
     <ApolloErrorSurface
       compact
-      error={(failed && !failed.dismissed && !outdated ? failed.error : null) ?? unread ?? pageError}
+      unsent={sendError?.unsent}
+      error={sendError?.error ?? unread ?? pageError}
       onDismiss={() => {
         setFailure((f) => f && { ...f, dismissed: true });
         setUnread(null);
@@ -284,7 +297,8 @@ export default function ApolloTutorChat({
   const steps = stepList(practice);
   const hint = hintControl(practice);
   const drop = dropControl(practice, STAGE_NAMES);
-  const helpControls = (hint || drop) && (
+  const spent = practice.hints.limit !== null && practice.hints.used >= practice.hints.limit;
+  const helpControls = (hint || spent || drop) && (
     <>
       {hint && (
         <button
@@ -295,6 +309,11 @@ export default function ApolloTutorChat({
           onClick={() => void send({ action: "hint", rev: practice.rev })}
         >
           {hint}
+        </button>
+      )}
+      {!hint && spent && (
+        <button type="button" className="link link--ui" disabled>
+          No hints left
         </button>
       )}
       {drop && (
@@ -315,18 +334,7 @@ export default function ApolloTutorChat({
     <section className="apollo-stage apollo-chat apollo-tutor">
       <motion.div ref={scrollRef} className="scroller" layoutScroll>
         <div className="folio">
-          {!practice.finished && steps.rows.length > 0 && (
-            <ol ref={stepsRef} className="apollo-tutor-steps" aria-label={steps.title}>
-              {steps.rows.map((s) => (
-                <li key={s.index} aria-current={s.status === "current" ? "step" : undefined}>
-                  <span>
-                    {s.index}. {s.name}
-                  </span>
-                  <span className="t-label">{s.word}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+          {!practice.finished && <ApolloStepList steps={steps} complete={practice.stage === 2} hints={hintBudget(practice)} />}
           <Transcript
             conversationKey={`apollo-tutor-${sessionId}`}
             status={waiting ? sentence.replaceAll("...", "…") : ""}

@@ -1,4 +1,9 @@
 /* Owned by the Exam (stage 5). Components layer. */
-.apollo-exam__intro { margin: 0; padding-top: var(--sp-6); }
+.apollo-exam__intro { margin: 0; padding-top: var(--sp-4); }
+/* The Exam's answer box is where the work happens: five lines, growing to nearly half the window. */
+.apollo-session .apollo-exam .composer__input { min-height: calc(5lh + 20px); max-height: min(calc(var(--apollo-h, 100dvh) * .45), 400px); }
+@media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
+  .apollo-session .apollo-exam .composer__input { min-height: calc(3lh + 20px); max-height: min(calc(var(--apollo-h, 100dvh) * .36), 280px); }
+}
 .apollo-exam__receipt { margin: 4px 0 0; color: var(--muted); }
 .apollo-exam .apollo-finish__done:disabled { opacity: .45; }

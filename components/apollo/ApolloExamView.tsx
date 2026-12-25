@@ -31,7 +31,7 @@ export default function ApolloExamView({
   startStage,
   onEnd,
   onBackToProblems,
-  onHasConversation,
+  onConversationAction,
   onProgressChanged,
   busy,
   error: pageError,
@@ -47,6 +47,8 @@ export default function ApolloExamView({
   const [submitted, setSubmitted] = useState<ExamReport | null>(null);
   const [replayAnswered, setReplayAnswered] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // The error of a send that failed; its text stays in the box.
+  const [sendError, setSendError] = useState<Error | null>(null);
   const replayAsked = useRef(false);
   const composerRef = useRef<ComposerHandle | null>(null);
   // Outlives the composer, which is unmounted while grading, so a failed grade keeps the draft.
@@ -63,9 +65,6 @@ export default function ApolloExamView({
   // The report is saved after the grade, so a snapshot can carry it without its topics.
   const thin = report !== null && !report.topics;
   const waiting = calling || polling || (exam === "graded" && !report && !replayAnswered);
-  const hasConversation = messages.length > 0 || report !== null;
-
-  useEffect(() => onHasConversation(hasConversation), [hasConversation, onHasConversation]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -93,8 +92,10 @@ export default function ApolloExamView({
   // A grade can arrive from the Done response or from a polled snapshot.
   const graded = report !== null;
   useEffect(() => {
-    if (graded) onProgressChanged();
-  }, [graded, onProgressChanged]);
+    if (!graded) return;
+    queueMicrotask(onConversationAction);
+    onProgressChanged();
+  }, [graded, onConversationAction, onProgressChanged]);
 
   // A graded snapshot without its report: one Done replays the stored grade.
   useEffect(() => {
@@ -150,6 +151,7 @@ export default function ApolloExamView({
 
   async function send(draft: string) {
     if (!draft.trim()) return;
+    onConversationAction();
     setSending(true);
     setError(null);
     onDismissError();
@@ -160,6 +162,7 @@ export default function ApolloExamView({
       draftStore.current = "";
     } catch (e) {
       setError(e as Error);
+      setSendError(e as Error);
       if (e instanceof ApolloApiError && STALE_SESSION_CODES.includes(e.errorCode)) await reload().catch(setError);
     } finally {
       setSending(false);
@@ -171,6 +174,7 @@ export default function ApolloExamView({
       setError(new Error(UNSENT_TEXT));
       return;
     }
+    onConversationAction();
     onDismissError();
     void grade();
   }
@@ -178,6 +182,7 @@ export default function ApolloExamView({
   const errorLine = (
     <ApolloErrorSurface
       compact
+      unsent={error !== null && error === sendError}
       error={error ?? pageError}
       onDismiss={() => {
         setError(null);
@@ -242,7 +247,7 @@ export default function ApolloExamView({
   }
 
   return (
-    <section className="apollo-stage apollo-exam">
+    <section className="apollo-stage apollo-chat apollo-exam">
       <div ref={scrollRef} className="scroller">
         <div className="folio">
           <p className="t-lead apollo-exam__intro">

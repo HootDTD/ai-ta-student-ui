@@ -3,6 +3,7 @@ doc: apollo/tutor-chat
 description: ApolloTutorChat, the practice view for stages 1 to 3, its recap panel, turn client, failure rules and proxies
 owns:
   - components/apollo/ApolloTutorChat.tsx
+  - components/apollo/ApolloStepList.tsx
   - components/apollo/ApolloRecapPanel.tsx
   - app/styles/apollo-tutor.css
   - app/styles/apollo-recap.css
@@ -13,7 +14,7 @@ owns:
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -27,9 +28,12 @@ It renders `state.practice`, `state.messages` and `state.recap`; a turn's
 response or error body wins only while its `practice.rev` is newer than the
 snapshot's. It does not use `startStage`, `onEnd` or `busy`.
 
-**The view.** The `apollo-stage apollo-chat` layout: the step list (`stepList`:
-name and Current, Done, Shown or To do, never a number; Guided gets every step
-from the start; the pinned list scrolls the current step into view), the transcript, then the composer. The three stages share this
+**The view.** The `apollo-stage apollo-chat` layout: the steps, the
+transcript, then the composer. `ApolloStepList` renders `stepList` (name and
+Current, Done, Shown or To do, never a number; Guided gets every step from the
+start) twice and CSS shows one: on a wide screen portalled under the problem
+(`PROBLEM_ASIDE_ID`), on a narrow one as a line stuck over the transcript that
+opens the list. Each copy scrolls its own list to the current step, also when the list is resized. The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
 keeps the draft. In the composer's action row Send stays on the right, also when
 the row wraps on a phone.
@@ -42,16 +46,20 @@ reply that replaces it are one row. The composer is disabled until
   guards React's double effect).
 - **Poll.** While `in_flight`, or after a failed re-read, the view calls
   `reload()` every 3 seconds.
+- **Scroll.** Pinned to the bottom, except that an arriving Hoot reply taller
+  than the transcript is scrolled to its first line. A reload opens at the
+  bottom.
 - **Finish.** `practice.finished` hides the steps and composer and shows
   `ApolloRecapPanel` under the transcript. `onProgressChanged` fires once, only
   if the attempt finished while the view was up.
 - A closed, unfinished session is the page's ended view, not this one.
-**`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name, each step's
+**`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name (the heading
+takes focus on arrival), each step's
 outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 `progress`, and a line when `repeat`), the recommendation's reason. The primary
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
 starts the session, not this panel); when `next.ready` is false,
-`not_ready_reason` takes its place.
+`not_ready_reason` takes its place. The button reads "Choose a {stage} problem".
 A recap whose `started_stage` differs from its `stage` says which stage it
 counts as.
 
@@ -73,7 +81,9 @@ counts as.
 
 ## Help controls and copy
 `tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
-`PracticeView`: `hintControl` (label or null), `dropControl(practice,
+`PracticeView`: `hintControl` (label or null), `hintBudget` ("Hints: N of M
+left" in the step header where there is a limit; once it is spent a disabled "No
+hints left" stands where the button was), `dropControl(practice,
 STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
 `stepList` (title, rows and their words).
 
@@ -123,8 +133,10 @@ file's header lists the magic words.
 
 ## Invariants & gotchas
 - Sending disables the textarea and drops focus; the view gives it back.
-- Call `onHasConversation` on mount and on every change: the page does not reset
-  it when the session changes.
+- Call `onConversationAction` when the student acts and when the recap or
+  report first shows: the narrow-screen problem closes on it. For an action it is
+  the first thing the handler does; from an effect it goes through
+  `queueMicrotask` ([problem-panel.md](problem-panel.md)).
 - The practice stages' new fetcher files AND proxy route files
   (`practice/turn`, `practice/turn/stream`) are owned here, not in
   `apollo/session-proxies`. The stream proxy must never buffer the body.

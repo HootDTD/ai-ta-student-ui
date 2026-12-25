@@ -1,8 +1,24 @@
 /* Owned by the practice stages: the tutor chat (stages 1 to 3). Components layer. */
-/* The steps reached, pinned over the transcript; a long list scrolls inside itself. */
-.apollo-tutor-steps { position: sticky; top: 0; z-index: 1; list-style: none; margin: 0; padding: 10px 0 8px; display: flex; flex-wrap: wrap; gap: 4px 20px; max-height: 28vh; overflow-y: auto; background: var(--bg); border-bottom: 1px solid var(--border); font: 400 14px/1.5 var(--sans); color: var(--muted); }
+/* The steps reached: in the problem pane's foot on a wide screen (the list scrolls, the title stays), one line
+   stuck over the transcript on a narrow one. */
+.apollo-steps__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+.apollo-tutor-steps { position: relative; list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 4px; font: 400 14px/1.45 var(--sans); color: var(--muted); }
 .apollo-tutor-steps li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .apollo-tutor-steps li[aria-current] { color: var(--text); }
+.apollo-stepline { display: none; }
+.apollo-tutor .row.turn { scroll-margin-top: 12px; }
+@media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
+  .apollo-tutor .row.turn { scroll-margin-top: 44px; }   /* clear of the step line */
+  .apollo-stepline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .apollo-stepline:empty { display: none; }
+  .apollo-stepline > p { margin: 0; line-height: 36px; white-space: nowrap; }
+  .apollo-stepline > button { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; height: 36px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: 400 14px/1.45 var(--sans); }
+  .apollo-stepline > button::after { content: ""; position: absolute; inset: 0 0 -8px; }   /* above it the scroller clips */
+  .apollo-stepline__step { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .apollo-stepline .disclosure__mark { flex: none; }
+  .apollo-stepline > button[aria-expanded="true"] .disclosure__mark { transform: rotate(45deg); }
+  .apollo-stepline > .apollo-tutor-steps { flex-basis: 100%; max-height: calc(var(--apollo-h, 100dvh) * .4); padding-bottom: 8px; }
+}
 .apollo-tutor-retry { justify-self: start; }
 /* Hint and "I need more help" share the composer's action row, which wraps on a narrow screen. */
 .apollo-tutor .composer__actions { flex-wrap: wrap; row-gap: 4px; }
@@ -11,4 +27,4 @@
 .apollo-tutor .composer__send { margin-left: auto; }
 .apollo-tutor .composer__actions .link:disabled { opacity: .45; cursor: default; }
 /* "You asked for a hint." sits above the bubble; the owl stays on the bubble's first line. */
-.apollo-tutor .row.turn:has(.row__sublabel) .turn__owl.owl { top: calc(31px + 1.4 * 12px - var(--av) / 2); }
+.apollo-tutor .row.turn:has(.row__sublabel) .turn__owl.owl { top: calc(26px + 1.4 * 13px - var(--av) / 2); }

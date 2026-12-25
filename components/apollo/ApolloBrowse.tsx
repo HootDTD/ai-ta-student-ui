@@ -54,6 +54,7 @@ const STALE_LIST_CODES: readonly string[] = [
   "problem_already_practiced",
   "step_script_unavailable",
   "problem_not_found",
+  "no_matching_concept",
 ];
 // One view swap for the whole page: leave = fade, enter = short rise (shared with shell.css view-in).
 const VIEW_SWAP = {
@@ -74,6 +75,14 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
   // Cleared by the first problem list, so the link applies once.
   const targetRef = useRef(target);
+  // A link lands on the problems, not on the top of the page.
+  const landOnList = useRef(false);
+  const promptRef = useCallback((node: HTMLHeadingElement | null) => {
+    if (!node || !landOnList.current) return;
+    landOnList.current = false;
+    node.focus({ preventScroll: true });
+    node.parentElement?.scrollIntoView({ block: "nearest" });
+  }, []);
   // The course of the latest problem list, and whether it carried stages. A link with a stage comes from a staged course.
   const [latestList, setLatestList] = useState(target?.stage ? { course: classId, staged: true } : null);
   const [classes, setClasses] = useState<ApolloClassOption[] | null>(null);
@@ -89,6 +98,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   // The problem waiting on "this ends your open session".
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
   const [busy, setBusy] = useState(false);
   // Presentation only: which entry's link reads "Starting…".
@@ -152,6 +162,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
       .then(({ problems, stages }) => {
         if (cancelled) return;
         const linked = targetRef.current?.conceptId === conceptId ? targetRef.current.stage : undefined;
+        landOnList.current = targetRef.current?.conceptId === conceptId;
         targetRef.current = null;
         setProblems(problems);
         setLatestList({ course: classId, staged: !!stages });
@@ -203,9 +214,13 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         const res = await startSession(classId, conceptId, difficulty, problemId, ladder?.stage);
         onStarted(res.session_id);
       } catch (e) {
-        setError(e as Error);
         setBusy(false);
-        if (e instanceof ApolloApiError && STALE_LIST_CODES.includes(e.errorCode)) setReloads((n) => n + 1);
+        if (!(e instanceof ApolloApiError) || !STALE_LIST_CODES.includes(e.errorCode)) return setError(e as Error);
+        // A concept whose last problem was pulled answers no_matching_concept, whose own copy is about Hoot.
+        setError(e.errorCode === "no_matching_concept" ? new ApolloApiError(e.message, "problem_not_found", e.status) : e);
+        setReloads((n) => n + 1);
+        // The notice is at the top of the page, and the row that failed may be far below it.
+        scrollerRef.current?.scrollTo({ top: 0 });
       }
     },
     [classId, conceptId, difficulty, ladder, onStarted],
@@ -280,6 +295,11 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         <p className="t-lead apollo-browse__empty">
           No {difficulty} problems for this concept yet — try another difficulty.
         </p>
+      )}
+      {rows !== null && !empty && rows.length > 0 && (
+        <h2 ref={promptRef} tabIndex={-1} className="t-label apollo-browse__prompt">
+          Pick a problem to {ladder ? `start ${STAGE_NAMES[ladder.stage]}` : "teach"}
+        </h2>
       )}
       {rows !== null && !empty && rows.length > 0 && (
         <ol className="apollo-browse__list">
@@ -365,7 +385,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                   {starting ? (
                     <span className="t-label apollo-browse__starting">Starting…</span>
                   ) : (
-                    <span className="apollo-browse__arrow" aria-hidden="true">→</span>
+                    <span className="apollo-browse__arrow" aria-hidden="true">Start →</span>
                   )}
                 </div>
                 {confirmId === p.id && (
@@ -436,7 +456,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
           sidebarOpen={sidebarOpen ?? false}
           onToggleSidebar={() => setSidebarOpen((v) => !v)}
         />
-        <div className="scroller">
+        <div ref={scrollerRef} className="scroller">
           <div className="folio apollo-browse__page">
             <ApolloErrorSurface error={error} onDismiss={() => setError(null)} />
 

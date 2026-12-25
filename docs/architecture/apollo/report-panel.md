@@ -6,7 +6,7 @@ owns:
   - lib/apollo/reviewPointer.ts
   - app/styles/apollo-report.css
 related: [apollo/api-client, apollo/session-page, shared-ui/math-markdown, shared-ui/ui-primitives, shared-ui/citation-chip, shared-ui/owl]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -23,9 +23,8 @@ view ([exam-view.md](exam-view.md)) passes "Exam grade".
 ## Layout
 Root `section.apollo-report[data-grade={bandColorKey(band)}]`, a grid of four
 areas. CSS (`apollo-report.css`) binds the key to a `--grade-*` family; no
-band ⇒ no `data-grade` (neutral). The report page, the top bar and the
-problem band widen from the folio to `--report-w` (1320px) while
-`.apollo-report-view` is mounted.
+band ⇒ no `data-grade` (neutral). The report page takes the conversation pane, up to
+`--report-w` (1320px).
 
 - **Top strip** (`.apollo-report__top`, only when a band resolves): `Owl
   pose="stand" flight="report"`, then `.t-label` `label` over the
@@ -35,11 +34,11 @@ problem band widen from the folio to `--report-w` (1320px) while
   "Try again from scratch" (fresh-slate attempt) and "End session"; the
   clicked one shows "Loading…" / "Restarting…" / "Ending…" with `aria-busy`
   while the parent's `busy` is set (local `pending`). Last in the DOM; at
-  ≥1000px container width they sit at the top strip's right end.
+  ≥1280px window width they sit at the top strip's right end.
 - **Summary row** (`.apollo-report__summary`, only with a feedback block):
   `feedback.headline` (`kind="inline"`, `.t-lead`) with the `recap[]` lines
   under it, beside the boxed "Next step" (`next_step`, `kind="inline"`).
-  Two columns at ≥1000px, stacked below.
+  Two columns from a 1280px window (the pane is then 896px or more), stacked below.
 - **Body** (`.apollo-report__body`): first, only when `number_note` is a
   non-empty string, `.apollo-report__number-note` (h2 "Your final number" over
   the backend's sentence as plain JSX text, never `MathMarkdown`: it quotes the

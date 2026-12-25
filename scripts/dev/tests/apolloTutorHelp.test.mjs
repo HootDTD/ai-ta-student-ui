@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_NAMES } from "../../../lib/apollo/stages.ts";
-import { composerPrompt, dropControl, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
+import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
 
 const view = (extra = {}) => ({
   stage: 2,
@@ -87,4 +87,10 @@ test("copy never says band or level, and shows no score or percentage", () => {
     ];
   });
   for (const line of copy) assert.doesNotMatch(line, /\bband\b|\blevel\b|\bscore\b|%/i);
+});
+
+test("Coached shows how many hints are left, down to none, and no other stage has a budget", () => {
+  assert.equal(hintBudget({ hints: { used: 0, limit: 3 } }), "Hints: 3 of 3 left");
+  assert.equal(hintBudget({ hints: { used: 3, limit: 3 } }), "Hints: 0 of 3 left");
+  assert.equal(hintBudget({ hints: { used: 1, limit: null } }), null);
 });
