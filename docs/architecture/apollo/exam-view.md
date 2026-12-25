@@ -62,7 +62,8 @@ is the one the next snapshot gives the same row. The Exam's Done is
 
 Layout classes come from `apollo-session.css` and the finish line
 (`chat-dock.md`); `apollo-exam.css` adds the instruction, the receipt line and
-the disabled Submit.
+the disabled Submit; it also sets the answer box (five lines, up to 45% of the
+height; three lines on a narrow window).
 
 ## Picker link
 `lib/apollo/pickerLink.ts`, pure, for any view that sends the student to the

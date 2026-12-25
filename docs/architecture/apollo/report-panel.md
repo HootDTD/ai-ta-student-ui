@@ -34,11 +34,11 @@ band ⇒ no `data-grade` (neutral). The report page takes the conversation pane,
   "Try again from scratch" (fresh-slate attempt) and "End session"; the
   clicked one shows "Loading…" / "Restarting…" / "Ending…" with `aria-busy`
   while the parent's `busy` is set (local `pending`). Last in the DOM; at
-  ≥1000px container width they sit at the top strip's right end.
+  ≥1280px window width they sit at the top strip's right end.
 - **Summary row** (`.apollo-report__summary`, only with a feedback block):
   `feedback.headline` (`kind="inline"`, `.t-lead`) with the `recap[]` lines
   under it, beside the boxed "Next step" (`next_step`, `kind="inline"`).
-  Two columns at ≥1000px, stacked below.
+  Two columns from a 1280px window (the pane is then 896px or more), stacked below.
 - **Body** (`.apollo-report__body`): first, only when `number_note` is a
   non-empty string, `.apollo-report__number-note` (h2 "Your final number" over
   the backend's sentence as plain JSX text, never `MathMarkdown`: it quotes the

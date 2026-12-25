@@ -10,7 +10,7 @@ stub: false
 
 # Apollo session layout
 
-One stylesheet for every level, imported after the other Apollo sheets. Every
+One stylesheet for every level (grid, problem pane, type scale, composer), imported after the other Apollo sheets. Every
 rule is scoped under `.apollo-session` or `.apollo-browse`, so Hoot and the
 progress page are untouched.
 
@@ -26,6 +26,15 @@ progress page are untouched.
 
 The document never scrolls: the problem pane, the step list, the transcript and
 the composer's textarea each scroll on their own. The top bar is 44px.
+
+## Type
+Body 15px (textarea 16px on coarse pointers, or iOS zooms), mono labels and
+chrome 13px, nothing below 13px except KaTeX script levels and the 12px cite
+numeral. The shared roles (`type.css`, `prose.css`, `composer.css`,
+`primitives.css`) are overridden here under `.apollo-session`, never edited.
+Prose lines stop at `--measure` (640px) inside a column up to 920px; tables and
+display maths use the whole bubble, with an edge shadow where they still
+overflow (`--bubble-bg` names the surface for the cover).
 
 ## Invariants & gotchas
 - The two media queries are exact opposites; change them together.

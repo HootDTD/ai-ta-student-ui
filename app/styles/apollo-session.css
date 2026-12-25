@@ -5,7 +5,8 @@
    loading scroller (same folio, same gutter), so it fades out over the session rising in beneath it. */
 .apollo-main { position: relative; }
 .apollo-loading-layer { position: absolute; inset: var(--topbar-h) 0 auto; overflow: hidden; scrollbar-gutter: stable; pointer-events: none; z-index: 1; }
-.apollo-page-note { padding-block: var(--sp-9); display: grid; gap: var(--sp-5); }
+.apollo-page-note { padding-block: var(--sp-7); display: grid; gap: var(--sp-4); }
+.apollo-page-note > .actions { margin-top: var(--sp-6); }
 .apollo-ended .owl { justify-self: start; }
 
 /* Both views share one grid cell so chat ⇄ report cross-fade in place. */
@@ -30,41 +31,50 @@
    (the owl stands by the latest one, which carries the tail); the student's sit on the right in the band colour;
    a Hoot aside is an outlined bubble under its label. The opening line is the same bubble, so nothing restyles
    when the first reply lands. Scoped to .apollo-chat: Hoot's own transcript keeps the label-column rows. */
-.apollo-chat { --av: 38px; --av-gap: 12px; --av-col: calc(var(--av) * 1.06 + var(--av-gap)); }
-@media (max-width: 679.98px) { .apollo-chat { --av: 30px; --av-gap: 10px; } }
-.apollo-chat .transcript { padding-block: var(--sp-6); }
-.row__sublabel { display: block; font: 400 12px/1.4 var(--mono); color: var(--muted); letter-spacing: .02em; }
+.apollo-session .apollo-chat { --av: 32px; --av-gap: 10px; --av-col: calc(var(--av) * 1.06 + var(--av-gap)); }
+@media (max-width: 679.98px) { .apollo-session .apollo-chat { --av: 24px; --av-gap: 8px; } }
+.apollo-chat .transcript { padding-block: var(--sp-4) var(--sp-5); }
+.row__sublabel { display: block; font: 400 13px/1.4 var(--mono); color: var(--muted); letter-spacing: .03em; }
 .apollo-turn__reply, .apollo-turn-wait { min-width: 0; }
-.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: 6px 0 6px var(--av-col); background: none; }
+.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: 5px 0 5px var(--av-col); background: none; }
 .apollo-chat .row.turn .row__label { position: static; display: block; padding-top: 0; }
 /* The side and the owl say who is speaking; the name stays for screen readers. A Hoot aside keeps its label. */
 .apollo-chat .row.turn:not([data-speaker=hoot-aside]) .row__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.apollo-chat .row.turn[data-speaker=hoot-aside] .row__label { margin-bottom: 6px; }
+.apollo-chat .row.turn[data-speaker=hoot-aside] .row__label { margin-bottom: 4px; }
 .apollo-chat .row.turn .turn__owl.owl, .apollo-chat .apollo-chat__welcome .owl { --owl-size: var(--av); }
-.apollo-chat .row.turn .turn__owl.owl { position: absolute; left: 0; right: auto; top: calc(31px - var(--av) / 2); margin: 0; }   /* centred on the bubble's first line */
-.apollo-chat .row.turn .row__body, .apollo-bubble { position: relative; justify-self: start; min-width: 0; max-width: min(var(--measure), 88%); padding: 12px 20px; background: var(--bg-panel); border-radius: 18px; font: 400 17px/1.5 var(--sans); color: var(--text); }
-.apollo-chat .row.turn[data-speaker=student] .row__body { justify-self: end; background: var(--bg-soft); --code-bg: var(--bg); }
-.apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { background: none; border: 1px solid var(--border); padding: 11px 19px; }
+.apollo-chat .row.turn .turn__owl.owl { position: absolute; left: 0; right: auto; top: calc(26px - var(--av) / 2); margin: 0; }   /* centred on the bubble's first line */
+/* The bubble fills the column so tables and display maths can use it; lines of prose stop at --measure. */
+.apollo-chat .row.turn .row__body, .apollo-bubble { --bubble-bg: var(--bg-panel); position: relative; justify-self: start; width: fit-content; min-width: 0; max-width: 100%; padding: 10px 16px; background: var(--bubble-bg); border-radius: 14px; font: 400 15px/1.55 var(--sans); color: var(--text); }
+.apollo-chat .row__body .prose { max-width: none; }
+.apollo-chat .row__body :is(p, blockquote, h1, h2, h3, h4, h5, h6, .sources, li > p, .plain),
+.apollo-chat .row__body :is(ul, ol):not(:has(.katex-display, .prose-table, pre)) { max-width: var(--measure); }
+.apollo-chat .row.turn[data-speaker=student] .row__body { --bubble-bg: var(--bg-soft); --code-bg: var(--bg); justify-self: end; max-width: min(672px, 88%); }
+.apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { --bubble-bg: var(--bg); background: none; border: 1px solid var(--border); padding: 9px 15px; }
+@media (max-width: 679.98px) {
+  .apollo-chat .row.turn .row__body, .apollo-bubble { padding: 10px 14px; }
+  .apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { padding: 9px 13px; }
+  .apollo-chat .row.turn[data-speaker=student] .row__body { max-width: 92%; }
+}
 .apollo-chat .row.turn[data-speaker=hoot-aside][data-in-scope=false] .row__body { border-style: dashed; }
 /* The tail: a small rounded corner pointing back at the owl. */
-.apollo-chat .row.turn[data-speaker=apollo]:has(.turn__owl) .row__body::before, .apollo-bubble::before { content: ""; position: absolute; left: -5px; top: 18px; width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: rotate(45deg); }
+.apollo-chat .row.turn[data-speaker=apollo]:has(.turn__owl) .row__body::before, .apollo-bubble::before { content: ""; position: absolute; left: -5px; top: 15px; width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: rotate(45deg); }
 /* Before the first turn: the owl and its opening line, laid out exactly like an Apollo turn. */
-.apollo-chat__welcome { position: relative; padding: calc(var(--sp-6) + 6px) 0 0 var(--av-col); display: grid; }
-.apollo-chat__welcome .owl { position: absolute; left: 0; top: calc(var(--sp-6) + 31px - var(--av) / 2); }
+.apollo-chat__welcome { position: relative; padding: 21px 0 0 var(--av-col); display: grid; }
+.apollo-chat__welcome .owl { position: absolute; left: 0; top: calc(43px - var(--av) / 2); }
 .apollo-bubble { margin: 0; }
 
 /* 4.6.3 Dock. */
 .apollo-dock { position: relative; }
-.apollo-dock__inner { display: grid; gap: 12px; position: relative; }
-.apollo-dock__compose { display: grid; gap: 12px; position: relative; }
+.apollo-dock__inner { display: grid; gap: 4px; position: relative; }
+.apollo-dock__compose { display: grid; gap: 4px; position: relative; }
 .composer[data-mode=ask] { border: 1px dashed var(--text); }
 .apollo-ask-status { display: flex; align-items: baseline; gap: 12px; padding: 8px 12px 0; }
 .apollo-ask-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
 .apollo-ask-fold[data-open=true] { grid-template-rows: 1fr; }
 .apollo-ask-fold > div { overflow: hidden; min-height: 0; }
 .apollo-ask-hoot[disabled] { color: var(--muted); cursor: not-allowed; text-decoration: none; }
-.apollo-guard__text { margin: 4px 0 8px; font: 400 15px/1.5 var(--sans); }
-.apollo-error__detail { font: 400 15px/1.5 var(--sans); margin: 4px 0 8px; }
+.apollo-guard__text { margin: 4px 0 8px; font: 400 14px/1.45 var(--sans); }
+.apollo-error__detail { font: 400 14px/1.45 var(--sans); margin: 4px 0 8px; }
 .apollo-error__detail code { font-family: var(--mono); font-size: .9em; }
 /* Session errors: one small line. In the chat it floats just above the dock's content (over the transcript's
    bottom padding); it is out of flow, so it never moves the composer or the transcript. */
@@ -77,16 +87,16 @@
 
 /* Finish line + coverage. */
 /* One row: the explanation (or, once there is coverage, the meter) on the left, Done on the right, both centred
-   on the same line. The row is a fixed 44px in both states, so the composer does not move when the meter arrives. */
+   on the same line. */
 .apollo-finish { display: grid; }
-.apollo-finish__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: var(--hit); }
+.apollo-finish__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-height: 32px; }
+@media (pointer: coarse) { .apollo-finish__row { min-height: var(--hit); } }
 .apollo-finish__done { margin-left: auto; padding-block: 6px 5px; white-space: nowrap; }   /* 5px + the 1px rule = 6px: the words sit on the row's centre */
 .apollo-finish__done[disabled] { cursor: not-allowed; }
 .apollo-finish__note { margin: 0; min-width: 0; color: var(--muted); }
-.apollo-dock__compose:has(.apollo-finish) { gap: 6px; }
 .apollo-meter { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .apollo-meter .tally > [data-addressed] { transform-origin: left center; }
-.apollo-meter__label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
+.apollo-meter__label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; background: none; border: 0; padding: 0; color: var(--text); text-align: left; }
 .apollo-meter__label .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
 .apollo-meter__label[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
 .apollo-checklist { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-fold) var(--ease); }
@@ -94,7 +104,7 @@
 .apollo-checklist > div { overflow: clip; min-height: 0; }
 .apollo-coverage-list { display: grid; gap: 6px; padding-bottom: 8px; }
 .apollo-coverage-list__items { list-style: none; margin: 0; padding: 0; display: grid; }
-.apollo-coverage-list__item { display: flex; align-items: center; gap: 10px; font: 400 15px/1.6 var(--sans); color: var(--text); overflow: clip; }
+.apollo-coverage-list__item { display: flex; align-items: center; gap: 10px; font: 400 15px/1.55 var(--sans); color: var(--text); overflow: clip; }
 .apollo-coverage-list__item .mark { width: 8px; height: 8px; background: var(--text); flex: none; }
 
 /* 6.3 grading row in the dock. */

@@ -1,4 +1,4 @@
-/* Apollo session layout: the two-pane shell and the problem pane. Components layer, imported after the other
+/* Apollo session layout: the two-pane shell, the problem pane, and the denser type and chrome. Components layer, imported after the other
    Apollo sheets. Every rule is scoped under .apollo-session or .apollo-browse.
 
    Two panes from 960px wide, or from 840px when the window is short (a zoomed laptop). Below that one pane, and
@@ -58,4 +58,63 @@
   .apollo-main:has(> .apollo-problem[data-open="true"]) .apollo-stage-wrap .scroller { height: 0; min-height: 0; overflow: hidden; visibility: hidden; }
   .apollo-main:has(> .apollo-problem[data-open="true"]) :is(.apollo-stage, .apollo-report-view) { grid-template-rows: 0 auto; }
   .apollo-session .apollo-main:has(> .apollo-problem[data-open="true"]) .composer__input { min-height: calc(1lh + 20px); max-height: calc(4lh + 20px); }
+}
+
+/* Type: the site's shared roles, one step denser inside a session. Nothing below 13px. */
+.apollo-session :is(.prose, .plain) { font: 400 15px/1.55 var(--sans); }
+.apollo-session :is(.t-display, .t-figure, .t-h2, .t-h3, .t-lead, .t-small, .t-ui, .t-label) > .plain { font: inherit; }
+.apollo-session .prose > * + * { margin-top: .7em; }
+.apollo-session .prose h1 { font-size: 19px; line-height: 1.25; margin-block: 1.2em .4em; }
+.apollo-session .prose h2 { font-size: 17px; line-height: 1.3; margin-block: 1.1em .35em; }
+.apollo-session .prose h3 { font-size: 16px; line-height: 1.35; margin-block: 1em .3em; }
+.apollo-session .prose h4 { font-size: 15px; line-height: 1.5; margin-block: 1em .2em; }
+.apollo-session .prose :is(h5, h6), .apollo-session .row.turn[data-speaker=hoot-aside] .prose h2 { font-size: 13px; }
+.apollo-session .prose > :first-child { margin-top: 0; }
+.apollo-session .prose table { font-size: 15px; line-height: 1.4; }
+.apollo-session .prose th { font-size: 13px; letter-spacing: .03em; padding: 6px 16px 6px 0; }
+.apollo-session .prose td { padding: 6px 16px 6px 0; }
+.apollo-session .prose :is(th, td):last-child { padding-right: 0; }
+.apollo-session .prose :is(th, h5, h6) code { font-size: 1em; }
+.apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
+.apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
+.apollo-session .cite > button { font-size: .8em; }
+.apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }
+.apollo-session :is(.t-nav, .t-chrome, .link--chrome, .chip) { font-size: 13px; letter-spacing: .06em; }
+.apollo-session :is(.btn, .seg__item) { font-size: 13px; letter-spacing: .08em; }
+.apollo-session .citation-chip__label { font-size: 13px; }
+.apollo-session .t-small { font-size: 14px; line-height: 1.45; }
+.apollo-session .t-lead { font-size: 15px; line-height: 1.5; }
+.apollo-session .t-h2 { font-size: 20px; line-height: 1.2; }
+.apollo-session .t-figure { font-size: 36px; line-height: 1.08; }
+.apollo-session .notice { font-size: 14px; }
+.apollo-session .notice__title { font-size: 15px; }
+.apollo-session .link:not(.link--chrome) { font-size: 14px; }
+.apollo-session .wait__line { font-size: 15px; line-height: 1.55; }
+.apollo-session .sources { margin-top: 12px; }
+
+/* Wide tables and display maths that still overflow (a phone) say so: a shadow at the right edge, hidden by a
+   cover in the surface's colour once the end is reached. */
+.apollo-session :is(.katex-display, .prose-table) {
+  background-image: linear-gradient(var(--bubble-bg, var(--bg)), var(--bubble-bg, var(--bg))), linear-gradient(to left, color-mix(in srgb, var(--line-strong) 45%, transparent), transparent);
+  background-position: right center; background-size: 20px 100%, 12px 100%; background-repeat: no-repeat; background-attachment: local, scroll;
+}
+
+/* Dock and composer: one line when empty, and capped so Send and the finish line stay in the window. */
+.apollo-session .dock { padding-block: 8px max(12px, env(safe-area-inset-bottom)); }
+.apollo-session .composer__input { min-height: calc(1lh + 20px); max-height: min(calc(var(--apollo-h, 100dvh) * .32), 280px); padding: 10px 14px; font: 400 15px/1.5 var(--sans); }
+.apollo-session .composer__actions { min-height: 36px; padding: 0 8px 6px 14px; gap: 16px; }
+.apollo-session .composer__toggle { min-height: 36px; font-size: 14px; }
+.apollo-session .composer__send { height: 36px; min-height: 36px; padding-block: 0; }
+.apollo-session .composer__hint { font-size: 13px; opacity: 1; }
+@media (max-width: 679.98px) { .apollo-session .composer__actions { gap: 28px; } }
+@media (max-height: 520px) {
+  .apollo-session .composer__input { max-height: calc(4lh + 20px); }
+  .apollo-session .apollo-exam .composer__input { min-height: calc(2lh + 20px); max-height: calc(4lh + 20px); }
+  .apollo-session .composer .char-palette__grid { max-height: 96px; overflow-y: auto; }
+}
+@media (pointer: coarse) {
+  /* Under 16px iOS zooms the page when the field takes focus. */
+  .apollo-session .composer__input { font-size: 16px; line-height: 1.5; }
+  .apollo-session .composer__actions, .apollo-session .composer__toggle { min-height: 44px; }
+  .apollo-session .composer__send { height: 44px; min-height: 44px; }
 }

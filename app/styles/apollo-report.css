@@ -6,9 +6,9 @@
 
 /* The report page takes the whole conversation pane, up to the dashboard width. */
 .apollo-session { --report-w: 1320px; }
-.apollo-report-view .apollo-page { max-width: var(--report-w); padding-block: var(--sp-6) var(--sp-9); }
+.apollo-report-view .apollo-page { max-width: var(--report-w); padding-block: var(--sp-4) var(--sp-7); }
 
-.apollo-report { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "summary" "body" "actions"; gap: var(--sp-7) var(--sp-8); padding-top: var(--sp-5); }
+.apollo-report { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "summary" "body" "actions"; gap: var(--sp-4) var(--sp-6); }
 .apollo-report__top { grid-area: top; }
 .apollo-report__summary { grid-area: summary; }
 .apollo-report__body { grid-area: body; }
@@ -38,22 +38,21 @@
 @keyframes report-underline { from { transform: scaleX(0); } }
 
 /* Summary row: what happened (the verdict and the session notes behind it) beside the next step. */
-.apollo-report__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6) var(--sp-8); align-items: start; }
+.apollo-report__summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4) var(--sp-6); align-items: start; }
 .apollo-report__verdict { display: grid; gap: 14px; min-width: 0; max-width: 68ch; animation: fadein var(--dur-swap) var(--ease) 560ms both; }
 .apollo-report__recap { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); }
 .apollo-report__recap li { position: relative; padding-left: 18px; }
 .apollo-report__recap li::before { content: "–"; position: absolute; left: 0; }
-.apollo-report__next { padding: 20px; background: var(--bg-panel); border: 1px solid var(--line-strong); }
-.apollo-report__next .t-lead { font-size: 17px; line-height: 1.5; }
+.apollo-report__next { padding: 16px; background: var(--bg-panel); border: 1px solid var(--line-strong); }
 
 .apollo-report__body { display: grid; min-width: 0; }
 .apollo-report__heading { display: block; margin: 0 0 12px; font-weight: 400; color: var(--muted); }
-.apollo-report__number-note { max-width: 68ch; margin-bottom: var(--sp-7); overflow-wrap: anywhere; animation: fadein var(--dur-swap) var(--ease) 560ms both; }
+.apollo-report__number-note { max-width: 68ch; margin-bottom: var(--sp-5); overflow-wrap: anywhere; animation: fadein var(--dur-swap) var(--ease) 560ms both; }
 .apollo-report__number-note p { margin: 0; font: 400 15px/1.55 var(--sans); color: var(--text); }
 
 /* Topic cards: status word + mark and the bar on top, the topic, then what was said about it. */
-.apollo-report__topics { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
-.apollo-report__card { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; min-width: 0; padding: 20px; background: var(--bg-soft); --code-bg: var(--bg); }
+.apollo-report__topics { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.apollo-report__card { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; min-width: 0; padding: 16px; background: var(--bg-soft); --code-bg: var(--bg); }
 .apollo-report__card[data-status="unprobed"] { background: none; outline: 1px dashed var(--border); outline-offset: -1px; }
 .apollo-report__stage { animation: report-rise var(--dur-roll) var(--ease-out) calc(680ms + var(--i, 0) * 40ms) both; }
 @keyframes report-rise { from { opacity: 0; transform: translateY(8px); } }
@@ -65,10 +64,10 @@
 .apollo-report__card[data-status="unprobed"] :is(.apollo-report__status-word, .apollo-report__topic-name) { color: var(--muted); }
 .apollo-report__bar { flex: none; width: 72px; }
 .apollo-report__bar .meter { display: block; }
-.apollo-report__topic-name { margin: 0; min-width: 0; font: 500 19px/1.35 var(--serif); color: var(--text); }
+.apollo-report__topic-name { margin: 0; min-width: 0; font: 500 17px/1.3 var(--serif); color: var(--text); }
 .apollo-report__topic-name > * { font: inherit; }
 .apollo-report__panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.apollo-report__note { font: 400 15px/1.55 var(--sans); color: var(--text); }
+.apollo-report__note { font: 400 15px/1.5 var(--sans); color: var(--text); }
 .apollo-report__unprobed { margin: 0; font: 400 15px/1.5 var(--sans); color: var(--muted); }
 .apollo-report__said { display: grid; gap: 4px; }
 .apollo-report__quote { display: block; border-left: 1px solid var(--line-strong); padding-left: 14px; font: 400 15px/1.5 var(--sans); color: var(--text); quotes: "\201C" "\201D"; }
@@ -89,11 +88,11 @@
 
 .apollo-report__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-6); }
 
-@container page (min-width: 1000px) {
+@media (min-width: 1280px) {
   .apollo-report { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top actions" "summary summary" "body body"; align-items: center; }
   .apollo-report__summary, .apollo-report__body { align-self: start; }
   .apollo-report__actions { flex-direction: row-reverse; }   /* the primary button sits at the page's right edge */
-  .apollo-report__summary { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
+  .apollo-report__summary { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); }
 }
 @media (max-width: 679.98px) {
   .apollo-report__actions .btn { flex-basis: 100%; }
