@@ -207,16 +207,17 @@ export default function ApolloTutorChat({
 
   // What was on screen at mount: a reload opens at the bottom.
   const mountedRows = useRef(messages.length);
+  const fromHoot = messages.at(-1)?.student === false;
   useEffect(() => {
     if (recap) return recapRef.current?.scrollIntoView({ block: "nearest" });
     const scroller = scrollRef.current;
     if (!scroller) return;
     const row = scroller.querySelector<HTMLElement>(".transcript > .turn:last-child");
-    const arrived = !waiting && messages.at(-1)?.student === false && messages.length > mountedRows.current;
+    const arrived = !waiting && fromHoot && messages.length > mountedRows.current;
     // A reply taller than the view is read from its first line.
     if (arrived && row && row.offsetHeight > scroller.clientHeight) row.scrollIntoView({ block: "start" });
     else scroller.scrollTop = scroller.scrollHeight;
-  }, [messages.length, waiting, recap]);
+  }, [messages.length, fromHoot, waiting, recap]);
 
   // Rows are only ever appended, so a speaker's count is a stable key: the wait
   // row and the reply that replaces it share one.
