@@ -78,6 +78,7 @@
 .apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
 .apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
 .apollo-session .cite > button { font-size: .8em; }
+.apollo-session .katex-display { margin-block: .6em; }
 .apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }
 .apollo-session :is(.t-nav, .t-chrome, .link--chrome, .chip) { font-size: 13px; letter-spacing: .06em; }
 .apollo-session :is(.btn, .seg__item) { font-size: 13px; letter-spacing: .08em; }
@@ -123,7 +124,7 @@
 @media (pointer: coarse) {
   .apollo-session :is(.btn, .confirm__actions .link) { min-height: 44px; }
   .apollo-session .icon-btn--sm::after { inset: -8px; }
-  .apollo-session .cite > button::after { inset: -16px -10px; }
+  .apollo-session .cite > button::after { inset: -22px -10px; }   /* the button itself has no height */
   .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 12px; }
   .apollo-session .citation-chip__label { position: relative; min-height: 32px; align-items: stretch; }
   .apollo-session .citation-chip__label::after { content: ""; position: absolute; inset: -6px 0; }
