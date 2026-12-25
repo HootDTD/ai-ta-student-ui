@@ -272,6 +272,7 @@ export default function ApolloExamView({
             <div className="apollo-dock__compose">
               <Composer
                 ref={composerRef}
+                enterSends
                 draftStore={draftStore}
                 onSend={(text) => void send(text)}
                 placeholder="Write your explanation…"

@@ -8,7 +8,7 @@ owns:
   - lib/apollo/examApi.ts
   - lib/apollo/pickerLink.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/report-panel, apollo/grading-progress]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -38,7 +38,7 @@ is the one the next snapshot gives the same row. The Exam's Done is
   replayed: one sentence and "Back to problems", no composer.
 - **Writing**: an instruction, the student's messages (snapshot plus those sent
   since, matched by `id`), each with the same "Received.", the shared
-  `Composer`, and "Submit for grading".
+  `Composer` (`enterSends`), and "Submit for grading".
 
 ## Data flow
 - A message is added and the draft cleared only after the server answered.

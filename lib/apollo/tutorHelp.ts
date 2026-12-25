@@ -55,6 +55,10 @@ export function composerPrompt({ awaiting, stage }: PracticeView): string {
 export function stepList({ stage, steps }: PracticeView) {
   return {
     title: stage === 2 ? "Steps" : "Steps so far",
-    rows: steps.map((step) => ({ ...step, word: STEP_WORDS[step.status] })),
+    rows: steps.map((step) => ({
+      ...step,
+      word: STEP_WORDS[step.status],
+      tries: step.status === "current" && step.misses ? `${step.misses} ${step.misses === 1 ? "try" : "tries"}` : undefined,
+    })),
   };
 }

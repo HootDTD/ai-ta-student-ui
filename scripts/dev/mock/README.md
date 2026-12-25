@@ -41,7 +41,8 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
 1. Environment at start: `MOCK_PORT`, `MOCK_HOST`, `MOCK_SPEED` (0 = no artificial delay).
 2. Control plane while running: `GET /__mock/state`, `GET /__mock/set?speed=0`, `…/set?empty=classes,chats`,
    `…/set?done=<profile>`, `…/set?turn=slow|fast|normal`, `…/set?level=1..5`,
-   `…/set?longproblem=1` (sessions serve a long problem statement with a table).
+   `…/set?longproblem=1` (sessions serve a long problem statement with a table),
+   `…/set?tableproblem=1` (a statement with a list, maths and a table wider than the pane).
    Apollo stages (off by default; `MOCK_STAGES` at start): `…/set?stages=4` or `stages=1,2,3,4,5` serves the
    stage picker; `…/set?withdrawn=<problem id>` pulls a problem; `…/set?finished=1` makes stage sessions
    started from then on already finished (recap or graded report). The last problem of each concept has no

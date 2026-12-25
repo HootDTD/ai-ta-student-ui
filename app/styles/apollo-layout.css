@@ -25,6 +25,7 @@
 .apollo-problem__text :is(.plain, .prose) { font: inherit; max-width: none; }
 .apollo-problem__text th .plain, .apollo-problem__text td .plain { white-space: normal; }
 .apollo-problem__text img { max-width: 100%; height: auto; }
+.apollo-problem__text > .prose + .prose { margin-top: .7em; }
 .apollo-session .apollo-problem__text .prose-table:first-child { margin-top: 8px; }
 .apollo-problem__aside { border-top: 1px solid var(--border); padding: 12px 20px 16px; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .apollo-problem__aside:empty { display: none; }
@@ -117,6 +118,14 @@
 .apollo-session .composer__toggle { min-height: 36px; font-size: 14px; }
 .apollo-session .composer__send { height: 36px; min-height: 36px; padding-block: 0; }
 .apollo-session .composer__hint { font-size: 13px; opacity: 1; }
+/* The keys are spelled out only where the row has room for the whole sentence. */
+.apollo-session .composer__room { flex: 1; min-width: 0; container-type: inline-size; }
+.apollo-session .composer__keys { display: none; white-space: nowrap; text-align: right; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+@container (min-width: 270px) { .apollo-session .composer__keys { display: block; } }
+/* Gone on a phone, so it cannot push the help links or Send onto another row. */
+@media (pointer: coarse), (max-width: 679.98px) { .apollo-session .composer__room { display: none; } }
+/* Without the room, Send still belongs on the right. */
+.apollo-session .composer__send { margin-left: auto; }
 @media (max-width: 679.98px) {
   .apollo-session .composer__actions { column-gap: 28px; }
   /* One toggle only, so its 14px hit area still clears the next link, and Guided's row fits a 390px phone. */

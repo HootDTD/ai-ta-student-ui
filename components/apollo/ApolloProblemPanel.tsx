@@ -5,7 +5,8 @@ import { flushSync } from "react-dom";
 import { Plus } from "lucide-react";
 
 import type { ApolloProblem } from "@/lib/apollo/api";
-import { problemBlocks, type ProblemBlock } from "@/lib/apollo/problemBlocks";
+import { hasMarkdown, problemBlocks, type ProblemBlock } from "@/lib/apollo/problemBlocks";
+import { upgradeAuthored } from "@/lib/text/asciiMath";
 import MathMarkdown from "@/components/MathMarkdown";
 
 /** The slot under the statement that a stage view may portal into. */
@@ -84,7 +85,14 @@ export default function ApolloProblemPanel({ problem, ref }: Props) {
 }
 
 function Block({ block }: { block: ProblemBlock }) {
-  if (block.kind === "text") return <MathMarkdown kind="authored">{block.text}</MathMarkdown>;
+  if (block.kind === "text") {
+    if (!hasMarkdown(block.text)) return <MathMarkdown kind="authored">{block.text}</MathMarkdown>;
+    return (
+      <MathMarkdown kind="model" cite={false} notes={false}>
+        {upgradeAuthored(block.text)}
+      </MathMarkdown>
+    );
+  }
   const cell = (text: string) => <MathMarkdown kind="authored">{text}</MathMarkdown>;
   return (
     <div className="prose">

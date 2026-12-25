@@ -624,6 +624,7 @@ export default function ApolloChat({
               >
                 <Composer
                   ref={composerRef}
+                  enterSends
                   draftStore={draftStore}
                   onSend={(text) => void handleSend(text)}
                   placeholder={

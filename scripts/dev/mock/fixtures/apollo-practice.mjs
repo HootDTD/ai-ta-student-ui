@@ -53,7 +53,7 @@ export function newPracticeState(stage, finished = false) {
     opened: finished,
     finished,
     awaiting: finished ? null : "open",
-    steps: listed ? STEPS.map(({ name }, i) => ({ index: i + 1, name, status: finished ? "own" : "todo" })) : [],
+    steps: listed ? STEPS.map(({ name }, i) => ({ index: i + 1, name, status: finished ? "own" : "todo", misses: 0 })) : [],
     hints: { used: 0, limit: stage === 3 ? HINT_LIMIT : null },
     next_hint: null,
     can_ask_hint: false,
@@ -170,6 +170,7 @@ function listSteps(run, stage) {
     index,
     name: STEPS[i].name,
     status: run.steps[i].outcome ?? (i === run.current ? "current" : "todo"),
+    misses: run.steps[i].misses,
   });
   // Coached names only closed steps, numbered as they were closed.
   if (stage === 3) return run.done.map((i, n) => row(i, n + 1));
