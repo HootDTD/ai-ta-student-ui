@@ -381,3 +381,12 @@ test("a citation's label that covers its number, or is squeezed against the wind
   assert.deepEqual(placeNote(box(150, 298, 200, 50), number, 390, 844), { left: 182, top: 316 });
   assert.deepEqual(placeNote(box(307, 298, 83, 120), number, 390, 844), { left: 300, top: 316 });
 });
+
+test("Jump to latest stays on top of the tap area of a citation number scrolled under it", () => {
+  const layer = (file, selector) => {
+    const css = readFileSync(new URL(`../../../app/styles/${file}.css`, import.meta.url), "utf8");
+    const rule = css.split("\n").find((line) => line.startsWith(`${selector} {`));
+    return Number(rule.match(/z-index: (\d+)/)?.[1] ?? 0);
+  };
+  assert.ok(layer("hoot", ".jump-latest") > layer("shell", ".cite > button::before"));
+});

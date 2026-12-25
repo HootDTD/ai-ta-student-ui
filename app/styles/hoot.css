@@ -60,6 +60,6 @@
 /* Dock */
 .dock__inner { position: relative; display: grid; gap: 12px; }
 .hoot-dock__notice { overflow: clip; }
-.jump-latest { position: absolute; bottom: calc(100% + 12px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
+.jump-latest { position: absolute; bottom: calc(100% + 12px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 2; }
 .jump-latest > .link { pointer-events: auto; background: var(--bg); min-height: 44px; }
 .hoot .dock { padding-bottom: max(16px, env(safe-area-inset-bottom)); }

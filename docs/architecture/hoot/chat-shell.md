@@ -9,7 +9,7 @@ owns:
   - components/hoot/HootThinking.tsx
   - app/styles/hoot.css
 related: [hoot/chat-home-page, shared-ui/chat-kit, shared-ui/ui-primitives, shared-ui/wait-line]
-last_verified: 2026-12-06
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -59,6 +59,9 @@ state, SSE handling and handlers.
   stages add nothing. The page appends "Writing" on the first token.
 
 ## Invariants & gotchas
+- `.jump-latest` needs `z-index: 2`: a citation number's tap overlay
+  (`.cite > button::before`, `shell.css`, `z-index: 1`) would otherwise take the
+  click when the number is scrolled under "Jump to latest".
 - `HootThinking` is visual only; the page's `Transcript` `status` carries the
   announcement.
 - Fold state of "Your courses" / "Recents" persists under
