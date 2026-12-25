@@ -100,10 +100,7 @@ function snapshot(sess) {
     concept_cluster_id: problem?.concept_id ?? "",
     status: sess.status,
     phase: sess.phase,
-    problem:
-      sess.problemId === config.withdrawn
-        ? null
-        : publicProblem(config.longproblem && problem ? { ...problem, problem_text: LONG_PROBLEM } : problem),
+    problem: sess.problemId === config.withdrawn ? null : publicProblem(problem),
     kg: sessionKg(sess),
     ask_hoot_available: Boolean(problem) && sess.askHoot,
     messages: sess.messages.map((m) => {
@@ -114,7 +111,9 @@ function snapshot(sess) {
     }),
   };
   // A stage session keeps its stage even after the switch is turned off.
-  return config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
+  const view = config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
+  if (config.longproblem && view.problem) view.problem = { ...view.problem, problem_text: LONG_PROBLEM };
+  return view;
 }
 
 function asideCount(sess) {
