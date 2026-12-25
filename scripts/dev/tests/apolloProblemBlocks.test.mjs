@@ -21,6 +21,8 @@ test("a pipe inside maths or after a backslash does not split a cell", () => {
 test("currency dollars do not swallow the cell boundary", () => {
   const text = "| Good | Price |\n| --- | --- |\n| $5 a cup | $7 |";
   assert.deepEqual(table(text).rows, [["$5 a cup", "$7"]]);
+  // Each row would fuse if a closing dollar could follow a space, or precede a digit.
+  assert.deepEqual(table("| a | b |\n| --- | --- |\n| $5 and | $b$ |\n|$5|$7|").rows, [["$5 and", "$b$"], ["$5", "$7"]]);
 });
 
 test("text with pipes but no dash row stays text, unchanged", () => {

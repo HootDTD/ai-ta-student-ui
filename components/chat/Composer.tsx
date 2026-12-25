@@ -12,6 +12,8 @@ export type ComposerAttachment = { name: string; dataUrl: string };
 export interface ComposerHandle {
   /** Empty the draft (the parent calls this where it used to reset its own input state). */
   clear: () => void;
+  /** Put a draft back (a send that failed after the box was cleared). */
+  restore: (text: string) => void;
   focus: () => void;
 }
 
@@ -52,7 +54,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   useEffect(() => { if (draftStore) draftStore.current = draft; }, [draft, draftStore]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  useImperativeHandle(ref, () => ({ clear: () => setDraft(""), focus: () => inputRef.current?.focus() }), []);
+  useImperativeHandle(ref, () => ({ clear: () => setDraft(""), restore: setDraft, focus: () => inputRef.current?.focus() }), []);
 
   function insertChar(ch: string) {
     const ta = inputRef.current;

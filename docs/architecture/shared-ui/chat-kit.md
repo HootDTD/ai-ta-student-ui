@@ -9,7 +9,7 @@ owns:
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-21
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -33,7 +33,7 @@ these pieces; each page keeps its own state, transports and handlers.
   visually while keeping the owl (Apollo's bubble transcript does).
   Must be a direct child of Transcript's `AnimatePresence`, keyed by a stable
   message id.
-- **`Composer`** (forwardRef → `ComposerHandle { clear(); focus() }`) — owns its
+- **`Composer`** (forwardRef → `ComposerHandle { clear(); restore(text); focus() }`) — owns its
   draft so typing never re-renders the transcript. Props: `onSend(text)`,
   `placeholder?`, `busy?`, `blocked?`, `attachments?`, `onAddFiles?`,
   `onRemoveAttachment?`, `symbols?` (default true; folds
@@ -44,7 +44,8 @@ these pieces; each page keeps its own state, transports and handlers.
   `busy || blocked || (!draft.trim() && no attachments)`; Cmd/Ctrl+Enter sends.
   The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
-  Image toggle appears. The parent calls `clear()` once it accepts the send.
+  Image toggle appears. The parent calls `clear()` once it accepts the send, and
+  `restore(text)` puts the draft back if a send fails after that.
 - **`JumpToLatest({ visible, onJump })`** — fading `.link--ui`
   "Jump to latest ↓"; needs a `position: relative` parent (`.dock__inner`).
   Used by Hoot only (Apollo always re-pins).

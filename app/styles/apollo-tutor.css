@@ -13,7 +13,7 @@
   .apollo-stepline:empty { display: none; }
   .apollo-stepline > p { margin: 0; line-height: 36px; white-space: nowrap; }
   .apollo-stepline > button { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; height: 36px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: 400 14px/1.45 var(--sans); }
-  .apollo-stepline > button::after { content: ""; position: absolute; inset: -4px 0; }
+  .apollo-stepline > button::after { content: ""; position: absolute; inset: 0 0 -8px; }   /* above it the scroller clips */
   .apollo-stepline__step { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .apollo-stepline .disclosure__mark { flex: none; }
   .apollo-stepline > button[aria-expanded="true"] .disclosure__mark { transform: rotate(45deg); }

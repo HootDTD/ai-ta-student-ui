@@ -33,7 +33,7 @@ transcript, then the composer. `ApolloStepList` renders `stepList` (name and
 Current, Done, Shown or To do, never a number; Guided gets every step from the
 start) twice and CSS shows one: on a wide screen portalled under the problem
 (`PROBLEM_ASIDE_ID`), on a narrow one as a line stuck over the transcript that
-opens the list. Each copy scrolls its own list to the current step. The three stages share this
+opens the list. Each copy scrolls its own list to the current step, also when the list is resized. The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
 keeps the draft. In the composer's action row Send stays on the right, also when
 the row wraps on a phone.

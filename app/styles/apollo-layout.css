@@ -25,7 +25,7 @@
 .apollo-problem__text :is(.plain, .prose) { font: inherit; max-width: none; }
 .apollo-problem__text th .plain, .apollo-problem__text td .plain { white-space: normal; }
 .apollo-problem__text img { max-width: 100%; height: auto; }
-.apollo-problem__text .prose-table { margin-top: 8px; }
+.apollo-session .apollo-problem__text .prose-table:first-child { margin-top: 8px; }
 .apollo-problem__aside { border-top: 1px solid var(--border); padding: 12px 20px 16px; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .apollo-problem__aside:empty { display: none; }
 
@@ -36,9 +36,16 @@
   .apollo-problem__bar { display: none; }
   .apollo-problem__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 24px; }
 }
-/* A short window gives the statement the room; the step list scrolls to the current step. */
+/* In a short window a long statement takes its room from the step list, which scrolls to the current step;
+   the shrink factor makes the list give way first, down to its minimum, and only then the statement. */
 @media (min-width: 960px) and (max-height: 840px), (min-width: 840px) and (max-height: 600px) {
-  .apollo-main > .apollo-problem { grid-template-rows: minmax(0, 1fr) fit-content(88px); }
+  .apollo-main > .apollo-problem { display: flex; flex-direction: column; }
+  .apollo-problem__scroll { flex: 1 1 auto; }
+  .apollo-problem__aside { flex: 0 1000 auto; min-height: 88px; max-height: min(40%, 260px); }
+}
+@media (min-width: 840px) and (max-height: 600px) {
+  .apollo-problem__scroll { padding-block: 12px 16px; }
+  .apollo-problem__aside { min-height: 72px; padding-block: 8px; }
 }
 
 @media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
@@ -79,6 +86,8 @@
 .apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
 .apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
 .apollo-session .cite > button { font-size: .8em; }
+/* math.css is unlayered, so only !important reaches its display spacing from here. */
+.apollo-session .katex-display { margin-block: .5em !important; padding-block: 2px 4px !important; }
 .apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }
 .apollo-session :is(.t-nav, .t-chrome, .link--chrome, .chip) { font-size: 13px; letter-spacing: .06em; }
 .apollo-session :is(.btn, .seg__item) { font-size: 13px; letter-spacing: .08em; }
@@ -103,11 +112,15 @@
 /* Dock and composer: one line when empty, and capped so Send and the finish line stay in the window. */
 .apollo-session .dock { padding-block: 8px max(12px, env(safe-area-inset-bottom)); }
 .apollo-session .composer__input { min-height: calc(1lh + 20px); max-height: min(calc(var(--apollo-h, 100dvh) * .32), 280px); padding: 10px 14px; font: 400 15px/1.5 var(--sans); }
-.apollo-session .composer__actions { min-height: 36px; padding: 0 8px 6px 14px; gap: 16px; }
+.apollo-session .composer__actions { min-height: 36px; padding: 0 8px 6px 14px; column-gap: 16px; }
 .apollo-session .composer__toggle { min-height: 36px; font-size: 14px; }
 .apollo-session .composer__send { height: 36px; min-height: 36px; padding-block: 0; }
 .apollo-session .composer__hint { font-size: 13px; opacity: 1; }
-@media (max-width: 679.98px) { .apollo-session .composer__actions { gap: 28px; } }
+@media (max-width: 679.98px) {
+  .apollo-session .composer__actions { column-gap: 28px; }
+  /* One toggle only, so its 14px hit area still clears the next link, and Guided's row fits a 390px phone. */
+  .apollo-session .apollo-tutor .composer__actions { column-gap: 20px; }
+}
 @media (max-height: 520px) {
   .apollo-session .composer__input { max-height: calc(4lh + 20px); }
   .apollo-session .apollo-exam .composer__input { min-height: calc(2lh + 20px); max-height: calc(4lh + 20px); }
@@ -118,16 +131,21 @@
   .apollo-session .composer__input { font-size: 16px; line-height: 1.5; }
   .apollo-session .composer__actions, .apollo-session .composer__toggle { min-height: 44px; }
   .apollo-session .composer__send { height: 44px; min-height: 44px; }
+  .apollo-session .dock { padding-block: 4px max(10px, env(safe-area-inset-bottom)); }   /* 10px holds the Done link's 44px area */
+  .apollo-session .composer__actions { padding-bottom: 2px; }
+  .apollo-session .apollo-dock__compose > .apollo-finish { margin-top: -4px; }
+  .apollo-session .apollo-meter .tally { flex: none; }
 }
 
 /* Touch: 44px targets. */
 @media (pointer: coarse) {
   .apollo-session :is(.btn, .confirm__actions .link, .apollo-meter__label) { min-height: 44px; }
   .apollo-session .icon-btn--sm::after { inset: -8px; }
-  .apollo-session .cite > button::after { inset: -22px -10px; }   /* the button itself has no height */
-  .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 12px; }
+  .apollo-session .cite > button::after { inset: -22px -6px; }   /* the button has no height; wider would cover the next number */
+  .apollo-session :is(.sources ol, .prose .sources ol) { row-gap: 14px; }
   .apollo-session .citation-chip__label { position: relative; min-height: 32px; align-items: stretch; }
-  .apollo-session .citation-chip__label::after { content: ""; position: absolute; inset: -6px 0; }
+  .apollo-session .citation-chip__label::after { content: ""; position: absolute; inset: -7px 0; }   /* inside the 1px border */
+  .apollo-session .citation-chip__text { align-content: center; }
   /* The tutor's help links wrap on a phone, so each is its own 44px row rather than an overlapping hit area. */
   .apollo-session .composer__actions .link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
 }

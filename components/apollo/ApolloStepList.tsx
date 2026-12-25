@@ -56,12 +56,18 @@ export default function ApolloStepList({ steps, complete, hints }: Props) {
 
 function Rows({ steps }: Pick<Props, "steps">) {
   const ref = useRef<HTMLOListElement | null>(null);
-  // The list scrolls inside itself, so a later current step can sit below its cap.
+  // The list scrolls inside itself, so a later current step can sit below its cap, also after a resize.
   const current = steps.rows.find((s) => s.status === "current")?.index;
   useEffect(() => {
     const list = ref.current;
-    const row = list?.querySelector<HTMLElement>("[aria-current]");
-    if (list && row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+    if (!list) return;
+    // Also reports once on observe.
+    const observer = new ResizeObserver(() => {
+      const row = list.querySelector<HTMLElement>("[aria-current]");
+      if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
   }, [current]);
   return (
     <ol ref={ref} className="apollo-tutor-steps" aria-label={steps.title}>

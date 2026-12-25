@@ -39,9 +39,8 @@ and detail from `stageErrorTitle` / `stageErrorDetail`
 interpolated machine strings are wrapped in `<code>` (markup only; the copy
 is unchanged). `transportDetail(error, unsent)` (`stageErrors.ts`) runs first: a `TypeError`
 (a fetch that never connected) and an `unknown` 5xx get a fixed sentence, with
-a "still in the box" variant when `unsent`. The tutor chat and the Exam set it
-for their own failed send; Teach Apollo does not, because it clears the box
-when it sends. Any other non-`ApolloApiError` gets a generic title + `err.message`;
+a "still in the box" variant when `unsent`. The tutor chat, the Exam and Teach
+Apollo set it for their own failed send. Any other non-`ApolloApiError` gets a generic title + `err.message`;
 any code without a case falls to the generic "Something went wrong".
 
 ## Invariants & gotchas

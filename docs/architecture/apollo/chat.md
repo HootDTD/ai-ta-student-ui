@@ -82,8 +82,9 @@ hit (`window.confirm`); see [echo-guard.md](echo-guard.md).
 `handleSend` → optimistic student turn → transport → settle:
 `apolloTurnMessages`, `onKgUpdate`, `onCoverageSnapshot`, `readGradedCoverage`
 (seeded from `initialCoverage`), and on `intent_executed.intent === 'done'`
-`onDoneFromChat`. Errors pop the optimistic student turn unless `reply`
-already landed, and show as one compact `ApolloErrorSurface` line in
+`onDoneFromChat`. An error before `reply` landed pops the optimistic student
+turn and puts the draft back in the box (`Composer.restore`, with `unsent` on
+the error line); after `reply` the turn stays. Errors show as one compact `ApolloErrorSurface` line in
 `.apollo-error-slot`: absolutely positioned just above the dock's content, so
 the composer and transcript never move. The same line shows the page's
 `pageError` (e.g. Done with nothing taught); a send or Dismiss clears both.

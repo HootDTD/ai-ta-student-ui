@@ -201,6 +201,8 @@ export default function ApolloChat({
   const [messages, setMessages] = useState(() => withIds(initialMessages));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
+  // The failed send's text is back in the box.
+  const [unsent, setUnsent] = useState(false);
   const [askMode, setAskMode] = useState(false);
   // Ask Hoot is capped at 3 questions per session. Reloaded history carries
   // no counter of its own, so seed it by counting transcript turns already
@@ -397,7 +399,11 @@ export default function ApolloChat({
       // in-band `error` frame. So a reply the student has seen is already
       // durable. Do not "fix" this to roll back unconditionally — that would
       // delete a turn a refresh will show.
-      if (!replied) setMessages((m) => m.slice(0, -1));
+      setUnsent(!replied);
+      if (!replied) {
+        setMessages((m) => m.slice(0, -1));
+        composerRef.current?.restore(rawDraft);
+      }
     } finally {
       setSending(false);
       setTurn(null);
@@ -590,6 +596,7 @@ export default function ApolloChat({
           <div className="apollo-error-slot">
             <ApolloErrorSurface
               compact
+              unsent={error !== null && unsent}
               error={error ?? pageError}
               onDismiss={() => {
                 setError(null);

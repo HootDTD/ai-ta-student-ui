@@ -38,6 +38,13 @@ overflow (`--bubble-bg` names the surface for the cover).
 
 ## Invariants & gotchas
 - The two media queries are exact opposites; change them together.
+- In a short window the problem pane is a flex column, not a grid: the step
+  list gives way first (down to 88px, 72px at 600px high or less) and only when
+  the statement needs the room.
+- `math.css` is unlayered, so display-maths spacing is overridden here with
+  `!important`.
+- On touch, a citation number's hit area is -6px sideways: wider covers the
+  number beside it and opens the wrong source.
 - Open on narrow, the transcript is collapsed with `height: 0; visibility:
   hidden`, not `display: none`, so it keeps its scroll position.
 - The shell's height is `var(--apollo-h, 100dvh)`; `SessionShell` sets
