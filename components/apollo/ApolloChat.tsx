@@ -576,8 +576,8 @@ export default function ApolloChat({
                   </button>
                   <button
                     onClick={() => {
-                      setConfirmingDone(false);
                       onConversationAction?.();
+                      setConfirmingDone(false);
                       onDoneClicked();
                     }}
                     disabled={disabled || sending}

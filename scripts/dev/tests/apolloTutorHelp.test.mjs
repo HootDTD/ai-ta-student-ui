@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_NAMES } from "../../../lib/apollo/stages.ts";
-import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
+import { composerPrompt, dropControl, helpHeld, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
 
 const view = (extra = {}) => ({
   stage: 2,
@@ -101,4 +101,16 @@ test("tries used show on the current step only, and nothing when the count is ab
   assert.deepEqual(rows(all(2)), [undefined, undefined, undefined, "2 tries", undefined]);
   assert.deepEqual(rows(all(1)), [undefined, undefined, undefined, "1 try", undefined]);
   for (const steps of [all(0), STEPS]) assert.deepEqual(rows(steps), Array(5).fill(undefined));
+});
+
+test("help is held, with its reason, while a saved answer waits for a reply", () => {
+  const saved = view({ pending: { message_id: 7, action: "answer" }, in_flight: false });
+  assert.equal(helpHeld(saved, false), "Help is off until your last answer gets a reply.");
+});
+
+test("help is not held for that reason with nothing saved, or while the reply is on its way", () => {
+  const pending = { message_id: 7, action: "answer" };
+  assert.equal(helpHeld(view({ pending: null, in_flight: false }), false), null);
+  assert.equal(helpHeld(view({ pending, in_flight: true }), false), null);
+  assert.equal(helpHeld(view({ pending, in_flight: false }), true), null);
 });
