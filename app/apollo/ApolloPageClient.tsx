@@ -27,7 +27,7 @@ import {
 } from "@/lib/apollo/stages";
 import { startStageFromSnapshot } from "@/lib/apollo/stageStart";
 import ApolloBrowse from "@/components/apollo/ApolloBrowse";
-import { pickerTarget } from "@/lib/apollo/pickerLink";
+import { pickerHref, pickerTarget } from "@/lib/apollo/pickerLink";
 import ApolloChat, { readGradedCoverage } from "@/components/apollo/ApolloChat";
 import ApolloCoverageCelebrations, {
   type CoverageCelebration,
@@ -459,12 +459,20 @@ export default function ApolloPageClient() {
     );
   }
 
+  // This concept's problem list, not the course's concept cards.
+  const problemsHref = pickerHref({
+    classId,
+    conceptId: state.concept_id,
+    stage: state.stage,
+    difficulty: state.problem?.difficulty,
+  });
+
   if (showsEndedView(state)) {
     return (
       <SessionShell>
         <ApolloTopBar
           classId={classId}
-          onBack={() => router.push(`/apollo?class=${classId}`)}
+          onBack={() => router.push(problemsHref)}
           backLabel="Back to problems"
           maxWidthClassName="max-w-4xl"
         />
@@ -523,7 +531,7 @@ export default function ApolloPageClient() {
     >
       <ApolloTopBar
         classId={classId}
-        onBack={() => router.push(`/apollo?class=${classId}`)}
+        onBack={() => router.push(problemsHref)}
         backLabel="Back to problems"
         maxWidthClassName="max-w-3xl"
         runningHead={runningHead}
@@ -562,7 +570,7 @@ export default function ApolloPageClient() {
           reload={reload}
           startStage={startStage}
           onEnd={() => void handleEnd()}
-          onBackToProblems={() => router.push(`/apollo?class=${classId}`)}
+          onBackToProblems={() => router.push(problemsHref)}
           onConversationAction={noteAction}
           onProgressChanged={refreshProgress}
           busy={busy}

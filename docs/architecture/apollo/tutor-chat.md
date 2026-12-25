@@ -58,7 +58,7 @@ outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
 `progress`, and a line when `repeat`), the recommendation's reason. The primary
 button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
 starts the session, not this panel); when `next.ready` is false,
-`not_ready_reason` takes its place.
+`not_ready_reason` takes its place. The button reads "Choose a {stage} problem".
 A recap whose `started_stage` differs from its `stage` says which stage it
 counts as.
 

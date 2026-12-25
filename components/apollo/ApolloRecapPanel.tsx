@@ -103,7 +103,7 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
               )
             }
           >
-            Go to {STAGE_NAMES[next.stage]}
+            Choose {next.stage === 5 ? "an" : "a"} {STAGE_NAMES[next.stage]} problem
           </button>
         )}
         <button type="button" className="link link--ui" onClick={onBackToProblems}>

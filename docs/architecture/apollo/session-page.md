@@ -44,6 +44,9 @@ and dock. Loading is `<WaitLine text="Loading session…">`; the ended view
 shows a sleeping owl, "Session ended", and a button to `/apollo` under
 `APOLLO_ONLY` ("Browse problems") or `/` ("Return to Hoot").
 
+"Problems" in the top bar and every "Back to problems" go to this concept's list
+(`pickerHref` with the session's concept, stage and difficulty).
+
 `actions` is a counter the panel closes its narrow-screen problem on: views call
 `onConversationAction` when the student sends or submits, and the page adds one
 when a report arrives. `app/apollo/page.tsx` exports a `viewport` with

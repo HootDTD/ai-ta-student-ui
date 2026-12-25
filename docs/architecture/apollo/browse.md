@@ -55,7 +55,8 @@ and include `target.conceptId`, that concept and `target.difficulty` are
 selected together (one `listProblems`), and the concept's first list preselects
 `target.stage` through `initialStage`, which falls back to the recommendation
 when the stage is not available. Then the link is spent. An unknown concept
-leaves the concept cards.
+leaves the concept cards. A linked list scrolls into view and its prompt takes
+focus.
 
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the

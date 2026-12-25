@@ -75,6 +75,14 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
   // Cleared by the first problem list, so the link applies once.
   const targetRef = useRef(target);
+  // A link lands on the problems, not on the top of the page.
+  const landOnList = useRef(false);
+  const promptRef = useCallback((node: HTMLHeadingElement | null) => {
+    if (!node || !landOnList.current) return;
+    landOnList.current = false;
+    node.focus({ preventScroll: true });
+    node.parentElement?.scrollIntoView({ block: "nearest" });
+  }, []);
   // The course of the latest problem list, and whether it carried stages. A link with a stage comes from a staged course.
   const [latestList, setLatestList] = useState(target?.stage ? { course: classId, staged: true } : null);
   const [classes, setClasses] = useState<ApolloClassOption[] | null>(null);
@@ -154,6 +162,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
       .then(({ problems, stages }) => {
         if (cancelled) return;
         const linked = targetRef.current?.conceptId === conceptId ? targetRef.current.stage : undefined;
+        landOnList.current = targetRef.current?.conceptId === conceptId;
         targetRef.current = null;
         setProblems(problems);
         setLatestList({ course: classId, staged: !!stages });
@@ -288,7 +297,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         </p>
       )}
       {rows !== null && !empty && rows.length > 0 && (
-        <h2 className="t-label apollo-browse__prompt">
+        <h2 ref={promptRef} tabIndex={-1} className="t-label apollo-browse__prompt">
           Pick a problem to {ladder ? `start ${STAGE_NAMES[ladder.stage]}` : "teach"}
         </h2>
       )}
