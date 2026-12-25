@@ -4,7 +4,7 @@ description: apollo-layout.css, the two-pane Apollo session grid and the problem
 owns:
   - app/styles/apollo-layout.css
 related: [apollo/session-page, apollo/problem-panel, apollo/chat-dock, apollo/tutor-chat, shell/layout-and-design-system]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -52,6 +52,8 @@ overflow (`--bubble-bg` names the surface for the cover).
   viewport-height cap inside the session as a fraction of it.
 - The conversation column is `--folio` re-declared on `.apollo-stage-wrap`, not
   on the shell, so the loading, error and ended notes keep the site's column.
+- A citation's note keeps the rule `.cite .popover { line-height: 1.4 }`: `.cite`
+  itself has line-height 0.
 - No new container query context on the conversation pane: `.popover` and
   `.sheet` are `position: fixed`.
 

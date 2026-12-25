@@ -6,7 +6,7 @@ owns:
   - components/apollo/ApolloSidebar.tsx
   - app/styles/apollo-browse.css
 related: [apollo/api-client, apollo/ladder, apollo/top-bar, apollo/session-page, apollo/exam-view, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 

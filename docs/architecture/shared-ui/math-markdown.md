@@ -6,7 +6,7 @@ owns:
   - app/styles/prose.css
   - app/styles/math.css
 related: [shared-ui/text-preprocessing, shared-ui/chat-kit, shared-ui/citation-chip, hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/report-panel]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -41,6 +41,8 @@ math. `react-katex` is no longer used anywhere.
   never red KaTeX error text.
 - `span.katex-display` is a `Display` that becomes focusable (`tabIndex=0`,
   `role="math"`) only when it overflows horizontally.
+- A citation's note opens at its number; `keepInWindow` moves it sideways (with
+  `shiftIntoWindow`) only when the window would cut it.
 - Tables are wrapped in a scrollable `.prose-table` region; `pre[data-lang]`;
   `h2[data-section]` slug; links open in a new tab.
 - `prose.css` (components layer) styles `.prose`, `.prose-inline`, `.plain`,

@@ -9,7 +9,7 @@ owns:
   - components/apollo/ApolloLadderView.tsx
   - app/styles/apollo-ladder.css
 related: [apollo/api-client, apollo/browse, apollo/error-surface, apollo/session-page, apollo/tutor-chat, apollo/exam-view]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 

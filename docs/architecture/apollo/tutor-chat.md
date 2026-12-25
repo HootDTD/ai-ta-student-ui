@@ -134,7 +134,9 @@ file's header lists the magic words.
 ## Invariants & gotchas
 - Sending disables the textarea and drops focus; the view gives it back.
 - Call `onConversationAction` when the student acts and when the recap or
-  report first shows: the narrow-screen problem closes on it.
+  report first shows: the narrow-screen problem closes on it. For an action it is
+  the first thing the handler does; from an effect it goes through
+  `queueMicrotask` ([problem-panel.md](problem-panel.md)).
 - The practice stages' new fetcher files AND proxy route files
   (`practice/turn`, `practice/turn/stream`) are owned here, not in
   `apollo/session-proxies`. The stream proxy must never buffer the body.

@@ -202,7 +202,7 @@ export default function ApolloTutorChat({
 
   const finished = !!recap;
   useEffect(() => {
-    if (finished) onConversationAction();
+    if (finished) queueMicrotask(onConversationAction);
   }, [finished, onConversationAction]);
 
   // What was on screen at mount: a reload opens at the bottom.

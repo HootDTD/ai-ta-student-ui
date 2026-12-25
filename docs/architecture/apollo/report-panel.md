@@ -6,7 +6,7 @@ owns:
   - lib/apollo/reviewPointer.ts
   - app/styles/apollo-report.css
 related: [apollo/api-client, apollo/session-page, shared-ui/math-markdown, shared-ui/ui-primitives, shared-ui/citation-chip, shared-ui/owl]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 

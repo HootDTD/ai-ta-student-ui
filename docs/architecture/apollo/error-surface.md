@@ -4,7 +4,7 @@ description: ApolloErrorSurface error-code to copy mapping rendered as a danger 
 owns:
   - components/apollo/ApolloErrorSurface.tsx
 related: [apollo/api-client, apollo/ladder]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 

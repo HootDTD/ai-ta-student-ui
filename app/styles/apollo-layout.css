@@ -86,6 +86,7 @@
 .apollo-session .prose pre { font-size: 13px; line-height: 1.55; }
 .apollo-session .prose pre[data-lang]::before, .apollo-session .prose hr::before, .apollo-session .prose a[target="_blank"]::after { font-size: 13px; }
 .apollo-session .cite > button { font-size: .8em; }
+.apollo-session .cite .popover { line-height: 1.4; }   /* .cite's own line-height is 0, which stacks a wrapped label */
 /* math.css is unlayered, so only !important reaches its display spacing from here. */
 .apollo-session .katex-display { margin-block: .5em !important; padding-block: 2px 4px !important; }
 .apollo-session :is(.t-label, .row__label, .wait__trail) { font-size: 13px; letter-spacing: .03em; }

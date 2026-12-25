@@ -8,7 +8,7 @@ owns:
   - lib/apollo/examApi.ts
   - lib/apollo/pickerLink.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/report-panel, apollo/grading-progress]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -101,6 +101,8 @@ Manual checks (the view has no automated tests; `set?speed=1&grade=9000`):
 - The draft lives in a `draftStore` ref because the composer is unmounted while
   waiting; a failed grade returns it.
 - Call `onConversationAction` when the student acts and when the recap or
-  report first shows: the narrow-screen problem closes on it.
+  report first shows: the narrow-screen problem closes on it. For an action it is
+  the first thing the handler does; from an effect it goes through
+  `queueMicrotask` ([problem-panel.md](problem-panel.md)).
 - The Exam's new fetcher files AND proxy route files (`exam/message`)
   are owned here, not in `apollo/session-proxies`.

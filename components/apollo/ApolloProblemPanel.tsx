@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { Plus } from "lucide-react";
 
 import type { ApolloProblem } from "@/lib/apollo/api";
@@ -12,8 +13,12 @@ export const PROBLEM_ASIDE_ID = "apollo-problem-aside";
 
 interface Props {
   problem: ApolloProblem | null;
-  /** Rises each time the student acts on the conversation; the narrow-screen problem closes. */
-  closeSignal: number;
+  ref?: Ref<ProblemPanelHandle>;
+}
+
+export interface ProblemPanelHandle {
+  /** Closes the narrow-screen problem. Call it before updating the conversation, and never while React renders. */
+  close(): void;
 }
 
 /**
@@ -21,14 +26,14 @@ interface Props {
  * under the top bar that opens over the transcript on a narrow one. Which of the
  * two it is, CSS decides.
  */
-export default function ApolloProblemPanel({ problem, closeSignal }: Props) {
+export default function ApolloProblemPanel({ problem, ref }: Props) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const barRef = useRef<HTMLButtonElement>(null);
 
-  // An effect, so the close commits after the conversation's own re-render; in one commit its
-  // layout-animated rows would slide up from the collapsed position.
-  useEffect(() => setOpen(false), [closeSignal]);
+  // Committed at once, ahead of the caller's own updates: rows that re-render while the transcript
+  // is still collapsed would slide up from there.
+  useImperativeHandle(ref, () => ({ close: () => flushSync(() => setOpen(false)) }), []);
 
   function toggle() {
     // Closes the on-screen keyboard, which would otherwise leave the problem almost no room.

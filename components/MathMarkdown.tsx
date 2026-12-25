@@ -8,11 +8,19 @@ import rehypeKatex from "rehype-katex";
 import type { Element, Root } from "hast";
 import type { VFile } from "vfile";
 import { upgradeAuthored } from "../lib/text/asciiMath";
-import { CITATION_LOCATOR, citationLabel, citationNumber } from "../lib/text/citations";
+import { CITATION_LOCATOR, citationLabel, citationNumber, shiftIntoWindow } from "../lib/text/citations";
 import { tokenize, literalMarkdown, mathMarkdown } from "../lib/text/preprocess";
 
 type Kind = "model" | "inline" | "plain" | "authored";
 const Notes = createContext<{ labels: string[]; prefix: string }>({ labels: [], prefix: "" });
+
+// The note opens at its number, which may be near the window's edge.
+function keepInWindow(note: HTMLSpanElement | null) {
+  if (!note) return;
+  const { left, right } = note.getBoundingClientRect();
+  const shift = shiftIntoWindow(left, right, document.documentElement.clientWidth);
+  if (shift) note.style.marginLeft = `${shift}px`;
+}
 
 function Citation({ label, number }: { label: string; number: number }) {
   const [open, setOpen] = useState(false);
@@ -21,7 +29,7 @@ function Citation({ label, number }: { label: string; number: number }) {
   return <>{"\u2060"}<sup className="cite"><button type="button" aria-label={`Source ${number}: ${label}`} aria-expanded={open}
     onClick={() => setOpen(true)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
     onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>{number}</button>
-    {open && <span className="popover">{label}</span>}</sup>{"\u2060"}</>;
+    {open && <span className="popover" ref={keepInWindow}>{label}</span>}</sup>{"\u2060"}</>;
 }
 
 function Display({ children }: { children?: React.ReactNode }) {

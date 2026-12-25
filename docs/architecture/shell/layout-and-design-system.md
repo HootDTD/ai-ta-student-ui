@@ -11,7 +11,7 @@ owns:
   - app/styles/shell.css
   - lib/motion.ts
 related: [shell/theme-and-motion, shell/app-chrome, shared-ui/ui-primitives, shared-ui/owl, shared-ui/wait-line, shared-ui/math-markdown, shell/session-refresh]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 

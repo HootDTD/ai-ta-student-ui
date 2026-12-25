@@ -5,7 +5,7 @@ owns:
   - app/apollo/page.tsx
   - app/apollo/ApolloPageClient.tsx
 related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/session-layout, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -47,9 +47,9 @@ shows a sleeping owl, "Session ended", and a button to `/apollo` under
 "Problems" in the top bar and every "Back to problems" go to this concept's list
 (`pickerHref` with the session's concept, stage and difficulty).
 
-`actions` is a counter the panel closes its narrow-screen problem on: views call
-`onConversationAction` when the student sends or submits, and the page adds one
-when a report arrives. `app/apollo/page.tsx` exports a `viewport` with
+`closeProblem` calls the panel's `close()` handle: views get it as
+`onConversationAction` and call it first thing when the student sends or
+submits, and the page calls it (in a microtask) when a report arrives. `app/apollo/page.tsx` exports a `viewport` with
 `interactiveWidget: "resizes-content"`.
 
 Done path: "I'm done teaching" → `finishTeaching(sessionId)` **or** chat-detected

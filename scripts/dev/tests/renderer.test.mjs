@@ -8,7 +8,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import katex from "katex";
 import { upgradeAuthored, symbolicToTex } from "../../../lib/text/asciiMath.ts";
-import { citationLabel, externalSourceUrl } from "../../../lib/text/citations.ts";
+import { citationLabel, externalSourceUrl, shiftIntoWindow } from "../../../lib/text/citations.ts";
 
 // Load the actual TSX entry points. Node strips types but does not compile JSX.
 registerHooks({
@@ -342,4 +342,14 @@ for (const [name,source,tex,expected] of LABELLED_MATHS) test(name,()=>{
     assert.deepEqual(typeset(result).tex,tex,kind);
     for (const pattern of expected) assert.match(result,pattern,kind);
   }
+});
+
+test("a citation's label moves only when it would leave the window, and then just far enough", () => {
+  const width = 1280;
+  for (const [left, right] of [[0, 320], [600, 920], [960, 1280]]) assert.equal(shiftIntoWindow(left, right, width), 0);
+  assert.equal(shiftIntoWindow(1000, 1320, width), -48);   // ends 8px inside the right edge
+  assert.equal(shiftIntoWindow(1279, 1599, width), -327);
+  assert.equal(shiftIntoWindow(-20, 300, width), 28);
+  assert.equal(shiftIntoWindow(30, 350, 340), -18);
+  assert.equal(shiftIntoWindow(30, 370, 340), -22);        // wider than the room: the start stays readable
 });

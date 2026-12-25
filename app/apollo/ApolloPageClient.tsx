@@ -34,7 +34,7 @@ import ApolloCoverageCelebrations, {
 } from "@/components/apollo/ApolloCoverageCelebrations";
 import ApolloErrorSurface from "@/components/apollo/ApolloErrorSurface";
 import ApolloLadderView from "@/components/apollo/ApolloLadderView";
-import ApolloProblemPanel from "@/components/apollo/ApolloProblemPanel";
+import ApolloProblemPanel, { type ProblemPanelHandle } from "@/components/apollo/ApolloProblemPanel";
 import ApolloReportPanel from "@/components/apollo/ApolloReportPanel";
 import ApolloTopBar from "@/components/apollo/ApolloTopBar";
 import { APOLLO_ONLY } from "@/lib/flags";
@@ -134,13 +134,13 @@ export default function ApolloPageClient() {
   const seenCoveredNamesRef = useRef(new Set<string>());
   const celebrationIdRef = useRef(0);
   const celebrationTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  // Presentation only: rises on every student action in the conversation, and when a report
-  // arrives, so the narrow-screen problem gets out of the way.
-  const [actions, setActions] = useState(0);
-  const noteAction = useCallback(() => setActions((n) => n + 1), []);
+  // Presentation only: the narrow-screen problem gets out of the way of every student action in
+  // the conversation, and of an arriving report.
+  const problemRef = useRef<ProblemPanelHandle>(null);
+  const closeProblem = useCallback(() => problemRef.current?.close(), []);
   useEffect(() => {
-    if (report) noteAction();
-  }, [report, noteAction]);
+    if (report) queueMicrotask(closeProblem);   // close() cannot flush from inside an effect
+  }, [report, closeProblem]);
 
   useEffect(() => {
     return () => celebrationTimersRef.current.forEach(clearTimeout);
@@ -562,7 +562,7 @@ export default function ApolloPageClient() {
           </>
         }
       />
-      <ApolloProblemPanel problem={state.problem} closeSignal={actions} />
+      <ApolloProblemPanel problem={state.problem} ref={problemRef} />
       <div className="apollo-stage-wrap">
         <ApolloLadderView
           stage={stage}
@@ -572,7 +572,7 @@ export default function ApolloPageClient() {
           startStage={startStage}
           onEnd={() => void handleEnd()}
           onBackToProblems={() => router.push(problemsHref)}
-          onConversationAction={noteAction}
+          onConversationAction={closeProblem}
           onProgressChanged={refreshProgress}
           busy={busy}
           error={error}
@@ -644,7 +644,7 @@ export default function ApolloPageClient() {
                   onDoneFromChat={(result) => setReport(result)}
                   disabled={busy}
                   grading={grading}
-                  onConversationAction={noteAction}
+                  onConversationAction={closeProblem}
                   pageError={error}
                   onDismissPageError={() => setError(null)}
                 />

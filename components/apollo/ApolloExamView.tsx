@@ -93,7 +93,7 @@ export default function ApolloExamView({
   const graded = report !== null;
   useEffect(() => {
     if (!graded) return;
-    onConversationAction();
+    queueMicrotask(onConversationAction);
     onProgressChanged();
   }, [graded, onConversationAction, onProgressChanged]);
 
