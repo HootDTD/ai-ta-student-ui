@@ -1,13 +1,14 @@
 "use client";
 
-import { forwardRef, useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import MathMarkdown from "@/components/MathMarkdown";
+import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { Meter } from "@/components/ui/Meter";
-import type { ApolloSessionState } from "@/lib/apollo/api";
+import { listProblems, type ApolloDifficulty, type ApolloSessionState } from "@/lib/apollo/api";
 import { pickerHref } from "@/lib/apollo/pickerLink";
-import { STAGE_NAMES, type StageRecap } from "@/lib/apollo/stages";
+import { nextLevel, STAGE_NAMES, type ApolloStageViewProps, type StagePicker, type StageRecap } from "@/lib/apollo/stages";
 
 const OUTCOMES: Record<StageRecap["steps"][number]["outcome"], string> = {
   own: "Done on your own",
@@ -18,12 +19,14 @@ const OUTCOMES: Record<StageRecap["steps"][number]["outcome"], string> = {
 interface Props {
   recap: StageRecap;
   state: ApolloSessionState;
+  startStage: ApolloStageViewProps["startStage"];
+  busy: boolean;
   onBackToProblems: () => void;
 }
 
 /** The end of a practice attempt: what happened, the XP and where to go next. No grade. */
 const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPanel(
-  { recap, state, onBackToProblems },
+  { recap, state, startStage, busy, onBackToProblems },
   ref,
 ) {
   const router = useRouter();
@@ -33,6 +36,30 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // What the problem list offers now. Read again after a start that failed, whose list was out of date.
+  const [picker, setPicker] = useState<StagePicker | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const { search_space_id: classId, concept_id: conceptId } = state;
+  const difficulty = state.problem?.difficulty as ApolloDifficulty | undefined;
+  useEffect(() => {
+    if (busy || conceptId == null || !difficulty) return;
+    let cancelled = false;
+    listProblems(classId, conceptId, difficulty)
+      .then(({ stages }) => {
+        if (!cancelled) setPicker(stages ?? null);
+      })
+      // Without the list there is no button to offer; the way back to it is still there.
+      .catch(() => {
+        if (!cancelled) setPicker(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [busy, classId, conceptId, difficulty]);
+  const up = picker && nextLevel(picker, recap.stage);
+  const start = () => up && void startStage(up.stage, up.problemId);
   return (
     <section ref={ref} className="apollo-recap" aria-labelledby="apollo-recap-title">
       <h2 ref={titleRef} id="apollo-recap-title" tabIndex={-1} className="t-h2">
@@ -92,11 +119,35 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
 
       <p>{next.reason}</p>
       {!next.ready && <p className="t-small">{next.not_ready_reason}</p>}
+      {confirming && (
+        <ConfirmInline
+          question="Starting a new problem ends the one you have open."
+          confirmLabel="Start new"
+          cancelLabel="Keep it"
+          onConfirm={() => {
+            setConfirming(false);
+            start();
+          }}
+          onCancel={() => setConfirming(false)}
+          returnFocusRef={startRef}
+        />
+      )}
       <div className="apollo-recap__actions">
+        {up && (
+          <button
+            ref={startRef}
+            type="button"
+            className="btn btn--sm"
+            disabled={busy}
+            onClick={() => (picker.resume ? setConfirming(true) : start())}
+          >
+            {busy ? "Starting…" : `Start ${STAGE_NAMES[up.stage]}`}
+          </button>
+        )}
         {next.ready && (
           <button
             type="button"
-            className="btn btn--sm"
+            className={up ? "link link--ui" : "btn btn--sm"}
             onClick={() =>
               router.push(
                 pickerHref({

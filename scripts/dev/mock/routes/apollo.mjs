@@ -86,6 +86,22 @@ const LONG_PROBLEM = String.raw`A water treatment plant draws from a reservoir t
 
 First find the speed of the water in the middle section and in the outlet section. Then find the pressure in each of those two sections, and say which section is at the lowest pressure and why. Finally, explain what would happen to the outlet pressure if the plant doubled the inlet speed while every area stayed the same.`;
 
+/** `set?tableproblem=1`: Markdown in a statement, with a table wider than the pane. */
+const TABLE_PROBLEM = String.raw`A pump test on a horizontal pipe gave the readings in the table. Use them to answer both parts.
+
+1. Find the outlet speed $v_2$.
+2. Find the outlet pressure $P_2$, using $P_1 + \tfrac{1}{2}\rho v_1^2 = P_2 + \tfrac{1}{2}\rho v_2^2$.
+
+| Run | Inlet area $A_1$ | Outlet area $A_2$ | Inlet speed $v_1$ | Inlet pressure $P_1$ | Water temperature | Measured by |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| First | $0.050\ \mathrm{m^2}$ | $0.020\ \mathrm{m^2}$ | $1.6\ \mathrm{m/s}$ | $220\ \mathrm{kPa}$ | $18\ \mathrm{^\circ C}$ | morning shift |
+| Second | $0.050\ \mathrm{m^2}$ | $0.020\ \mathrm{m^2}$ | $1.8\ \mathrm{m/s}$ | $231\ \mathrm{kPa}$ | $19\ \mathrm{^\circ C}$ | evening shift |
+
+Assume:
+
+- the water is **incompressible**;
+- friction losses can be ignored.`;
+
 function snapshot(sess) {
   const problem = sessionProblem(sess);
   const concept = problem ? conceptBySlug(problem.concept_id) : null;
@@ -110,6 +126,7 @@ function snapshot(sess) {
   // A stage session keeps its stage even after the switch is turned off.
   const view = config.stages.length || sess.stage !== 4 ? { ...out, ...stageSnapshot(sess) } : out;
   if (config.longproblem && view.problem) view.problem = { ...view.problem, problem_text: LONG_PROBLEM };
+  if (config.tableproblem && view.problem) view.problem = { ...view.problem, problem_text: TABLE_PROBLEM };
   return view;
 }
 

@@ -14,7 +14,7 @@ owns:
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -26,12 +26,13 @@ The screen for Walkthrough, Guided and Coached, in place of `ApolloChat`.
 default `ApolloTutorChat(props: ApolloStageViewProps)` (see [ladder.md](ladder.md)).
 It renders `state.practice`, `state.messages` and `state.recap`; a turn's
 response or error body wins only while its `practice.rev` is newer than the
-snapshot's. It does not use `startStage`, `onEnd` or `busy`.
+snapshot's. It passes `startStage` and `busy` to the recap and does not use `onEnd`.
 
 **The view.** The `apollo-stage apollo-chat` layout: the steps, the
-transcript, then the composer. `ApolloStepList` renders `stepList` (name and
-Current, Done, Shown or To do, never a number; Guided gets every step from the
-start) twice and CSS shows one: on a wide screen portalled under the problem
+transcript, then the composer (`enterSends`). `ApolloStepList` renders `stepList` (name and
+Current, Done, Shown or To do, never a score; Guided gets every step from the
+start; the current step adds "1 try" or "2 tries" when the view sends `misses`,
+which Coached cannot show because it lists no current step) twice and CSS shows one: on a wide screen portalled under the problem
 (`PROBLEM_ASIDE_ID`), on a narrow one as a line stuck over the transcript that
 opens the list. Each copy scrolls its own list to the current step, also when the list is resized. The three stages share this
 component and `ApolloLadderView` keys it by session id, so a drop down a stage
@@ -53,13 +54,20 @@ reply that replaces it are one row. The composer is disabled until
   `ApolloRecapPanel` under the transcript. `onProgressChanged` fires once, only
   if the attempt finished while the view was up.
 - A closed, unfinished session is the page's ended view, not this one.
-**`ApolloRecapPanel({recap, state, onBackToProblems})`**: stage name (the heading
+**`ApolloRecapPanel({recap, state, startStage, busy, onBackToProblems})`**: stage name (the heading
 takes focus on arrival), each step's
 outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
-`progress`, and a line when `repeat`), the recommendation's reason. The primary
-button is `router.push(pickerHref(...))` for `recap.next.stage` (the picker
-starts the session, not this panel); when `next.ready` is false,
-`not_ready_reason` takes its place. The button reads "Choose a {stage} problem".
+`progress`, and a line when `repeat`), the recommendation's reason.
+
+The primary button, "Start {stage}", starts the level one up from `recap.stage`
+through `startStage`, on the problem `nextLevel` picks from the picker the panel
+reads with `listProblems` (same concept and difficulty). It asks first when the
+picker holds a `resume`, and reads the picker again after a failed start. No
+`nextLevel`, no button.
+
+"Choose a {stage} problem" is `router.push(pickerHref(...))` for
+`recap.next.stage`, a link beside that button and the primary one without it;
+when `next.ready` is false, `not_ready_reason` takes its place.
 A recap whose `started_stage` differs from its `stage` says which stage it
 counts as.
 

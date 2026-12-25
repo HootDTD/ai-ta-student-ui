@@ -5,11 +5,12 @@ owns:
   - components/chat/Transcript.tsx
   - components/chat/Turn.tsx
   - components/chat/Composer.tsx
+  - lib/chat/enterKey.ts
   - components/chat/JumpToLatest.tsx
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-24
+last_verified: 2026-12-25
 stub: false
 ---
 
@@ -42,6 +43,11 @@ these pieces; each page keeps its own state, transports and handlers.
   dashed frame), `inputDisabled?`, `draftStore?` (a parent ref mirroring the
   draft, so an unmounted composer remounts with it). SEND is disabled when
   `busy || blocked || (!draft.trim() && no attachments)`; Cmd/Ctrl+Enter sends.
+  With `enterSends` (every Apollo level; Hoot chat does not pass it) Enter also
+  sends and does nothing while SEND is disabled; `sendsOnEnter` (`enterKey.ts`,
+  pure) leaves Enter a new line with Shift or Alt, during input-method
+  composition and on a coarse pointer. The keys are then spelled out in the
+  action row where it has room (`.composer__keys`, session CSS).
   The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
   Image toggle appears. The parent calls `clear()` once it accepts the send, and
@@ -67,4 +73,4 @@ these pieces; each page keeps its own state, transports and handlers.
 - `composer.css` (components layer) styles `.composer*` and overrides the
   palette grid inside it.
 
-The ⌘↵ hint is a `<kbd class="composer__hint">` inside the Send button (`.composer__send`; hidden below 680px); the button's accessible name stays `sendLabel` and `#composer-hint` still describes the textarea.
+The key hint (⌘↵, or ↵ with `enterSends`) is a `<kbd class="composer__hint">` inside the Send button (`.composer__send`; hidden below 680px); the button's accessible name stays `sendLabel` and `#composer-hint` still describes the textarea.

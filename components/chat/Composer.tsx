@@ -5,6 +5,7 @@ import Dropzone from "react-dropzone";
 import { AnimatePresence, motion } from "framer-motion";
 import { ImagePlus, Sigma, X } from "lucide-react";
 import SpecialCharsPalette from "@/components/SpecialCharsPalette";
+import { sendsOnEnter } from "@/lib/chat/enterKey";
 import { DUR } from "@/lib/motion";
 
 export type ComposerAttachment = { name: string; dataUrl: string };
@@ -20,6 +21,8 @@ export interface ComposerHandle {
 export interface ComposerProps {
   /** Called on SEND or Cmd/Ctrl+Enter with the raw (untrimmed) draft. */
   onSend: (text: string) => void;
+  /** Additive (Apollo): Enter sends too, except on a touch keyboard; Shift+Enter is a new line. */
+  enterSends?: boolean;
   placeholder?: string;
   /** A request is in flight: SEND disabled. */
   busy?: boolean;
@@ -49,7 +52,7 @@ export interface ComposerProps {
 /** Shared composer. Owns its draft so typing never re-renders the transcript. */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
   { onSend, placeholder = "Ask anything about your course…", busy, blocked, attachments, onAddFiles, onRemoveAttachment, symbols = true,
-    sendLabel = "Send", extraActions, header, mode, inputDisabled, draftStore }, ref) {
+    sendLabel = "Send", extraActions, header, mode, inputDisabled, draftStore, enterSends }, ref) {
   const [draft, setDraft] = useState(() => draftStore?.current ?? "");
   useEffect(() => { if (draftStore) draftStore.current = draft; }, [draft, draftStore]);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -82,15 +85,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (files.length) await onAddFiles(files);
   };
 
+  const pending = attachments ?? [];
+  const sendDisabled = !!busy || (!draft.trim() && pending.length === 0) || !!blocked;
+  const sendKeys = enterSends ? "Enter to send, Shift+Enter for a new line" : "Press ⌘/Ctrl + Enter to send";
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
       onSend(draft);
+    } else if (enterSends && sendsOnEnter(e.nativeEvent, window.matchMedia("(pointer: coarse)").matches)) {
+      e.preventDefault();
+      if (!sendDisabled) onSend(draft);
     }
   };
-
-  const pending = attachments ?? [];
-  const sendDisabled = !!busy || (!draft.trim() && pending.length === 0) || !!blocked;
 
   const frame = (rootProps: React.HTMLAttributes<HTMLDivElement>, dragActive: boolean, open?: () => void, input?: React.ReactNode) => (
     <div {...rootProps} className="composer" data-drag={dragActive || undefined} data-mode={mode}>
@@ -140,10 +147,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           <ImagePlus size={16} aria-hidden="true" /><span className="composer__toggle-label">Image</span>
         </button>}
         {extraActions}
-        <span className="composer__spacer" />
-        <span id="composer-hint" className="sr-only">Press ⌘/Ctrl + Enter to send</span>
-        <button type="button" className="btn btn--sm composer__send" aria-label={sendLabel} title="Press ⌘/Ctrl + Enter to send"
-          disabled={sendDisabled} onClick={() => onSend(draft)}>{sendLabel}<kbd className="composer__hint" aria-hidden="true">⌘↵</kbd></button>
+        {enterSends
+          ? <span className="composer__room" aria-hidden="true"><span className="composer__keys">{sendKeys}</span></span>
+          : <span className="composer__spacer" />}
+        <span id="composer-hint" className="sr-only">{sendKeys}</span>
+        <button type="button" className="btn btn--sm composer__send" aria-label={sendLabel} title={sendKeys}
+          disabled={sendDisabled} onClick={() => onSend(draft)}>{sendLabel}<kbd className="composer__hint" aria-hidden="true">{enterSends ? "↵" : "⌘↵"}</kbd></button>
       </div>
     </div>
   );

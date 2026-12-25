@@ -1,5 +1,5 @@
-// A problem statement split into text runs and its GFM tables, which the authored
-// renderer would show as raw pipe rows. No imports, so node tests can load it.
+// A problem statement split into text runs and its GFM tables, and whether a run needs
+// the reply renderer. No imports, so node tests can load it.
 
 export type ProblemBlock =
   | { kind: "text"; text: string }
@@ -9,6 +9,16 @@ export type ProblemBlock =
 // follow a space or precede a digit, so two prices in one row do not read as maths.
 const TOKEN = /\\[^]|\$\$[^]*?\$\$|\$(?![\s$])(?:\\[^]|[^$\\])*?(?<!\s)\$(?!\d)|\||[^\\$|]+|[^]/g;
 const DASHES = /^\s*\|(\s*:?-+:?\s*\|)*(\s*:?-+:?\s*)?$/;
+
+const MATHS = /\$\$[^]*?\$\$|\$[^$\n]*\$/g;
+// A list, heading, quote or fence opening a line, a table's dash row, bold, or inline code.
+const MARKDOWN =
+  /^ {0,3}(?:(?:[-*+]|\d{1,9}[.)]|#{1,6}|>)[ \t]+\S|```|~~~)|^ *\|?[ \t]*:?-+:?[ \t]*\|[ \t:|-]*$|(?<![\w*])\*\*(?![\s*])[^*\n]*(?<!\s)\*\*(?![\w*])|`[^`\n]+`/m;
+
+/** A statement without any of these keeps the plain renderer, which also keeps its line breaks. */
+export function hasMarkdown(text: string): boolean {
+  return MARKDOWN.test(text.replace(MATHS, "x"));
+}
 
 function cells(line: string): string[] {
   const out = [""];

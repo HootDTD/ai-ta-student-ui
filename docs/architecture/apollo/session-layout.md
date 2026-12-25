@@ -4,7 +4,7 @@ description: apollo-layout.css, the two-pane Apollo session grid and the problem
 owns:
   - app/styles/apollo-layout.css
 related: [apollo/session-page, apollo/problem-panel, apollo/chat-dock, apollo/tutor-chat, shell/layout-and-design-system]
-last_verified: 2026-12-25
+last_verified: 2026-12-24
 stub: false
 ---
 
@@ -23,6 +23,10 @@ progress page are untouched.
 | 960px and wider, or 840px and wider when 600px high or less | problem pane `clamp(320px, 30%, 560px)` left, conversation right |
 | anything narrower | one pane; the problem is a 44px bar, opening in the transcript's place |
 | above 1920px | the frame is capped at 1920px and centred |
+
+`.composer__room` holds the Enter-key sentence: a size container, so the words
+show only from 270px of free row, and it is gone under 680px and on coarse
+pointers. Send keeps `margin-left: auto`.
 
 The document never scrolls: the problem pane, the step list, the transcript and
 the composer's textarea each scroll on their own. The top bar is 44px.

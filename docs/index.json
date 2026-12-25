@@ -2,7 +2,7 @@
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
   "generated_at": "2026-12-24",
-  "repo": "ai-ta-student-ui-stages-fix3",
+  "repo": "ai-ta-student-ui-stages-fix5",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -146,6 +146,7 @@
     "lib/apollo/tutorHelp.ts": "apollo/tutor-chat",
     "lib/apollo/tutorStream.ts": "apollo/tutor-chat",
     "lib/apollo/tutorTurn.ts": "apollo/tutor-chat",
+    "lib/chat/enterKey.ts": "shared-ui/chat-kit",
     "lib/flags.ts": "shell/feature-flags",
     "lib/motion.ts": "shell/layout-and-design-system",
     "lib/source/highlight.ts": "shared-ui/citation-chip",
@@ -467,6 +468,7 @@
         "components/chat/Transcript.tsx",
         "components/chat/Turn.tsx",
         "components/chat/Composer.tsx",
+        "lib/chat/enterKey.ts",
         "components/chat/JumpToLatest.tsx",
         "components/chat/SourceNotes.tsx",
         "app/styles/composer.css"
