@@ -44,6 +44,11 @@ toggle / `.scroller > .folio`). One keyed view at a time (`VIEW_SWAP`):
   line (sr-only "Start teaching:" prefix; `aria-busy` + a "Starting…" label
   while starting) → `startSession` then `onStarted(session_id)`; the band
   chip or "Tried" sits at the right end, then an arrow shown on hover/focus.
+**Layout.** The frame is 1120px (`--folio` on `.apollo-browse`). In a column of
+900px or more the difficulty panel is two columns: the stages, sticky, at the
+left and the problems at the right. Under 680px only the selected stage shows
+its description.
+
 **Linked open** (`target`, read on mount): when the course's concepts arrive
 and include `target.conceptId`, that concept and `target.difficulty` are
 selected together (one `listProblems`), and the concept's first list preselects
