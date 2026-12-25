@@ -46,6 +46,9 @@ reply that replaces it are one row. The composer is disabled until
   guards React's double effect).
 - **Poll.** While `in_flight`, or after a failed re-read, the view calls
   `reload()` every 3 seconds.
+- **Scroll.** Pinned to the bottom, except that an arriving Hoot reply taller
+  than the transcript is scrolled to its first line. A reload opens at the
+  bottom.
 - **Finish.** `practice.finished` hides the steps and composer and shows
   `ApolloRecapPanel` under the transcript. `onProgressChanged` fires once, only
   if the attempt finished while the view was up.
