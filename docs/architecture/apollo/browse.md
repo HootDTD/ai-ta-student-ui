@@ -71,8 +71,9 @@ selected stage; see [ladder.md](ladder.md) for the picker.
   problems" link per `other_difficulties` (focus moves to that difficulty's
   tab). The stage stays selectable.
 - A start refused with `stages_not_enabled`, `stage_not_available`,
-  `problem_already_practiced`, `step_script_unavailable` or `problem_not_found`
-  shows the error and reloads the list once.
+  `problem_already_practiced`, `step_script_unavailable`, `problem_not_found` or
+  `no_matching_concept` (shown with the `problem_not_found` copy) scrolls to the
+  notice and reloads the list once.
 
 Loading states are `WaitLine`s ("Loading courses…", "Loading concepts…",
 "Loading problems…").

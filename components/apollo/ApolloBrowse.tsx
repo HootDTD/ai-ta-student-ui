@@ -54,6 +54,7 @@ const STALE_LIST_CODES: readonly string[] = [
   "problem_already_practiced",
   "step_script_unavailable",
   "problem_not_found",
+  "no_matching_concept",
 ];
 // One view swap for the whole page: leave = fade, enter = short rise (shared with shell.css view-in).
 const VIEW_SWAP = {
@@ -89,6 +90,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   // The problem waiting on "this ends your open session".
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
   const [busy, setBusy] = useState(false);
   // Presentation only: which entry's link reads "Starting…".
@@ -203,9 +205,13 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         const res = await startSession(classId, conceptId, difficulty, problemId, ladder?.stage);
         onStarted(res.session_id);
       } catch (e) {
-        setError(e as Error);
         setBusy(false);
-        if (e instanceof ApolloApiError && STALE_LIST_CODES.includes(e.errorCode)) setReloads((n) => n + 1);
+        if (!(e instanceof ApolloApiError) || !STALE_LIST_CODES.includes(e.errorCode)) return setError(e as Error);
+        // A concept whose last problem was pulled answers no_matching_concept, whose own copy is about Hoot.
+        setError(e.errorCode === "no_matching_concept" ? new ApolloApiError(e.message, "problem_not_found", e.status) : e);
+        setReloads((n) => n + 1);
+        // The notice is at the top of the page, and the row that failed may be far below it.
+        scrollerRef.current?.scrollTo({ top: 0 });
       }
     },
     [classId, conceptId, difficulty, ladder, onStarted],
@@ -436,7 +442,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
           sidebarOpen={sidebarOpen ?? false}
           onToggleSidebar={() => setSidebarOpen((v) => !v)}
         />
-        <div className="scroller">
+        <div ref={scrollerRef} className="scroller">
           <div className="folio apollo-browse__page">
             <ApolloErrorSurface error={error} onDismiss={() => setError(null)} />
 
