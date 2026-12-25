@@ -13,7 +13,7 @@ import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { ApolloApiError } from "@/lib/apollo/api";
 import type { PracticeAction, PracticeReply, PracticeTurnBody } from "@/lib/apollo/practiceApi";
 import { STAGE_NAMES, type ApolloStageViewProps, type PracticeView, type StageRecap } from "@/lib/apollo/stages";
-import { composerPrompt, dropControl, hintControl, stepList } from "@/lib/apollo/tutorHelp";
+import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "@/lib/apollo/tutorHelp";
 import { sendTurn } from "@/lib/apollo/tutorStream";
 import { draftSent, failurePlan, serverHasMessage, shouldPoll, tryAgain } from "@/lib/apollo/tutorTurn";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -293,7 +293,8 @@ export default function ApolloTutorChat({
   const steps = stepList(practice);
   const hint = hintControl(practice);
   const drop = dropControl(practice, STAGE_NAMES);
-  const helpControls = (hint || drop) && (
+  const spent = practice.hints.limit !== null && practice.hints.used >= practice.hints.limit;
+  const helpControls = (hint || spent || drop) && (
     <>
       {hint && (
         <button
@@ -304,6 +305,11 @@ export default function ApolloTutorChat({
           onClick={() => void send({ action: "hint", rev: practice.rev })}
         >
           {hint}
+        </button>
+      )}
+      {!hint && spent && (
+        <button type="button" className="link link--ui" disabled>
+          No hints left
         </button>
       )}
       {drop && (
@@ -324,7 +330,7 @@ export default function ApolloTutorChat({
     <section className="apollo-stage apollo-chat apollo-tutor">
       <motion.div ref={scrollRef} className="scroller" layoutScroll>
         <div className="folio">
-          {!practice.finished && <ApolloStepList steps={steps} complete={practice.stage === 2} />}
+          {!practice.finished && <ApolloStepList steps={steps} complete={practice.stage === 2} hints={hintBudget(practice)} />}
           <Transcript
             conversationKey={`apollo-tutor-${sessionId}`}
             status={waiting ? sentence.replaceAll("...", "…") : ""}

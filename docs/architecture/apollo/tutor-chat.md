@@ -80,7 +80,9 @@ counts as.
 
 ## Help controls and copy
 `tutorHelp.ts` is pure like `tutorTurn.ts`, and reads everything off the
-`PracticeView`: `hintControl` (label or null), `dropControl(practice,
+`PracticeView`: `hintControl` (label or null), `hintBudget` ("Hints: N of M
+left" in the step header where there is a limit; once it is spent a disabled "No
+hints left" stands where the button was), `dropControl(practice,
 STAGE_NAMES)` (label and confirm copy, or null), `composerPrompt` and
 `stepList` (title, rows and their words).
 

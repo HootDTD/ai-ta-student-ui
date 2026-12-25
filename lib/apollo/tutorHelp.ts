@@ -24,6 +24,11 @@ export function hintControl({ can_ask_hint, next_hint, hints }: PracticeView): s
   return HINT_LABELS[next_hint] + left;
 }
 
+/** The hint budget in words, or null for a stage without one. */
+export function hintBudget({ hints }: PracticeView): string | null {
+  return hints.limit === null ? null : `Hints: ${Math.max(hints.limit - hints.used, 0)} of ${hints.limit} left`;
+}
+
 /** "I need more help" and what it asks before moving down a stage. */
 export function dropControl(
   { can_drop_down, stage }: PracticeView,

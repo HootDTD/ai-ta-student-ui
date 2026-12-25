@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STAGE_NAMES } from "../../../lib/apollo/stages.ts";
-import { composerPrompt, dropControl, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
+import { composerPrompt, dropControl, hintBudget, hintControl, stepList } from "../../../lib/apollo/tutorHelp.ts";
 
 const view = (extra = {}) => ({
   stage: 2,

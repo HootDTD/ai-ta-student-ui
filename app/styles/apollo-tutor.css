@@ -9,13 +9,15 @@
 .apollo-tutor .row.turn { scroll-margin-top: 12px; }
 @media (max-width: 839.98px), (max-width: 959.98px) and (min-height: 600.02px) {
   .apollo-tutor .row.turn { scroll-margin-top: 44px; }   /* clear of the step line */
-  .apollo-stepline { display: block; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); }
-  .apollo-stepline > button { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: 400 14px/1.45 var(--sans); }
+  .apollo-stepline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .apollo-stepline:empty { display: none; }
+  .apollo-stepline > p { margin: 0; line-height: 36px; white-space: nowrap; }
+  .apollo-stepline > button { position: relative; display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; height: 36px; padding: 0; background: none; border: 0; color: var(--text); text-align: left; font: 400 14px/1.45 var(--sans); }
   .apollo-stepline > button::after { content: ""; position: absolute; inset: -4px 0; }
   .apollo-stepline__step { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .apollo-stepline .disclosure__mark { flex: none; }
   .apollo-stepline > button[aria-expanded="true"] .disclosure__mark { transform: rotate(45deg); }
-  .apollo-stepline > .apollo-tutor-steps { max-height: calc(var(--apollo-h, 100dvh) * .4); padding-bottom: 8px; }
+  .apollo-stepline > .apollo-tutor-steps { flex-basis: 100%; max-height: calc(var(--apollo-h, 100dvh) * .4); padding-bottom: 8px; }
 }
 .apollo-tutor-retry { justify-self: start; }
 /* Hint and "I need more help" share the composer's action row, which wraps on a narrow screen. */
