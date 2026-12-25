@@ -75,17 +75,14 @@ function topicCounts(sess) {
 }
 
 /** `set?longproblem=1`: a statement long enough to need the problem pane's own scroll. */
-const LONG_PROBLEM = String.raw`A water treatment plant draws from a reservoir through a horizontal pipeline that narrows twice before it reaches the filter house. An engineer has surveyed the line during steady operation and recorded the values below. Treat the water as incompressible, ignore friction losses and assume that each reading was taken on the centre streamline.
+const LONG_PROBLEM = String.raw`A water treatment plant draws from a reservoir through a horizontal pipeline that narrows twice before the filter house, from the inlet to a middle section of 0.030 square metres and an outlet of 0.020. An engineer has surveyed the line during steady operation and recorded the values below. Treat the water as incompressible, ignore friction losses and assume that each reading was taken on the centre streamline.
 
 | Quantity | Symbol | Value |
 | :--- | :---: | ---: |
 | Inlet area | $A_1$ | $0.050\ \mathrm{m^2}$ |
-| Middle area | $A_2$ | $0.030\ \mathrm{m^2}$ |
-| Outlet area | $A_3$ | $0.020\ \mathrm{m^2}$ |
 | Inlet speed | $v_1$ | $1.6\ \mathrm{m/s}$ |
 | Inlet pressure | $P_1$ | $220\ \mathrm{kPa}$ |
 | Density | $\rho$ | $1000\ \mathrm{kg/m^3}$ |
-| Gravity | $g$ | $9.81\ \mathrm{m/s^2}$ |
 
 First find the speed of the water in the middle section and in the outlet section. Then find the pressure in each of those two sections, and say which section is at the lowest pressure and why. Finally, explain what would happen to the outlet pressure if the plant doubled the inlet speed while every area stayed the same, and check your answer against the units of each term.`;
 
