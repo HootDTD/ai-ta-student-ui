@@ -6,6 +6,7 @@
 
 import { config } from "../lib/config.mjs";
 import { CIT } from "./citations.mjs";
+import { HOOT_ANSWERS } from "./hoot-answers.mjs";
 import { progressEnvelope } from "./done-reports.mjs";
 
 const r = String.raw;
@@ -326,6 +327,7 @@ function judge(sess, words) {
       [CIT.calcText261, CIT.week3Slides],
     );
   }
+  if (words.has("long")) return say(HOOT_ANSWERS.stress.body, HOOT_ANSWERS.stress.citations);
   if (words.has("finish")) return finishAll(sess);
   if (stage === 3 && !run.planStated) {
     run.planStated = true;

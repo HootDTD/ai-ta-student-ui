@@ -39,6 +39,8 @@ function defaults() {
     hoot: null,
     /** Apollo stages the courses serve, e.g. [1,2,3,4,5]; empty = stages off. */
     stages: [],
+    /** Every session serves one long problem statement (about 1,000 characters, with a table). */
+    longproblem: false,
     /** A problem id pulled from circulation, for stage sessions. */
     withdrawn: null,
     /** Stage sessions start already finished (recap or graded report). */
@@ -147,6 +149,9 @@ export function applySetting(key, rawValue) {
       return null;
     case "finished":
       config.finished = !off && lower !== "0" && lower !== "false";
+      return null;
+    case "longproblem":
+      config.longproblem = !off && lower !== "0" && lower !== "false";
       return null;
     case "hoot":
       config.hoot = off ? null : lower;

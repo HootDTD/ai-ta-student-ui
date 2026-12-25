@@ -17,6 +17,7 @@
 //   /early          a value for a later step
 //   /oos            off topic
 //   /cite           a question, answered with two sources
+//   /long           a 450-word reply with headings, a table and display maths
 //   /finish         close every step, so this turn carries the recap
 //   /notready       with the finishing turn: the recap's next stage is not ready
 //   /slow           a 20 s turn (practice.in_flight is true meanwhile)
