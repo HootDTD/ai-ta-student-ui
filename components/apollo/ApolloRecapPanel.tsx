@@ -30,7 +30,9 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
   const { next, progress } = recap;
   // The composer leaves as the recap arrives, which would drop keyboard focus to the page.
   const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <section ref={ref} className="apollo-recap" aria-labelledby="apollo-recap-title">
       <h2 ref={titleRef} id="apollo-recap-title" tabIndex={-1} className="t-h2">

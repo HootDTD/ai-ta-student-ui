@@ -209,7 +209,11 @@ export default function ApolloTutorChat({
   const mountedRows = useRef(messages.length);
   const fromHoot = messages.at(-1)?.student === false;
   useEffect(() => {
-    if (recap) return recapRef.current?.scrollIntoView({ block: "nearest" });
+    // Nothing here may be returned: scrollIntoView gives a promise in newer Chrome, which React would call as a cleanup.
+    if (recap) {
+      recapRef.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     const scroller = scrollRef.current;
     if (!scroller) return;
     const row = scroller.querySelector<HTMLElement>(".transcript > .turn:last-child");
