@@ -30,7 +30,7 @@ export function HootThinking({ message, stages, work }: HootThinkingProps) {
 
 /** SSE `status.stage` → trail word. Unknown stages add no word. */
 export const HOOT_STAGE_WORDS: Readonly<Record<string, string>> = {
-  understanding: "Reading your work",
+  understanding: "Reading",
   vision: "Reading images",
   retrieving: "Searching",
   analyzing: "Analyzing",

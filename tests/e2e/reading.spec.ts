@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { button, question, tile } from "./support/composer";
 import { resetMock, setMock } from "./support/mock";
-import { alert, answered, ASK, attachSketch, doubtful, field, hootTurn, pressSend, reading, requestOf, sendSketch, serveReading, studentTurn, SUMMARY } from "./support/work";
+import { alert, answered, ASK, attachSketch, doubtful, expectShellInPlace, field, hootTurn, pressSend, reading, requestOf, sendSketch, serveReading, studentTurn, SUMMARY } from "./support/work";
 import { boxOf, drawWithFinger, TABLET } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
@@ -65,6 +65,36 @@ test("S-3: a corrected line resends the same turn with the corrected reading", a
   await expect(reading(page).last()).toContainText("Corrected by you");
   await expect(reading(page).last().getByText(DIFFER)).toHaveCount(0);
   await expect(studentTurn(page)).toHaveCount(2);
+});
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test(`the shell stays in the window after a sketch turn and a correction, at ${viewport.width} px`, async ({ page }) => {
+    await sendSketch(page);
+    await page.setViewportSize(viewport);
+    await expectShellInPlace(page);
+    await doubtful(page).click();
+    await field(page).fill("$p_2 < p_1$");
+    await button(page, "Use this").click();
+    await expect(studentTurn(page)).toHaveCount(2);
+    await answered(page);
+    await expectShellInPlace(page);
+    await question(page).hover();
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+}
+
+test("the card's label stands on the line of the turn's label", async ({ page }) => {
+  await sendSketch(page);
+  const offset = () => page.locator(".turn[data-speaker=hoot]").evaluate((turn) => {
+    const topOf = (selector: string) => turn.querySelector(selector)!.getBoundingClientRect().top;
+    return Math.abs(topOf(".row__name") - topOf(".reading > .t-label"));
+  });
+  for (const width of [1440, 1024, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(offset).toBeLessThanOrEqual(1);
+  }
 });
 
 test("S-3: a correction that is not sent keeps the edited lines and the first answer", async ({ page }) => {

@@ -54,7 +54,8 @@ test("S-1, S-2: the wait says Hoot is reading the work, and the reading stands a
   await setMock("speed=1");
   await attachSketch(page);
   await pressSend(page);
-  await expect(hootTurn(page)).toContainText("Reading your work");
+  await expect(hootTurn(page).locator(".wait__line")).toContainText("Reading your work");
+  await expect(hootTurn(page).locator(".wait__trail")).toHaveText("Reading");
   await expect(reading(page).getByText(SUMMARY)).toBeVisible();
   await expect(hootTurn(page).locator(".hoot-wait")).toBeVisible();
   await expect(hootTurn(page)).toContainText("Searching course materials");

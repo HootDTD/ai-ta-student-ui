@@ -1,7 +1,8 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { askRequestSchema, type Interpretation } from "@/lib/inputs/contract";
 import { button, question, send, tile } from "./composer";
 import { signIn } from "./signIn";
+import { type Point } from "./pointer";
 import { boardReady, closeWith, drawWithMouse, expectInkAt, openSketch } from "./whiteboard";
 
 export const ASK = "**/api/ask/stream";
@@ -55,6 +56,21 @@ export const serveReading = (page: Page, interpretation: Interpretation, answer:
     body: [["interpretation", interpretation], ["answer", { answer, citations: [] }]]
       .map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
   }));
+
+/** The colour on the screen at a point of the element, as [red, green, blue]. */
+export async function colourAt(locator: Locator, [x, y]: Point): Promise<number[]> {
+  const shot = (await locator.screenshot({ animations: "disabled" })).toString("base64");
+  return locator.page().evaluate(async ({ shot, x, y }) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    return Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
+  }, { shot, x, y });
+}
+
+/** The shell fills the window and only its scroller scrolls. */
+export const expectShellInPlace = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
 
 export async function expectBackInComposer(page: Page, text: string) {
   await expect(studentTurn(page)).toHaveCount(0);

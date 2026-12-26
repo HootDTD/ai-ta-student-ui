@@ -55,7 +55,7 @@ state, SSE handling and handlers.
 - **`HootThinking({ message, stages, work? })`** — `aria-hidden` wait body: rolling
   sentence (`...` → `…`) + `StageTrail`; with `work`, "Still working" after 20 s. `HOOT_STAGE_WORDS` maps SSE
   `status.stage` → trail word (understanding →
-  "Reading your work", vision → "Reading images", retrieving →
+  "Reading", vision → "Reading images", retrieving →
   "Searching", analyzing → "Analyzing", formatting → "Preparing"); unknown
   stages add nothing. The page appends "Writing" on the first token.
 
@@ -63,6 +63,9 @@ state, SSE handling and handlers.
 - `.jump-latest` needs `z-index: 2`: a citation number's tap overlay
   (`.cite > button::before`, `shell.css`, `z-index: 1`) would otherwise take the
   click when the number is scrolled under "Jump to latest".
+- `.hoot .scroller` is positioned: `MathMarkdown` ends an answer that has footnotes with a visually
+  hidden, absolutely positioned heading, which would otherwise lengthen the document and let the
+  whole shell scroll off the screen.
 - `HootThinking` is visual only; the page's `Transcript` `status` carries the
   announcement.
 - Fold state of "Your courses" / "Recents" persists under
