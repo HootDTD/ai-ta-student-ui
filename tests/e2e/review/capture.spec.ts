@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { button, question, seedDraft, send, tile } from "../support/composer";
-import { resetMock } from "../support/mock";
+import { resetMock, setMock } from "../support/mock";
 import { between, draw, openPen } from "../support/pointer";
 import { FORTY_SHAPES } from "../support/shapes";
 import { signIn } from "../support/signIn";
+import { alert, answered, ASK, doubtful, field, KEPT, openStoredChat, serveReading, studentTurn, thumbnail } from "../support/work";
 import { centerOf, canvas, closeWith, drawRect, openSketch, writeText } from "../support/whiteboard";
 
 type State = { surface: string; name: string; seeded?: boolean; act: (page: Page) => Promise<void> };
@@ -24,11 +25,32 @@ const drawBox = async (page: Page) => {
   await drawRect(page, [x - 90, y - 50], [x + 90, y + 50]);
 };
 
-const answered = async (page: Page) => {
-  const answer = page.locator(".turn[data-speaker=hoot] .row__body");
-  await expect(answer).not.toHaveAttribute("aria-busy");
-  await page.locator(".turn[data-speaker=student]").scrollIntoViewIfNeeded();
+const ask = async (page: Page, text: string) => {
+  await button(page, "Attach").click();
+  await question(page).fill(text);
+  await send(page).click();
 };
+
+const showTurn = async (page: Page) => {
+  await answered(page);
+  await studentTurn(page).last().scrollIntoViewIfNeeded();
+};
+
+const failBehind = async (page: Page) => {
+  await setMock("speed=1");
+  await ask(page, "Why does the pressure fall here? /unreadable");
+  await question(page).fill("And what happens in the wide part?");
+  await expect(alert(page, KEPT)).toBeVisible();
+};
+
+const CERTAIN = {
+  summary: "You drew a pipe that narrows, with the flow entering from the left.",
+  lines: [{ text: "$v_2 > v_1$", confidence: "high" as const }],
+  diagram: ["A converging pipe"],
+  conflicts: [],
+  saved: true,
+};
+const QUESTION = "Why does the pressure fall here?";
 
 const STATES: State[] = [
   { surface: "board", name: "empty", act: onBoard() },
@@ -78,24 +100,47 @@ const STATES: State[] = [
       await question(page).evaluate((field) => { field.scrollTop = 200; });
     },
   },
-  { surface: "turn", name: "sketch", seeded: true, act: async (page) => { await button(page, "Attach").click(); await send(page).click(); await answered(page); } },
+  { surface: "turn", name: "waiting", seeded: true, act: async (page) => { await page.route(ASK, () => {}); await ask(page, QUESTION); } },
+  { surface: "turn", name: "reading-doubts", seeded: true, act: async (page) => { await ask(page, QUESTION); await showTurn(page); } },
   {
     surface: "turn",
-    name: "sketch-only",
-    seeded: true,
-    act: async (page) => { await button(page, "Attach").click(); await question(page).fill(""); await send(page).click(); await answered(page); },
-  },
-  {
-    surface: "turn",
-    name: "not-answered",
+    name: "reading-folded",
     seeded: true,
     act: async (page) => {
-      await button(page, "Attach").click();
-      await question(page).fill("Why does the pressure fall here? /unreadable");
-      await send(page).click();
-      await expect(page.getByRole("alert").filter({ hasText: "still here" })).toBeVisible();
+      await serveReading(page, CERTAIN, "The pipe is narrower on the right. What must the water do to get through it in the same time?");
+      await ask(page, "");
+      await showTurn(page);
     },
   },
+  {
+    surface: "turn",
+    name: "correcting",
+    seeded: true,
+    act: async (page) => {
+      await ask(page, QUESTION);
+      await answered(page);
+      await doubtful(page).click();
+      await field(page).fill("$p_2 < p_1$");
+      await button(page, "Use this").scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    surface: "turn",
+    name: "not-saved",
+    seeded: true,
+    act: async (page) => { await ask(page, `${QUESTION} /unsaved`); await answered(page); await expect(page.getByText("couldn't be saved")).toBeInViewport(); },
+  },
+  { surface: "turn", name: "given-back", seeded: true, act: async (page) => { await ask(page, `${QUESTION} /unreadable`); await expect(alert(page, KEPT)).toBeVisible(); } },
+  { surface: "turn", name: "not-sent-card", seeded: true, act: failBehind },
+  { surface: "turn", name: "unsent-draft-card", seeded: true, act: async (page) => { await failBehind(page); await button(page, "Edit").click(); await expect(tile(page)).toBeVisible(); } },
+  { surface: "turn", name: "cut-off", seeded: true, act: async (page) => { await ask(page, `${QUESTION} /dropped`); await expect(alert(page, "Your work was sent")).toBeVisible(); } },
+  {
+    surface: "turn",
+    name: "full-size",
+    seeded: true,
+    act: async (page) => { await ask(page, QUESTION); await answered(page); await thumbnail(page).click(); },
+  },
+  { surface: "turn", name: "loaded", act: async (page) => { await openStoredChat(page); await studentTurn(page).first().scrollIntoViewIfNeeded(); } },
 ];
 
 async function settled(page: Page, path: string) {
