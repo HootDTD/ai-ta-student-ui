@@ -5,7 +5,7 @@ import { useStoredSketch } from "./useStoredSketch";
 
 function StoredSketch({ stored }: { stored: Stored }) {
   const { blob, failed, retry } = useStoredSketch(stored);
-  if (!failed) return <SentSketch blob={blob} width={stored.width} height={stored.height} />;
+  if (!failed) return <SentSketch blob={blob} width={stored.width} height={stored.height} stored />;
   return (
     <p className="t-small" role="status">
       Your sketch couldn&apos;t be loaded. <button type="button" className="link link--ui link--strong" onClick={() => void retry()}>Try again</button>

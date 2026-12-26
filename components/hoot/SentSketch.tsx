@@ -9,10 +9,11 @@ import { useObjectUrl } from "@/lib/inputs/dom/useObjectUrl";
 const MAX_HEIGHT = 288;
 const MAX_ENLARGEMENT = 2;
 
-type SentSketchProps = { blob: Blob | null; width: number; height: number };
+type SentSketchProps = { blob: Blob | null; width: number; height: number; stored?: boolean };
 
-/** The sketch of a sent turn, uncropped. It keeps its place while its picture is loading, and opens full size. */
-export function SentSketch({ blob, width, height }: SentSketchProps) {
+/** The sketch of a sent turn, uncropped. It keeps its place while its picture is loading, and opens full size.
+ * `stored`: the server's dark-on-white picture, not one painted for this theme. */
+export function SentSketch({ blob, width, height, stored }: SentSketchProps) {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const url = useObjectUrl(blob);
@@ -31,7 +32,7 @@ export function SentSketch({ blob, width, height }: SentSketchProps) {
         style={{ aspectRatio: width / height, width: `min(100%, ${width}px, ${(MAX_HEIGHT * width) / height}px)` }}
         onClick={() => setIsOpen(true)}
       >
-        {url !== null && <Image src={url} alt="" fill unoptimized className="sent-sketch__picture" />}
+        {url !== null && <Image src={url} alt="" fill unoptimized data-stored={stored} className="sent-sketch__picture" />}
       </button>
       <AnimatePresence>
         {isOpen && url !== null && (
@@ -39,7 +40,7 @@ export function SentSketch({ blob, width, height }: SentSketchProps) {
             <div className="sketch-viewer" onKeyDown={({ key }) => { if (key === "Escape") close(); }}>
               <button type="button" className="icon-btn" aria-label="Close" onClick={close}><X aria-hidden="true" /></button>
               <div className="sketch-viewer__frame">
-                <Image src={url} alt="Your sketch" fill unoptimized className="sent-sketch__picture"
+                <Image src={url} alt="Your sketch" fill unoptimized data-stored={stored} className="sent-sketch__picture"
                   style={{ maxWidth: MAX_ENLARGEMENT * width, maxHeight: MAX_ENLARGEMENT * height }} />
               </div>
             </div>

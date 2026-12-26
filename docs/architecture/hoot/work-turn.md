@@ -38,7 +38,7 @@ What the transcript does with a turn that carries `work`. `send` itself is in
 - `ReadingCard({ reading, actions })` — "What Hoot read": summary, then conflicts, diagram and
   lines under Details, open by itself on a low-confidence line or a conflict. `actions: null` makes
   it read only.
-- `HeldTurn({ held, busy, onEdit, onSendAgain })` — a turn that is not in the chat.
+- `HeldTurn({ held, busy, onEdit, onSendAgain, onDelete })` — a turn that is not in the chat.
 
 ## What happens to a turn
 | Case | Result |
@@ -47,8 +47,8 @@ What the transcript does with a turn that carries `work`. `send` itself is in
 | `error` before it, a refused or failed request | Nothing was stored: the rows go, the turn returns |
 | Stream over with neither (S-5) | The chat is loaded first. Stored: shown as sent, with its reading. Otherwise it returns |
 | It returns, composer empty | Text, photos and sketch go back, with the reason and Send again |
-| It returns, another draft begun | `HeldTurn` "Not sent" with Edit and Send again |
-| Edit, Edit and resend, Continue sketch over a draft | That draft becomes a `HeldTurn` "Unsent draft" with Restore |
+| It returns, another draft begun | `HeldTurn` "Not sent" with Edit, Send again and Delete |
+| Edit, Edit and resend, Continue sketch over a draft | That draft becomes a `HeldTurn` "Unsent draft" with Restore and Delete |
 | A correction fails | Its rows go. The edited lines are still in their card |
 
 ## Invariants & gotchas
@@ -57,7 +57,9 @@ What the transcript does with a turn that carries `work`. `send` itself is in
 - Only the tab that sent a turn has its strokes (`work.draft`). A loaded turn has the picture, no
   Continue sketch, and a read-only reading.
 - The live card shows the picture painted for the theme it was drawn in. A loaded one shows the
-  stored picture, dark ink on white paper, in both themes.
+  stored picture, dark ink on white, which `[data-stored]` blends into the panel: its paper takes the
+  panel's colour and, in the dark theme, its ink turns light and keeps its hue.
+- `.sent-sketch` draws its line as an outline: a border would leave its inside off the picture's ratio.
 - An `<img src>` cannot carry the bearer token: `useStoredSketch` fetches the picture as a blob.
 - `findStored` compares text, ink, speech and corrected lines with the last student turn, both
   sides in the key order of the contract schemas. An identical earlier turn matches, and its

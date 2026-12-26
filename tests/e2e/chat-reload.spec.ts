@@ -3,7 +3,8 @@ import { axeViolations } from "./support/axe";
 import { button, question } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { signIn } from "./support/signIn";
-import { answered, attachSketch, hootTurn, openStoredChat, pressSend, reading, sendSketch, studentTurn, SUMMARY, thumbnail } from "./support/work";
+import { boxOf } from "./support/whiteboard";
+import { answered, attachSketch, colourAt, hootTurn, openStoredChat, pressSend, reading, sendSketch, studentTurn, SUMMARY, thumbnail } from "./support/work";
 
 test.beforeEach(resetMock);
 
@@ -28,6 +29,25 @@ test("a stored turn shows its sketch, its spoken time and its reading, and is re
   await page.mouse.move(0, 0);
   expect(await axeViolations(page, ".transcript")).toEqual([]);
 });
+
+const PANEL = { light: [251, 246, 234], dark: [42, 36, 28] };
+
+for (const theme of ["light", "dark"] as const) {
+  test(`a stored sketch has the panel's paper, in the card and full size, in the ${theme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await signIn(page);
+    await openStoredChat(page);
+    const card = thumbnail(page).first();
+    await expect(card.locator("img")).toHaveJSProperty("complete", true);
+    const [box, picture] = [await boxOf(card), await boxOf(card.locator("img"))];
+    expect(picture).toEqual(box);
+    expect(await colourAt(card, [4, 4])).toEqual(PANEL[theme]);
+    await card.click();
+    const fullSize = page.getByRole("dialog", { name: "Your sketch" }).getByRole("img");
+    await expect(page.locator(".board-dialog__window")).toHaveCSS("opacity", "1");
+    expect(await colourAt(fullSize, [4, 4])).toEqual(PANEL[theme]);
+  });
+}
 
 test("a sketch-only turn shows no placeholder, in the chat or in the list of chats", async ({ page }) => {
   await sendSketch(page);

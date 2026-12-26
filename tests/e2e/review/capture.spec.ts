@@ -141,6 +141,7 @@ const STATES: State[] = [
     act: async (page) => { await ask(page, QUESTION); await answered(page); await thumbnail(page).click(); },
   },
   { surface: "turn", name: "loaded", act: async (page) => { await openStoredChat(page); await studentTurn(page).first().scrollIntoViewIfNeeded(); } },
+  { surface: "turn", name: "loaded-full-size", act: async (page) => { await openStoredChat(page); await thumbnail(page).first().click(); } },
 ];
 
 async function settled(page: Page, path: string) {
