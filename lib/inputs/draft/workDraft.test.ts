@@ -42,6 +42,26 @@ it("has one clock until it is cleared, and then leaves nothing behind", () => {
   expect(draft.openClock()).not.toBe(clock);
 });
 
+it("takes back a turn that was not answered, unless another draft was begun", () => {
+  const draft = createWorkDraft();
+  draft.setBoard({ sketch, boardEvents: events });
+  draft.clear();
+  expect(draft.restore("Why?", { sketch, boardEvents: events })).toBe(true);
+  expect([draft.text.current, draft.read()]).toMatchObject(["Why?", { sketch, boardEvents: events }]);
+
+  const begunOtherwise = [
+    () => { draft.text.current = "Next"; },
+    () => { draft.setBoard({ boardEvents: events }); },
+    () => { draft.openClock(); },
+  ];
+  for (const begin of begunOtherwise) {
+    draft.clear();
+    begin();
+    expect(draft.restore("Why?", { sketch, boardEvents: events })).toBe(false);
+    expect(draft.read().sketch).toBeNull();
+  }
+});
+
 it("tells its subscribers when the tab has no room for it", () => {
   const draft = createWorkDraft();
   const { flush } = draft.keepIn(createStorage(10));

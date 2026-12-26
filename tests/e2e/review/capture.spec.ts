@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, seedDraft, tile } from "../support/composer";
+import { button, question, seedDraft, send, tile } from "../support/composer";
 import { resetMock } from "../support/mock";
 import { between, draw, openPen } from "../support/pointer";
 import { FORTY_SHAPES } from "../support/shapes";
@@ -22,6 +22,12 @@ const onBoard = (...names: string[]) => async (page: Page) => {
 const drawBox = async (page: Page) => {
   const [x, y] = await centerOf(canvas(page));
   await drawRect(page, [x - 90, y - 50], [x + 90, y + 50]);
+};
+
+const answered = async (page: Page) => {
+  const answer = page.locator(".turn[data-speaker=hoot] .row__body");
+  await expect(answer).not.toHaveAttribute("aria-busy");
+  await page.locator(".turn[data-speaker=student]").scrollIntoViewIfNeeded();
 };
 
 const STATES: State[] = [
@@ -61,6 +67,34 @@ const STATES: State[] = [
     name: "removed",
     seeded: true,
     act: (page) => button(page, "Delete").click(),
+  },
+  {
+    surface: "composer",
+    name: "long-question",
+    seeded: true,
+    act: async (page) => {
+      await button(page, "Attach").click();
+      await question(page).fill("Why does the pressure fall where the pipe narrows?\n".repeat(30));
+      await question(page).evaluate((field) => { field.scrollTop = 200; });
+    },
+  },
+  { surface: "turn", name: "sketch", seeded: true, act: async (page) => { await button(page, "Attach").click(); await send(page).click(); await answered(page); } },
+  {
+    surface: "turn",
+    name: "sketch-only",
+    seeded: true,
+    act: async (page) => { await button(page, "Attach").click(); await question(page).fill(""); await send(page).click(); await answered(page); },
+  },
+  {
+    surface: "turn",
+    name: "not-answered",
+    seeded: true,
+    act: async (page) => {
+      await button(page, "Attach").click();
+      await question(page).fill("Why does the pressure fall here? /unreadable");
+      await send(page).click();
+      await expect(page.getByRole("alert").filter({ hasText: "still here" })).toBeVisible();
+    },
   },
 ];
 

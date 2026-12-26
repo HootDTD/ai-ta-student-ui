@@ -1,7 +1,8 @@
 ---
 doc: inputs/dom-helpers
-description: Small DOM helpers of the inputs - Back entry, popover placement and keys, object URLs
+description: Small DOM helpers of the inputs - Back entry, popover placement and keys, object and data URLs
 owns:
+  - lib/inputs/dom/dataUrl.ts
   - lib/inputs/dom/hasFinePointer.ts
   - lib/inputs/dom/moveFocus.ts
   - lib/inputs/dom/popoverPlacement.ts
@@ -26,7 +27,7 @@ Only what the design system has no equivalent for.
 - `moveFocus(panel, event)` — arrow keys walk a panel's buttons.
 - `swallowPress(press)` — keeps a press, and any finger that joins it, from reaching anything
   up to its click.
-- `hasFinePointer()`, `useLatest(value)` (a ref for effects), `useObjectUrl(blob)` (revoked
+- `toDataUrl(blob)`, `hasFinePointer()`, `useLatest(value)` (a ref for effects), `useObjectUrl(blob)` (revoked
   on unmount).
 
 ## Invariants & gotchas

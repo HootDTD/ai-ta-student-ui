@@ -35,11 +35,15 @@ import { sheetIsModal } from '@/components/ui/Sheet';
 import { HootHistoryRail } from '@/components/hoot/HootHistoryRail';
 import { HootCourses } from '@/components/hoot/HootCourses';
 import { HootChats } from '@/components/hoot/HootChats';
+import { SentWork } from '@/components/hoot/SentWork';
 import { HootThinking, HOOT_STAGE_WORDS } from '@/components/hoot/HootThinking';
 import { StageTrail } from '@/components/wait/StageTrail';
 import { DUR, EASE } from '@/lib/motion';
 import { listMyClasses } from '@/lib/apollo/api';
 import { APOLLO_ONLY } from '@/lib/flags';
+import type { Render } from '@/lib/inputs/contract';
+import { toDataUrl } from '@/lib/inputs/dom/dataUrl';
+import { sketchToWork } from '@/lib/inputs/draft/toRequest';
 import { useWorkDraft } from '@/lib/inputs/draft/useWorkDraft';
 import { readSseFrames } from '@/lib/sse';
 
@@ -50,6 +54,7 @@ type Message = {
   role: 'user' | 'assistant';
   content: string;
   attachments?: Attachment[];
+  sketch?: Render;
   created_at: string;
   citations?: CitationMeta[];
 };
@@ -162,18 +167,12 @@ function newMessageId(): string {
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+const CONNECTION_ERROR = 'Error connecting to AI service.';
+const NOT_ANSWERED = "Hoot couldn't answer this.";
+
 /** Error turns the stream/HTTP/network paths already produce (presentation only). */
 function isErrorContent(content: string): boolean {
-  return content.startsWith('[error]') || content === 'Error connecting to AI service.';
-}
-
-async function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const fr = new FileReader();
-    fr.onload = () => resolve(fr.result as string);
-    fr.onerror = reject;
-    fr.readAsDataURL(file);
-  });
+  return content.startsWith('[error]') || content === CONNECTION_ERROR;
 }
 
 type ClassOption = { id: number; slug: string; name: string; subject_name: string };
@@ -579,7 +578,7 @@ export default function Page() {
         name: f.name,
         type: f.type,
         size: f.size,
-        dataUrl: await fileToDataUrl(f),
+        dataUrl: await toDataUrl(f),
       })),
     );
     setAttachments((prev) => [...prev, ...converted]);
@@ -657,7 +656,8 @@ export default function Page() {
   const send = async (input: string) => {
     const questionText = input.trim();
     const attachmentsToSend = attachments;
-    if (!questionText && attachmentsToSend.length === 0) return;
+    const { sketch, boardEvents } = work.read();
+    if (!questionText && attachmentsToSend.length === 0 && !sketch) return;
     if (!accessToken) {
       setFormError('Sign in is required before sending messages.');
       return;
@@ -678,6 +678,7 @@ export default function Page() {
       role: 'user',
       content: questionText,
       attachments: attachmentsToSend,
+      sketch: sketch?.display,
       created_at: now,
     };
     const assistantPlaceholder: Message = { id: newMessageId(), role: 'assistant', content: '', created_at: now };
@@ -686,12 +687,32 @@ export default function Page() {
 
     setMessages(nextMessages);
     composerRef.current?.clear();
+    if (sketch) work.clear();
     followRef.current = true;
     setWaitStages([]);
     setAttachments([]);
     setLoading(true);
 
+    // A sketch takes effort to redraw, so a turn Hoot never began to answer goes back into the composer.
+    let begun = false;
+    const putBack = (reason: string) => {
+      if (!sketch || begun || !work.restore(input, { sketch, boardEvents })) return false;
+      composerRef.current?.restore(input);
+      setAttachments((prev) => [...attachmentsToSend, ...prev]);
+      setMessages((prev) => prev.filter((m) => m.id !== userMessage.id && m.id !== assistantPlaceholder.id));
+      setFormError(`${reason} Your sketch is still here.`);
+      return true;
+    };
+
     try {
+      const sentWork = sketch && (await sketchToWork(sketch));
+      if (sketch && !sentWork) {
+        const reason = 'This sketch has too many shapes to send.';
+        if (!putBack(reason)) {
+          setMessages((prev) => prev.map((m, idx) => (idx === aiIndex ? { ...m, content: `[error] ${reason}` } : m)));
+        }
+        return;
+      }
       const res = await fetch('/api/ask/stream', {
         method: 'POST',
         headers: {
@@ -707,10 +728,12 @@ export default function Page() {
             mime: a.type,
             data_url: a.dataUrl,
           })),
+          ...(sentWork && { work: sentWork }),
         }),
       });
 
       if (!res.ok) {
+        if (putBack(NOT_ANSWERED)) return;
         const errorBody = await res.text();
         const fallback = errorBody || '[error] Failed to get an answer from the AI service.';
         setMessages((prev) => prev.map((m, idx) => (idx === aiIndex ? { ...m, content: fallback } : m)));
@@ -740,13 +763,17 @@ export default function Page() {
             if (word) setWaitStages((prev) => (prev.includes(word) ? prev : [...prev, word]));
           } else if (frame.event === 'reasoning') {
             // Reasoning deltas are intentionally not surfaced to students.
+          } else if (frame.event === 'interpretation') {
+            begun = true;
           } else if (frame.event === 'token') {
+            begun = true;
             streamedAnswer += typeof payload.text === 'string' ? payload.text : '';
             setWaitStages((prev) => (prev.includes('Writing') ? prev : [...prev, 'Writing']));
             setMessages((prev) =>
               prev.map((m, idx) => (idx === aiIndex ? { ...m, content: streamedAnswer } : m)),
             );
           } else if (frame.event === 'answer') {
+            begun = true;
             answerText = typeof payload.answer === 'string' ? payload.answer : '';
             citations = Array.isArray(payload.citations) ? payload.citations : [];
           } else if (frame.event === 'error') {
@@ -757,13 +784,15 @@ export default function Page() {
         }
       }
 
-      const finalContent = answerText || streamedAnswer;
+      if (putBack(answerText.replace('[error] ', '') || NOT_ANSWERED)) return;
+      const finalContent = answerText || streamedAnswer || (sketch ? CONNECTION_ERROR : '');
       setMessages((prev) =>
         prev.map((m, idx) => (idx === aiIndex ? { ...m, content: finalContent, citations } : m)),
       );
     } catch {
+      if (putBack(NOT_ANSWERED)) return;
       setMessages((prev) =>
-        prev.map((m, idx) => (idx === aiIndex ? { ...m, content: 'Error connecting to AI service.' } : m)),
+        prev.map((m, idx) => (idx === aiIndex ? { ...m, content: CONNECTION_ERROR } : m)),
       );
     } finally {
       setLoading(false);
@@ -790,6 +819,8 @@ export default function Page() {
       return h;
     };
 
+    const promptText = (m: Message) => m.content || (m.sketch ? 'Sketch (no typed text)' : '');
+
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' });
     const timeStr = now.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
@@ -802,7 +833,7 @@ export default function Page() {
       .map((m) => {
         const isUser = m.role === 'user';
         const cleanContent = isUser
-          ? esc(m.content)
+          ? esc(promptText(m))
           : mdToHtml(parseAnswer(m.content).answerText || m.content);
         const citLabels = m.citations?.map((c) => esc(c.label)).join(', ') || '';
         return `
@@ -895,7 +926,7 @@ export default function Page() {
 
   <section class="section">
     <h2>Prompts Submitted (${userTurns.length})</h2>
-    <ol>${userTurns.map((m) => `<li style="margin-bottom:6px">${esc(m.content)}</li>`).join('')}</ol>
+    <ol>${userTurns.map((m) => `<li style="margin-bottom:6px">${esc(promptText(m))}</li>`).join('')}</ol>
   </section>
 
   <section class="section">
@@ -1120,6 +1151,7 @@ export default function Page() {
           if (m.role === 'user') {
             return (
               <Turn key={m.id} speaker="student" label="You">
+                {m.sketch && <SentWork sketch={m.sketch} />}
                 {m.content && <MathMarkdown kind="plain">{m.content}</MathMarkdown>}
                 {!!m.attachments?.length && (
                   <div className="turn__images">

@@ -137,6 +137,26 @@ test("a tile's actions are 44 px high and keep clear of each other", async ({ pa
   expect(remove.x).toBeGreaterThan(attach.x + attach.width);
 });
 
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test("a question long enough to scroll keeps clear of the sketch, and a short one takes no more room", async ({ page }) => {
+    await signIn(page);
+    const typed = await boxOf(question(page));
+    await openSketch(page);
+    await drawWithMouse(page, [100, 400], [300, 400]);
+    await closeWith(page, "Done");
+    const gap = async () => {
+      const [sketched, field] = [await boxOf(tile(page)), await boxOf(question(page))];
+      return { above: field.y - sketched.y - sketched.height, height: field.height };
+    };
+    await expect.poll(async () => (await gap()).above).toBe(8);
+    expect((await gap()).height).toBe(typed.height - 8);
+    await question(page).fill("Why does the block slide down the ramp?\n".repeat(30));
+    expect(await question(page).evaluate((field) => field.scrollTop = field.scrollHeight)).toBeGreaterThan(0);
+    expect((await gap()).above).toBe(8);
+  });
+});
+
 test("W-6: a deleted draft can be undone for 6 seconds", async ({ page }) => {
   await signIn(page);
   await openSketch(page);

@@ -29,12 +29,13 @@ Default `Page()` — self-contained; no exported symbols.
    ("Ask anything about {course}…").
 3. **Streaming Q&A** — client-generated `chat_id`; `send(input)` (the
    composer's draft) POSTs `/api/ask/stream` with `{chat_id, search_space_id,
-   question, attachments: [{name, mime, data_url}]}` (images as base64 data
-   URLs, max 6 ~5MB, dropzone or paste). Frames come from the shared
+   question, attachments: [{name, mime, data_url}], work?}` (images as base64
+   data URLs, max 6 ~5MB, dropzone or paste; `work` only with an attached sketch). Frames come from the shared
    `readSseFrames` ([sse-reader.md](../shell/sse-reader.md)); this page
    dispatches `status` (sentence → `Transcript` status and the wait row;
    `payload.stage` → a trail word via `HOOT_STAGE_WORDS`), `reasoning` (not
-   surfaced), `token` (answer deltas; the first adds "Writing"), `answer`
+   surfaced), `token` (answer deltas; the first adds "Writing"), `interpretation` (only that Hoot
+   has begun; the reading is not shown yet), `answer`
    (`{answer, citations}`), `error` (its message becomes the answer text). Each
    `Message` gets a client-only `id` for stable `Turn` keys. Answers render
    `MathMarkdown kind="model" streaming` over `parseAnswer()`; student turns
@@ -43,7 +44,11 @@ Default `Page()` — self-contained; no exported symbols.
    `SourceNotes linkable` renders the single sources list.
    The dock's composer is `HootComposer` ([input-composer.md](input-composer.md)). The page
    owns the work draft (`useWorkDraft`), so text and sketch survive the Courses and Chats
-   views, and clears it on sign-out.
+   views, and clears it on sign-out and when a sketch is sent. A sketch turn that fails before
+   Hoot began to answer (no `interpretation`, `token` or `answer`) is taken out of the
+   transcript and put back in the composer with a notice, so no drawing is lost. If another
+   draft was begun meanwhile, the failed turn stays in the transcript with its error instead.
+   A loaded chat does not show its sketches yet.
 4. **Layout** — `HootShell` (rail / top bar / scroller / dock),
    `HootHistoryRail`, follow-mode scrolling (re-pins when within 80px of the
    bottom; `JumpToLatest` otherwise), empty state `Owl pose="wave"`. Only the
@@ -64,7 +69,8 @@ Default `Page()` — self-contained; no exported symbols.
    rail actions close it only in sheet mode (`sheetIsModal()`).
 6. **App menu** (`AppMenu app="Hoot"`) — theme, sign out, and **"Generate
    report"** = a client-side printable HTML doc (declaration + prompt list +
-   conversation log + unique citations + Monash acknowledgement) opened in a
+   conversation log + unique citations + Monash acknowledgement; a turn without
+   text reads "Sketch (no typed text)") opened in a
    new tab that auto-prints; uses its own `mdToHtml`, not `MathMarkdown`.
 7. **APOLLO_ONLY** — signed-in users are `router.replace`'d to
    `/apollo?class={first class}` (via `listMyClasses`) behind a `BootScreen`;

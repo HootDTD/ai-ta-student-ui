@@ -51,6 +51,14 @@ export const createWorkDraft = () => {
       change({ boardEvents: [], sketch: null });
       writer?.flush();
     },
+    /** Puts back a turn that was not answered, unless the student has begun another. Says whether it did. */
+    restore: (sentText: string, board: Pick<WorkState, "boardEvents" | "sketch">): boolean => {
+      if (clock !== null || state.boardEvents.length > 0 || text.current.trim() !== "") return false;
+      text.current = sentText;
+      change(board);
+      writer?.schedule();
+      return true;
+    },
     /** Brings back what the tab kept, then keeps it up to date. Returns the store that `flush`es on leaving. */
     keepIn: (storage: Storage) => {
       const stored = readDraft(storage);

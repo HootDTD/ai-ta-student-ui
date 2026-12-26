@@ -9,7 +9,7 @@ owns:
   - components/hoot/HootThinking.tsx
   - app/styles/hoot.css
 related: [hoot/chat-home-page, shared-ui/chat-kit, shared-ui/ui-primitives, shared-ui/wait-line]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -54,7 +54,8 @@ state, SSE handling and handlers.
   drop out. No delete here (the rail has it).
 - **`HootThinking({ message, stages })`** — `aria-hidden` wait body: rolling
   sentence (`...` → `…`) + `StageTrail`. `HOOT_STAGE_WORDS` maps SSE
-  `status.stage` → trail word (vision → "Reading images", retrieving →
+  `status.stage` → trail word (understanding →
+  "Reading your work", vision → "Reading images", retrieving →
   "Searching", analyzing → "Analyzing", formatting → "Preparing"); unknown
   stages add nothing. The page appends "Writing" on the first token.
 

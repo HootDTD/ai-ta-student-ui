@@ -120,3 +120,12 @@
 .sketch-tile__edit { width: 100%; background: var(--bg-soft); font: 400 12px/20px var(--sans); text-align: center; }
 .sketch-tile__actions { display: flex; gap: 16px; }
 .sketch-tile__actions > button { min-height: 44px; }
+
+/* Under a sketch the gap belongs to the tray, because the text field's own padding scrolls away */
+.composer__attachments:has(.sketch-tile) { padding-bottom: 8px; }
+.composer:has(.sketch-tile) .composer__input { min-height: calc(2lh + 20px); padding-top: 6px; }
+@media (max-width: 679.98px) { .composer:has(.sketch-tile) .composer__input { min-height: calc(1lh + 20px); } }
+
+/* The sketch in a sent turn */
+.sent-sketch { position: relative; margin-block: 4px 12px; border: 1px solid var(--border); background: var(--bg-panel); }
+.sent-sketch__picture { object-fit: contain; }

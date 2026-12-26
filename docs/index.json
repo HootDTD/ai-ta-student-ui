@@ -108,6 +108,7 @@
     "components/hoot/HootHistoryRail.tsx": "hoot/chat-shell",
     "components/hoot/HootShell.tsx": "hoot/chat-shell",
     "components/hoot/HootThinking.tsx": "hoot/chat-shell",
+    "components/hoot/SentWork.tsx": "hoot/input-composer",
     "components/hoot/SignInForm.tsx": "shared-ui/entry-chrome",
     "components/hoot/SketchButton.tsx": "hoot/input-composer",
     "components/hoot/SketchNotices.tsx": "hoot/input-composer",
@@ -201,6 +202,7 @@
     "lib/inputs/contract/phrases.ts": "inputs/contract",
     "lib/inputs/contract/sketch.ts": "inputs/contract",
     "lib/inputs/contract/speech.ts": "inputs/contract",
+    "lib/inputs/dom/dataUrl.ts": "inputs/dom-helpers",
     "lib/inputs/dom/hasFinePointer.ts": "inputs/dom-helpers",
     "lib/inputs/dom/moveFocus.ts": "inputs/dom-helpers",
     "lib/inputs/dom/popoverPlacement.ts": "inputs/dom-helpers",
@@ -209,6 +211,7 @@
     "lib/inputs/dom/useLatest.ts": "inputs/dom-helpers",
     "lib/inputs/dom/useObjectUrl.ts": "inputs/dom-helpers",
     "lib/inputs/draft/draftStore.ts": "inputs/draft",
+    "lib/inputs/draft/toRequest.ts": "inputs/draft",
     "lib/inputs/draft/useWorkDraft.ts": "inputs/draft",
     "lib/inputs/draft/workDraft.ts": "inputs/draft",
     "lib/inputs/timeline/bounds.ts": "inputs/timeline",
@@ -515,9 +518,10 @@
     "hoot/input-composer": {
       "path": "docs/architecture/hoot/input-composer.md",
       "kind": "leaf",
-      "description": "The chat home composer - shared Composer plus the whiteboard and its tile",
+      "description": "The chat home composer - shared Composer plus the whiteboard, its tile and the sent sketch",
       "owns": [
         "components/hoot/HootComposer.tsx",
+        "components/hoot/SentWork.tsx",
         "components/hoot/SketchButton.tsx",
         "components/hoot/SketchNotices.tsx",
         "components/hoot/SketchTile.tsx",
@@ -593,8 +597,9 @@
     "inputs/dom-helpers": {
       "path": "docs/architecture/inputs/dom-helpers.md",
       "kind": "leaf",
-      "description": "Small DOM helpers of the inputs - Back entry, popover placement and keys, object URLs",
+      "description": "Small DOM helpers of the inputs - Back entry, popover placement and keys, object and data URLs",
       "owns": [
+        "lib/inputs/dom/dataUrl.ts",
         "lib/inputs/dom/hasFinePointer.ts",
         "lib/inputs/dom/moveFocus.ts",
         "lib/inputs/dom/popoverPlacement.ts",
@@ -610,6 +615,7 @@
       "description": "The work of the turn being written, kept in the tab",
       "owns": [
         "lib/inputs/draft/draftStore.ts",
+        "lib/inputs/draft/toRequest.ts",
         "lib/inputs/draft/useWorkDraft.ts",
         "lib/inputs/draft/workDraft.ts"
       ]
