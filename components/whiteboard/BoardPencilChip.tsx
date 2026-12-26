@@ -32,7 +32,7 @@ export function BoardPencilChip({ pencilMode, onUseFinger }: BoardPencilChipProp
           exit={{ opacity: 0 }}
           transition={{ duration: DUR.swap }}
         >
-          Drawing with pencil only
+          <span className="board-note__text">Drawing with pencil only</span>
           <button type="button" className="board-note__action" onClick={onUseFinger}><span className="link link--ui link--strong">Use finger too</span></button>
         </motion.div>
       )}

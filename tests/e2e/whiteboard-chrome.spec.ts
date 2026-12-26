@@ -84,6 +84,20 @@ test("an empty board says what to do until the first contact and lets ink throug
   await expect(hint).toBeHidden();
 });
 
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`in the ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+    test("Undo with nothing to undo is faint but still there, and its focus ring is not faint", async ({ page }) => {
+      await openBoard(page);
+      const face = button(page, "Undo").locator("> span");
+      const muted = await button(page, "More").locator("> span").evaluate((element) => getComputedStyle(element).color);
+      await expect(face).toHaveCSS("color", muted);
+      await expect(face).toHaveCSS("opacity", "1");
+      await expect(face.locator("svg")).toHaveCSS("opacity", "0.45");
+    });
+  });
+}
+
 test.describe("what the owner is told on closing", () => {
   test("Done reports the sketch, and reopening gives back shapes, undo and the clock (W-4, W-5)", async ({ page }) => {
     await openBoard(page);

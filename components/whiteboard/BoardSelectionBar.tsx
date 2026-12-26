@@ -1,22 +1,17 @@
 import { Copy, Maximize2, Minimize2, Move, Trash2 } from "lucide-react";
 import { type MouseEvent, useRef, useState } from "react";
 import type { Shape } from "@/lib/inputs/contract";
-import type { Box } from "@/lib/inputs/timeline";
 import { BAR, placeBar } from "@/lib/whiteboard/barPlacement";
 import type { BoardEngine } from "@/lib/whiteboard/board";
-import { type Paper, toScreen } from "@/lib/whiteboard/tools/hand";
-import { selectedShapes, selectionFrame } from "@/lib/whiteboard/tools/select";
+import { frameOnScreen } from "@/lib/whiteboard/selectionFrame";
+import type { Paper } from "@/lib/whiteboard/tools/hand";
+import { selectedShapes } from "@/lib/whiteboard/tools/select";
 import type { View } from "@/lib/whiteboard/tools/tool";
 import { BoardButton } from "./BoardButton";
 import { MOD } from "./shortcutKeys";
 import { useReturnFocus } from "./useReturnFocus";
 
 const STEP = 1.25;
-
-const frameOnScreen = (selected: Shape[], view: View): Box => {
-  const [x0, y0, x1, y1] = selectionFrame(selected, view.scale).box;
-  return [...toScreen(view, [x0, y0]), ...toScreen(view, [x1, y1])];
-};
 
 type BoardSelectionBarProps = {
   engine: BoardEngine;

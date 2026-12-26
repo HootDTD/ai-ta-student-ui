@@ -1,7 +1,9 @@
 import { AnimatePresence } from "framer-motion";
 import { type PointerEvent, type RefObject, useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { isOnPaper } from "@/lib/whiteboard/barPlacement";
 import type { BoardEngine } from "@/lib/whiteboard/board";
 import { moveShapes } from "@/lib/whiteboard/geometry";
+import { frameOnScreen } from "@/lib/whiteboard/selectionFrame";
 import { toBoard } from "@/lib/whiteboard/tools/hand";
 import { cursorAt, selectedShapes } from "@/lib/whiteboard/tools/select";
 import type { ToolId } from "@/lib/whiteboard/tools/tool";
@@ -68,7 +70,7 @@ export function BoardCanvas({ engine, rootRef, clearRef, onDone }: BoardCanvasPr
         style={{ cursor: cursor() }}
         className="board-canvas board-canvas--live"
       />
-      {selected.length > 0 && paper !== null && !strokeActive && (
+      {selected.length > 0 && paper !== null && !strokeActive && isOnPaper(frameOnScreen(selected, view), paper) && (
         <BoardSelectionBar {...{ engine, selected, view, paper, placing, focusCanvas }} />
       )}
       {editing !== null && paper !== null && (

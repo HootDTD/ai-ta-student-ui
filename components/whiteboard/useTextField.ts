@@ -7,11 +7,11 @@ export const PADDING_PX = 6;
 
 const GAP_PX = 24;
 
-type Writing = { engine: BoardEngine; measurer: TextMeasurer; text: string; fontSize: number; clearBottom: number };
+type Writing = { engine: BoardEngine; id: string; measurer: TextMeasurer; text: string; fontSize: number; clearBottom: number };
 
 export function useTextField(
   fieldRef: RefObject<HTMLTextAreaElement | null>,
-  { engine, measurer, text, fontSize, clearBottom }: Writing,
+  { engine, id, measurer, text, fontSize, clearBottom }: Writing,
 ): void {
   const panned = useRef<Position>([0, 0]);
 
@@ -23,8 +23,9 @@ export function useTextField(
       const { scale } = engine.read().view;
       engine.look([0, 0], [panned.current[0] * scale, panned.current[1] * scale], 1);
       panned.current = [0, 0];
+      engine.revealWritten(id);
     };
-  }, [fieldRef, engine]);
+  }, [fieldRef, engine, id]);
 
   useLayoutEffect(() => {
     const [field, viewport] = [fieldRef.current, window.visualViewport];

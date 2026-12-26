@@ -19,6 +19,14 @@ export const makeRoom = (view: View, shapes: Shape[], before: Size, after: Paper
   return isCovered ? fitView(shapes, after) : held;
 };
 
+/** Text may be written past the edge while the board pans along; once written, all of it must show. */
+export const revealWritten = (view: View, written: Shape, paper: Paper): View => {
+  const [x0, , x1] = drawnBounds(written);
+  const [left] = toScreen(view, [x0, 0]);
+  const [right] = toScreen(view, [x1, 0]);
+  return left < 0 || right > paper.width ? revealView(view, written, paper) : view;
+};
+
 const overshoot = (start: number, end: number, from: number, to: number) => Math.min(0, start - from) + Math.max(0, end - to);
 
 export const revealView = (view: View, shape: Shape, paper: Paper): View => {

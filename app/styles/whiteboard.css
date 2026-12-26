@@ -37,7 +37,8 @@
 @media (hover: hover) { .board-btn:hover .board-btn__face { background: var(--bg-soft); color: var(--text); } }   /* a finger's hover sticks after the tap */
 .board-btn[aria-pressed="true"] .board-btn__face { background: var(--accent); color: var(--on-accent); }
 .board-btn[aria-disabled="true"] { cursor: default; }
-.board-btn[aria-disabled="true"] .board-btn__face { background: none; color: var(--border); }
+.board-btn[aria-disabled="true"] .board-btn__face { background: none; color: var(--muted); }
+.board-btn[aria-disabled="true"] .board-btn__face > svg { opacity: .45; }   /* the icon, not the face, which carries the focus ring */
 .board-btn:focus-visible .board-btn__face { outline: 2px solid var(--focus); outline-offset: 2px; }
 .board-btn__more { position: absolute; right: 4px; bottom: 4px; border: 3px solid; border-top-color: transparent; border-left-color: transparent; }
 .board-btn__lock { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 16px; height: 16px; background: var(--bg-panel); color: var(--text); }
@@ -59,6 +60,7 @@
 .board-zoom:hover .board-zoom__face { color: var(--text); }
 .board-zoom:focus-visible .board-zoom__face { outline: 2px solid var(--focus); outline-offset: 2px; }
 .board-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; padding-inline: 16px; min-height: 44px; }
+.board-note__text { padding-block: 8px; }   /* seen only when the note wraps */
 .board-note__action { min-height: 44px; }
 .board-selection { position: absolute; display: flex; align-items: center; justify-content: space-between; padding-inline: 6px; }
 .board-selection__hint { flex: 1; margin: 0; padding-inline: 8px; }

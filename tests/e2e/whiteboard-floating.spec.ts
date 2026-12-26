@@ -29,6 +29,17 @@ test.describe("pencil mode (W-22)", () => {
     await expect(chip).toBeHidden();
   });
 
+  test("the notice keeps its first line off the edge when it wraps", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openBoard(page);
+    await draw(await openPen(page), between([100, 300], [200, 300], 5));
+    const line = page.getByText("Drawing with pencil only");
+    const [text, action, note] = await Promise.all([line, button(page, "Use finger too"), line.locator("..")].map(boxOf));
+    expect(action.y).toBeGreaterThanOrEqual(text.y + text.height);
+    const padding = await line.evaluate((element) => parseFloat(getComputedStyle(element).paddingTop));
+    expect(text.y - note.y + padding).toBeGreaterThanOrEqual(8);
+  });
+
   test("the first pen contact keeps finger ink that was moved or recoloured a moment before (W-7, W-21)", async ({ page }) => {
     await openBoard(page);
     await drawWithFinger(page, [300, 400], [500, 400]);

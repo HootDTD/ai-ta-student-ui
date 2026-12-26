@@ -3,7 +3,7 @@ import { type TurnClock, clockTime, now } from "@/lib/inputs/timeline";
 import { type BoardState, createStore } from "./boardStore";
 import { type Position, moveShapes } from "./geometry";
 import { redo, undo } from "./history";
-import { makeRoom, revealView } from "./keepInView";
+import { makeRoom, revealView, revealWritten } from "./keepInView";
 import { removeRecentTouch } from "./pointerPolicy";
 import { clearBoard } from "./scene";
 import { createSelectionCommands } from "./selectionCommands";
@@ -57,6 +57,11 @@ export const createBoard = (clock: TurnClock, initial: BoardEvent[]) => {
       const { paper, shapes, view } = read();
       const shape = shapes.find((candidate) => candidate.id === id);
       if (paper !== null && shape !== undefined) change({ view: revealView(view, shape, paper) });
+    },
+    revealWritten: (id: string) => {
+      const { paper, shapes, view } = read();
+      const written = shapes.find((candidate) => candidate.id === id);
+      if (paper !== null && written !== undefined) change({ view: revealWritten(view, written, paper) });
     },
     enterPencilMode: (t: number) => {
       setPencilMode(true);

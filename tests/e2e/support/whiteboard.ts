@@ -118,5 +118,19 @@ export async function inkAt(page: Page, [x, y]: Point): Promise<number> {
   }, { x, y });
 }
 
+/** Where the finished drawing ends on the right, in pixels from the left of the paper; at the paper's edge when it is cut off. */
+export const inkRight = (page: Page): Promise<number> =>
+  canvas(page).evaluate((live) => {
+    const scene = live.previousElementSibling;
+    if (!(scene instanceof HTMLCanvasElement)) throw new Error("The board has no canvas there");
+    const { width, height } = scene;
+    const pixels = new Uint32Array(scene.getContext("2d")!.getImageData(0, 0, width, height).data.buffer);
+    let right = 0;
+    pixels.forEach((pixel, index) => {
+      if (pixel !== pixels[0]) right = Math.max(right, index % width);
+    });
+    return right / (width / scene.clientWidth);
+  });
+
 export const expectInkAt = (page: Page, at: Point) => expect.poll(() => inkAt(page, at)).toBeGreaterThan(100);
 export const expectPaperAt = (page: Page, at: Point) => expect.poll(() => inkAt(page, at)).toBeLessThan(15);

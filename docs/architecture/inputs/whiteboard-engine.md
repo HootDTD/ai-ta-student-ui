@@ -31,7 +31,7 @@ on the board is the fold of that log.
   `localStorage`: `hoot_pencil`, `hoot_keep_tool`, `hoot_character_keys` (`on`/`off`).
 - `scene.ts` — a finished gesture as events. `history.ts` — undo and redo as inverse
   events. `geometry.ts` — drag, hit test, move, scale, resize. `keepInView.ts` — the view
-  when a panel takes part of the paper or a shape must be shown.
+  when a panel takes part of the paper, a shape must be shown, or a text was written past the edge.
 
 ## Data flow
 `strokes.ts` holds the gesture in progress, a value replaced on each move. Listeners are

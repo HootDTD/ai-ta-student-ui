@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeRoom, revealView } from "./keepInView";
+import { makeRoom, revealView, revealWritten } from "./keepInView";
 import { box } from "./tests/shapes";
 import { fitView, toScreen } from "./tools/hand";
 
@@ -52,5 +52,17 @@ describe("showing the shape Hoot points at", () => {
   it("zooms out to a shape larger than the paper", () => {
     const large = at(0, 0, 900);
     expect(revealView(view, large, before)).toEqual(fitView([large], before));
+  });
+});
+
+describe("a text that was just written (W-15)", () => {
+  it("leaves the view alone when the whole width shows, even at the very edge or under the strip", () => {
+    expect(revealWritten(view, at(955, 300), before)).toBe(view);
+    expect(revealWritten(view, at(300, 760), before)).toBe(view);
+  });
+
+  it.each([["left", at(-10, 300)], ["right", at(970, 300)]])("shows all of it when it runs off the %s", (_, shape) => {
+    expect(revealWritten(view, shape, before)).toEqual(revealView(view, shape, before));
+    expect(revealWritten(view, shape, before)).not.toEqual(view);
   });
 });

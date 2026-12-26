@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { button, expectShapes, readLog } from "./support/composer";
 import { resetMock } from "./support/mock";
 import {
-  board, boxOf, canvas, drawWithMouse, editor, expectInkAt, expectPaperAt, openBoard, panel, strip, writeText,
+  board, boxOf, canvas, drawWithMouse, editor, expectInkAt, expectPaperAt, inkRight, openBoard, panel, rectOf, strip, writeText,
 } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
@@ -90,6 +90,17 @@ test.describe("text (W-15)", () => {
     }).toBeGreaterThanOrEqual(24);
   });
 
+  test("a line that ran past the edge is shown whole once it is written", async ({ page }) => {
+    await openBoard(page);
+    const { x, width } = await boxOf(canvas(page));
+    await writeText(page, [x + width - 60, 300], "the net force is mass times acceleration");
+    await page.keyboard.press("Escape");
+    const [written] = await expectShapes(page, 1);
+    await expect.poll(() => inkRight(page)).toBeCloseTo(width - 16, -1);
+    expect(rectOf(written).w).toBeLessThan(width - 32);
+    await expect(button(page, "100%, zoom to fit")).toBeVisible();
+  });
+
   test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
     test("a long line keeps the caret in view and never moves the controls", async ({ page }) => {
@@ -108,7 +119,7 @@ test.describe("text (W-15)", () => {
       expect(scrolled).toBe(0);
       expect(await boxOf(button(page, "Cancel"))).toEqual(cancel);
       await page.keyboard.press("Escape");
-      await expectInkAt(page, [203, 303]);
+      await expect.poll(() => inkRight(page)).toBeCloseTo(390 - 24, -1);
     });
   });
 

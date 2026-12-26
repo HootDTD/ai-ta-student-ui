@@ -23,7 +23,7 @@ export function BoardTextEditor({ engine, shape, view, clearBottom }: BoardTextE
   const side = useBoardSide();
   const [measurer] = useState(openMeasurer);
   const fontSize = Math.max(MIN_FONT_PX, shape.size * view.scale);
-  useTextField(fieldRef, { engine, measurer, text: shape.text, fontSize, clearBottom });
+  useTextField(fieldRef, { engine, id: shape.id, measurer, text: shape.text, fontSize, clearBottom });
   const { w, h } = measureText(measurer, shape.text, fontSize);
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = measurer.measureText("");
   const [left, top] = toScreen(view, [shape.x, shape.y]);

@@ -52,7 +52,8 @@ stub: false
 - `BoardToolButton`, `BoardStylePopover`, `BoardMoreMenu` on `BoardPopoverButton` — popovers
   that stay open for several choices and hold switches, which `ui/Menu` cannot. The press that
   closes one reaches nothing else, so it leaves no ink.
-- `BoardSelectionBar` — Move, Larger, Smaller, Duplicate, Delete; placed by `barPlacement`.
+- `BoardSelectionBar` — Move, Larger, Smaller, Duplicate, Delete; placed by `barPlacement`,
+  and not shown while the selection is off the paper.
 - `BoardTextEditor` + `useTextField` — a real text field over the canvas (Scribble, input
   methods). `BoardShortcuts`, `BoardPencilChip`, `BoardZoomChip` (fine pointers only).
 
@@ -65,10 +66,14 @@ solid ink block. Popovers and menu rows use `.popover` and `.menu__item`. Fades 
 ## Invariants & gotchas
 - Targets are 44 px, 48 on a coarse pointer; the face inside is smaller. Test: `whiteboard-access`.
 - Board buttons use `aria-disabled`, never `disabled`: Undo loses its use while it has focus.
+- A disabled icon is faint, not its face, which carries the focus ring.
 - Hover styles sit under `(hover: hover)`, because a finger's hover sticks after the tap.
 - `.board__clear` is the empty space between the floating controls. Its band is where the
   view fits a drawing and where the selection bar may go.
 - With a finger notices sit under the top bar, away from the palm; with a mouse above the strip.
+- A text that ran past the edge while it was written stays in view (`revealWritten`); otherwise
+  the pan made for writing is undone.
+- Under a sketch tile the gap belongs to the tray: the text field's own padding scrolls away.
 - `.board` is `overflow: clip`. Browsers scroll a hidden overflow to follow a caret and would
   carry the controls away.
 - The text field is never under 16 px, because iOS zooms the page into smaller ones.

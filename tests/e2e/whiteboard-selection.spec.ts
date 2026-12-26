@@ -126,6 +126,31 @@ test.describe("the selection bar (W-35)", () => {
     await expect.poll(async () => (await boxOf(bar(page))).y).toBeLessThan(placed.y);
   });
 
+  test("is gone while the selected shape is out of view, and comes back with it", async ({ page }) => {
+    await openBoard(page);
+    await drawRect(page, [500, 300], [700, 400]);
+    await page.mouse.wheel(0, 2_000);
+    await expect(bar(page)).toBeHidden();
+    await page.mouse.wheel(0, -2_000);
+    await expect(bar(page)).toBeVisible();
+  });
+
+  test.describe("on a phone that is turned", () => {
+    test.use({ ...TABLET, viewport: { width: 390, height: 844 } });
+    test("does not offer to change a shape the student cannot see", async ({ page }) => {
+      await openBoard(page);
+      await page.keyboard.press("r");
+      await drawWithFinger(page, [100, 90], [250, 150]);
+      await page.keyboard.press("v");
+      await page.touchscreen.tap(100, 120);
+      await expect(bar(page)).toBeVisible();
+      await page.setViewportSize({ width: 844, height: 390 });
+      await expect(bar(page)).toBeHidden();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(bar(page)).toBeVisible();
+    });
+  });
+
   test.describe("on a tablet", () => {
     test.use(TABLET);
 

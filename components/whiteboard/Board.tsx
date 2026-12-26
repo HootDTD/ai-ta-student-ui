@@ -71,7 +71,7 @@ export function Board({ clock, initial, attached, onEvents, onDone, onCancel }: 
             {failedOn === events && (
               <BoardFloating engine={engine}>
                 <p role="alert" className="board-panel board-note t-ui">
-                  Your drawing could not be turned into a picture. Press Done again.
+                  <span className="board-note__text">Your drawing could not be turned into a picture. Press Done again.</span>
                   <button type="button" className="board-note__action" onClick={dismissNotice}><span className="link link--ui link--strong">Dismiss</span></button>
                 </p>
               </BoardFloating>

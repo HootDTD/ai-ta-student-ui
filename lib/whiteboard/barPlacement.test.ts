@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeBar } from "./barPlacement";
+import { isOnPaper, placeBar } from "./barPlacement";
 
 const width = 1_000;
 const band = { top: 8, bottom: 712 };
@@ -28,4 +28,15 @@ describe("place of the selection bar (W-35)", () => {
   ] as const)("stays on the board, clear of the tool strip, for a selection $place", ({ frame, expected }) => {
     expect(placeBar([...frame], width, band)).toEqual(expected);
   });
+});
+
+it.each([
+  { frame: [-50, 300, 1, 400], expected: true },
+  { frame: [-50, 300, 0, 400], expected: false },
+  { frame: [1_000, 300, 1_100, 400], expected: false },
+  { frame: [400, -100, 600, 0], expected: false },
+  { frame: [400, 799, 600, 900], expected: true },
+  { frame: [400, 800, 600, 900], expected: false },
+] as const)("a selection at $frame is on the paper: $expected", ({ frame, expected }) => {
+  expect(isOnPaper([...frame], { width, height: 800 })).toBe(expected);
 });

@@ -21,7 +21,8 @@ stub: false
 - `palette.ts` — every ink on three papers (`PaletteSide`): the board in the `light` and
   `dark` theme, and the `model` picture with fixed light values. `useBoardSide` is the theme.
 - `render.ts` — `drawBoard`, `drawShape`, `measureText`. `stroke.ts` — pen outlines
-  (`perfect-freehand`) as cached paths. `selectionFrame.ts` — frame and handles.
+  (`perfect-freehand`) as cached paths. `selectionFrame.ts` — frame and handles,
+  and `frameOnScreen`, where the bar goes.
 - `useCanvas` — the scene canvas (finished shapes) and the live canvas (stroke, selection),
   painted once per frame, plus wheel, pinch and zoom keys.
 - `export.ts` — `renderSketch(events, side)`: the log as a `Sketch`, null when nothing is on

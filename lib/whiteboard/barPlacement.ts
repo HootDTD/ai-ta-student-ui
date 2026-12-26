@@ -1,6 +1,9 @@
 import type { Box } from "@/lib/inputs/timeline";
 import type { Position } from "./geometry";
 
+export const isOnPaper = ([x0, y0, x1, y1]: Box, { width, height }: { width: number; height: number }): boolean =>
+  x1 > 0 && y1 > 0 && x0 < width && y0 < height;
+
 export type Band = { top: number; bottom: number };
 
 export const BAR = { width: 256, height: 56 };
