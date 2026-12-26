@@ -1,5 +1,4 @@
-// Work turns, stored drawings, speech and Live. Speech and Live are checked on the mock itself:
-// the app has no proxy for them yet.
+// Work turns, stored drawings, speech and Live. Live is checked on the mock itself: the app has no proxy for it yet.
 
 import { readFileSync } from "node:fs";
 
@@ -48,8 +47,8 @@ export async function verifyInputs({ mock, api, token, ok, json, sse }) {
   const seeded = (await json(`${api}/chats/chat-with-work`, { headers })).body.turns.filter((t) => t.work);
   ok(seeded.length === 2 && (await sketchOf("chat-with-work", seeded[1].turn_id)).status === 200, "seeded chat with work");
 
-  const speechToken = (body = contract("speech.token-request.json")) => post(`${mock}/speech/token`, body);
-  const available = async () => (await json(`${mock}/speech/status`, { headers })).body.available;
+  const speechToken = (body = contract("speech.token-request.json")) => post(`${api}/speech/token`, body);
+  const available = async () => (await json(`${api}/speech/status`, { headers })).body.available;
   const minted = await speechToken();
   ok((await available()) && minted.status === 200 && minted.body.token.startsWith("ek_"), "speech on");
   ok((await speechToken({ search_space_id: 102 })).body.detail === "notice_required", "speech token without the notice");

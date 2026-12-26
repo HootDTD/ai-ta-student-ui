@@ -35,7 +35,8 @@ stub: false
 - **`tsconfig.json`** — `strict`, `moduleResolution: bundler`, path alias
   `@/*` → repo root (so `@/components`, `@/lib`; `app/lib/auth` is imported both
   as `@/app/lib/auth` and via relative paths).
-- **`next.config.ts`** — empty config object (no rewrites, no image domains).
+- **`next.config.ts`** — one response header on every path, `Permissions-Policy: microphone=(self)`:
+  Talk may ask for the microphone, an embedded page may not. Only Chromium enforces it. No rewrites.
 - **`eslint.config.mjs`** — flat config via `FlatCompat`, extends
   `next/core-web-vitals` + `next/typescript`.
 - **`postcss.config.mjs`** — single `@tailwindcss/postcss` plugin (Tailwind v4;
