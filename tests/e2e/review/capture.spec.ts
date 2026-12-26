@@ -5,15 +5,10 @@ import { between, draw, openPen } from "../support/pointer";
 import { FORTY_SHAPES } from "../support/shapes";
 import { signIn } from "../support/signIn";
 import { alert, answered, ASK, doubtful, field, KEPT, openStoredChat, serveReading, studentTurn, thumbnail } from "../support/work";
+import { LAYOUTS, settled, THEMES } from "./layouts";
 import { centerOf, canvas, closeWith, drawRect, openSketch, writeText } from "../support/whiteboard";
 
 type State = { surface: string; name: string; seeded?: boolean; act: (page: Page) => Promise<void> };
-
-const LAYOUTS = [
-  { size: "1440x900", use: { viewport: { width: 1440, height: 900 } } },
-  { size: "820x1180", use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
-  { size: "390x844", use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
-];
 
 const onBoard = (...names: string[]) => async (page: Page) => {
   await openSketch(page);
@@ -144,18 +139,10 @@ const STATES: State[] = [
   { surface: "turn", name: "loaded-full-size", act: async (page) => { await openStoredChat(page); await thumbnail(page).first().click(); } },
 ];
 
-async function settled(page: Page, path: string) {
-  await expect(async () => {
-    const before = await page.screenshot({ animations: "disabled", caret: "hide" });
-    await page.waitForTimeout(200);
-    expect((await page.screenshot({ path, animations: "disabled", caret: "hide" })).equals(before)).toBe(true);
-  }).toPass({ intervals: [0], timeout: 10_000 });
-}
-
 test.beforeEach(resetMock);
 
 for (const { size, use } of LAYOUTS) {
-  for (const theme of ["light", "dark"] as const) {
+  for (const theme of THEMES) {
     test.describe(`${size} ${theme}`, () => {
       test.use({ ...use, colorScheme: theme });
       for (const { surface, name, seeded, act } of STATES) {

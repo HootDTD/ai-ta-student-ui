@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { boardEventSchema, type BoardEvent, type Shape } from "@/lib/inputs/contract";
+import { boardEventSchema, type BoardEvent, phraseRangeSchema, segmentSchema, type Shape } from "@/lib/inputs/contract";
 import { visibleShapes } from "@/lib/inputs/timeline";
 import { expect } from "@playwright/test";
 import { z } from "zod";
@@ -14,7 +14,12 @@ export const tile = (page: Page) => button(page, "Edit sketch");
 export const photos = (page: Page) => page.locator('input[type="file"]');
 
 const STORAGE_KEY = "hoot_work_draft_v1";
-const storedSchema = z.object({ text: z.string(), boardEvents: z.array(boardEventSchema) });
+const storedSchema = z.object({
+  text: z.string(),
+  phrases: z.array(phraseRangeSchema),
+  segments: z.array(segmentSchema),
+  boardEvents: z.array(boardEventSchema),
+});
 
 /** What this tab keeps of the draft. It writes at most once a second, and at once when the tab is hidden, so hide it. */
 export async function readDraft(page: Page) {
@@ -41,4 +46,4 @@ export const seedDraft = (page: Page, boardEvents: BoardEvent[], text = "") =>
     if (sessionStorage.getItem("seeded") !== null) return;
     sessionStorage.setItem("seeded", "yes");
     sessionStorage.setItem(key, draft);
-  }, { key: STORAGE_KEY, draft: JSON.stringify({ text, boardEvents }) });
+  }, { key: STORAGE_KEY, draft: JSON.stringify({ text, phrases: [], segments: [], boardEvents }) });
