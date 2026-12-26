@@ -31,8 +31,8 @@ What the transcript does with a turn that carries `work`. `send` itself is in
   `unsaved` are on Hoot's row below it.
 - `toMessages(chatId, turns)` — the turns of `GET /api/chats/{id}`. `findStored(turns, question,
   work)` — the reading and answer of a turn whose stream was cut, or null.
-- `failureNotice(failure, isCorrection)` — the text for a `WorkFailure` and whether sending again
-  can help. `spokenDuration(speech)` — "0:09".
+- `failureNotice(failure, kind)` — the text for a `WorkFailure` of a sketch, spoken or corrected turn,
+  and whether sending again can help. `spokenDuration(speech)` — "0:09".
 - `SentWork({ work })` — sketch (at most 288 px high, opens full size at up to twice its size) and
   spoken time. `TurnImages({ attachments })` — the photos.
 - `ReadingCard({ reading, actions })` — "What Hoot read": summary, then conflicts, diagram and
@@ -46,9 +46,10 @@ What the transcript does with a turn that carries `work`. `send` itself is in
 | `interpretation` arrived | The turn is sent. Later failures are errors in Hoot's row |
 | `error` before it, a refused or failed request | Nothing was stored: the rows go, the turn returns |
 | Stream over with neither (S-5) | The chat is loaded first. Stored: shown as sent, with its reading. Otherwise it returns |
-| It returns, composer empty | Text, photos and sketch go back, with the reason and Send again |
+| It returns, composer empty | Text, phrases, photos and sketch go back, with the reason and Send again |
 | It returns, another draft begun | `HeldTurn` "Not sent" with Edit, Send again and Delete |
 | Edit, Edit and resend, Continue sketch over a draft | That draft becomes a `HeldTurn` "Unsent draft" with Restore and Delete |
+| Any of these while recording | The microphone stops first; if words are missing, the draft stays where it is |
 | A correction fails | Its rows go. The edited lines are still in their card |
 
 ## Invariants & gotchas
@@ -64,6 +65,8 @@ What the transcript does with a turn that carries `work`. `send` itself is in
 - `findStored` compares text, ink, speech and corrected lines with the last student turn, both
   sides in the key order of the contract schemas. An identical earlier turn matches, and its
   answer is the right one.
+- A spoken turn that could not be stored keeps its words, as they are its text; only their times and the
+  reading are lost, and the note says so.
 - The server's `[sketched question]` is hidden on a turn with `work`; the report prints "Sketch (no
   typed text)" and the lists of chats "Sketch".
 - A line keeps its place when it becomes a field: same padding, and a hidden copy of the text sizes

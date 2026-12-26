@@ -1,5 +1,5 @@
 "use client";
-import { type MouseEvent, useRef } from "react";
+import { type MouseEvent, type ReactNode, useRef } from "react";
 import type { BoardEvent, Sketch } from "@/lib/inputs/contract";
 import type { TurnClock } from "@/lib/inputs/timeline";
 import { BoardCanvas } from "./BoardCanvas";
@@ -21,6 +21,8 @@ export type BoardProps = {
   clock: TurnClock;
   initial: BoardEvent[];
   attached: boolean;
+  /** Talk and the voice bar, where speech is offered. */
+  speech?: ReactNode;
   onEvents: (events: BoardEvent[]) => void;
   onDone: (sketch: Sketch) => void;
   /** Also Back and any close the platform makes. A stroke in progress is reported to `onEvents` first. */
@@ -28,7 +30,7 @@ export type BoardProps = {
 };
 
 /** The whiteboard as a modal. `initial` and `clock` are read once; the owner unmounts it after `onDone` or `onCancel`. */
-export function Board({ clock, initial, attached, onEvents, onDone, onCancel }: BoardProps) {
+export function Board({ clock, initial, attached, speech, onEvents, onDone, onCancel }: BoardProps) {
   const board = useBoard({ clock, initial, onEvents });
   const { engine, events, shapes, strokeActive, editing } = board;
   const narrow = useNarrow();
@@ -79,6 +81,7 @@ export function Board({ clock, initial, attached, onEvents, onDone, onCancel }: 
             <BoardFloating engine={engine}>
               <BoardPencilChip pencilMode={board.pencilMode} onUseFinger={() => engine.setPencilMode(false)} />
             </BoardFloating>
+            {speech && <BoardFloating engine={engine} className="board__speech">{speech}</BoardFloating>}
             <div ref={clearRef} className="board__clear" />
             <BoardFloating engine={engine}>
               <BoardToolStrip {...board} narrow={narrow} />

@@ -37,7 +37,7 @@ export function SketchNotices({ sketch, onSendAgain }: { sketch: SketchControls;
       {loadFailed && <RetryNotice key="load" onRetry={() => void openBoard()}>The whiteboard couldn&apos;t load. Check your connection, then try again.</RetryNotice>}
       {picture.failed && !loadFailed && <RetryNotice key="picture" onRetry={() => void picture.redraw()}>Your sketch is kept but couldn&apos;t be shown. Check your connection, then try again.</RetryNotice>}
       {canUndoRemoval && <RemovedNotice key="removed" onUndo={undoRemoval} onExpire={forgetRemoved} />}
-      {tooLargeToStore && <Notice key="large" role="status">This sketch is too large to survive a reload. Send it before leaving the page.</Notice>}
+      {tooLargeToStore && <Notice key="large" role="status">This draft is too large to survive a reload. Send it before leaving the page.</Notice>}
     </AnimatePresence>
   );
 }

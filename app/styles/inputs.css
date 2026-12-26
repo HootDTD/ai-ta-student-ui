@@ -3,7 +3,7 @@
 .turn__failure { margin: 12px 0 0; color: var(--danger-ink); }
 .turn__actions .link[aria-disabled="true"] { color: var(--muted); border-bottom-color: transparent; cursor: default; }
 .turn__unsaved { margin-top: 16px; }
-.hoot-empty__action { margin-top: 24px; }
+.hoot-empty__actions { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; }
 
 /* The sketch in a sent turn, and full size */
 .sent-sketch { position: relative; display: block; min-width: 72px; min-height: 72px; max-height: 288px; margin-block: 4px 12px; outline: 1px solid var(--border); outline-offset: -1px; background: var(--bg-panel); isolation: isolate; transition: outline-color var(--dur-swap) var(--ease); }

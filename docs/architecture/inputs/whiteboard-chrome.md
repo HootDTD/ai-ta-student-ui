@@ -38,13 +38,13 @@ stub: false
 ## Interface
 - `index.ts` — `Board`, `renderSketch`, `renderReduced`: one chunk, loaded in the browser on
   first use ([input-composer.md](../hoot/input-composer.md)).
-- **`Board({ clock, initial, attached, onEvents, onDone, onCancel })`** — mount it inside
+- **`Board({ clock, initial, attached, speech?, onEvents, onDone, onCancel })`** — mount it inside
   `AnimatePresence`. `initial` and `clock` are read once. `onCancel` also covers Back and any
   close the platform makes; a stroke in progress is reported to `onEvents` first.
 
 ## Parts
 - `BoardDialog` (`onScrimPress?`: a press outside; the sent sketch's viewer uses it) + `useModalDialog` — native modal `<dialog>`: the whole viewport, or a window
-  inset 24 px at ≥1024 px with a fine pointer; `layout="card"` for the shortcuts over it.
+  inset 24 px at ≥1024 px with a fine pointer; `layout="card"` for the shortcuts and the voice notice.
   `ui/Sheet` does not fit: it becomes an in-layout rail at 1200 px and closes on Escape.
 - `BoardTopBar` — Cancel, More, Done ("Update" with a sketch attached).
 - `BoardToolStrip` — one `role="toolbar"` tab stop. Below 560 px (`useNarrow`) the four
@@ -70,7 +70,8 @@ solid ink block. Popovers and menu rows use `.popover` and `.menu__item`. Fades 
 - Hover styles sit under `(hover: hover)`, because a finger's hover sticks after the tap.
 - `.board__clear` is the empty space between the floating controls. Its band is where the
   view fits a drawing and where the selection bar may go.
-- With a finger notices sit under the top bar, away from the palm; with a mouse above the strip.
+- With a finger notices and `speech` (Talk and the voice bar) sit under the top bar, away from the palm;
+  with a mouse 8 px above the strip.
 - A text that ran past the edge while it was written stays in view (`revealWritten`); otherwise
   the pan made for writing is undone.
 - Under a sketch tile the gap belongs to the tray: the text field's own padding scrolls away.

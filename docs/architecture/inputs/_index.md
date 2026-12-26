@@ -10,8 +10,8 @@ stub: false
 # inputs — whiteboard, speech and Live
 
 Two extra ways to ask Hoot: draw, speak, or both on one clock, sent together as
-one turn. The whiteboard is on the chat home (`hoot/input-composer`) and its sketch is
-sent, read and shown with the turn (`hoot/work-turn`); speech and Live are not wired yet. Codes such as
+one turn. Both are on the chat home (`hoot/input-composer`) and are sent, read and shown
+with the turn (`hoot/work-turn`); Live is not wired yet. Codes such as
 `TL-3` in these leaves and in test names are the criterion ids of the design spec
 named in the input-modes port plan (`docs/_archive/plans/`).
 
@@ -25,6 +25,9 @@ named in the input-modes port plan (`docs/_archive/plans/`).
 | [whiteboard-input.md](whiteboard-input.md) | Pen, touch, mouse and keys | `lib/whiteboard/pointer*`, input hooks |
 | [whiteboard-render.md](whiteboard-render.md) | Painting, themes, the three pictures | `lib/whiteboard/{render,palette,stroke,export}` |
 | [whiteboard-chrome.md](whiteboard-chrome.md) | The modal, tool strip, popovers, `whiteboard.css` | `components/whiteboard/*` |
+| [voice-capture.md](voice-capture.md) | Microphone, phrase boundaries, conditions | `lib/voice/{capture,recording,…}`, `public/worklets/*` |
+| [voice-transcriber.md](voice-transcriber.md) | One spoken session and its provider socket | `lib/voice/{voiceSession,transcriber,…}` |
+| [voice-ui.md](voice-ui.md) | Talk, voice bar, caption, notice, `voice.css` | `components/voice/*` |
 | [dom-helpers.md](dom-helpers.md) | Back entry, popover placement, object URLs | `lib/inputs/dom/*` |
 
 ## Cross-cutting invariants

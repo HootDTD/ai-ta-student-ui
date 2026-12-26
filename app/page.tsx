@@ -40,6 +40,7 @@ import { ReadingCard } from '@/components/hoot/ReadingCard';
 import { SentWork } from '@/components/hoot/SentWork';
 import { TurnImages } from '@/components/hoot/TurnImages';
 import type { SketchHandle } from '@/components/hoot/useSketch';
+import type { SpeechHandle } from '@/components/hoot/useSpeech';
 import { HootThinking, HOOT_STAGE_WORDS } from '@/components/hoot/HootThinking';
 import { StageTrail } from '@/components/wait/StageTrail';
 import { DUR, EASE } from '@/lib/motion';
@@ -49,12 +50,15 @@ import { type ChatTurn, type Message, findStored, newMessageId, toMessages } fro
 import { type ConfirmedReading, type Reading, type Sketch, type Work, interpretationSchema, SKETCHED_QUESTION } from '@/lib/inputs/contract';
 import { toDataUrl } from '@/lib/inputs/dom/dataUrl';
 import { useLatest } from '@/lib/inputs/dom/useLatest';
-import { sketchToWork } from '@/lib/inputs/draft/toRequest';
+import { toSpeech } from '@/lib/inputs/draft/speech';
+import { turnToWork } from '@/lib/inputs/draft/toRequest';
 import { type Attachment, type TurnDraft, isEmptyDraft } from '@/lib/inputs/draft/turnDraft';
 import { useWorkDraft } from '@/lib/inputs/draft/useWorkDraft';
+import { EMPTY_TURN } from '@/lib/inputs/draft/workDraft';
 import { type FailureNotice, type WorkFailure, failureNotice } from '@/lib/inputs/failures';
 import { continueSketch } from '@/lib/inputs/timeline';
 import { readSseFrames } from '@/lib/sse';
+import { useSpeechAvailable } from '@/lib/voice/useSpeechAvailable';
 
 type ChatSummary = {
   chat_id: string;
@@ -246,7 +250,10 @@ export default function Page() {
     (process.env.NEXT_PUBLIC_SHOW_CITATION_PREVIEWS || '').toString().trim() === '1';
   const composerRef = useRef<ComposerHandle>(null);
   const sketchRef = useRef<SketchHandle>(null);
+  const speechRef = useRef<SpeechHandle>(null);
+  const isReplacing = useRef(false);
   const work = useWorkDraft();
+  const speechAvailable = useSpeechAvailable(authReady && session !== null && !APOLLO_ONLY);
   const latestAttachments = useLatest(attachments);
   const [held, setHeld] = useState<Held[]>([]);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -666,7 +673,7 @@ export default function Page() {
 
   /** Puts a turn into the composer. A draft that is already there is set aside, never lost. */
   const compose = (draft: TurnDraft) => {
-    const current: TurnDraft = { text: work.text.current, attachments, ...work.read() };
+    const current: TurnDraft = { ...work.turn(), attachments: latestAttachments.current };
     followRef.current = true;
     flushSync(() => {
       if (!isEmptyDraft(current)) setHeld((prev) => [...prev, { id: newMessageId(), draft: current, failure: null }]);
@@ -675,20 +682,32 @@ export default function Page() {
     sketchRef.current?.focusDraft();
   };
 
+  /** Replacing the draft ends a recording. Its last words are waited for, and when some are missing the draft stays. */
+  const replaceDraft = async (replace: () => void) => {
+    if (isReplacing.current) return;
+    isReplacing.current = true;
+    const isFinished = await speechRef.current?.finish();
+    isReplacing.current = false;
+    if (isFinished) replace();
+  };
+
   const release = (turn: Held) => setHeld((prev) => prev.filter((other) => other !== turn));
 
   const continueFrom = (sketch: Sketch, opener: HTMLElement) => {
     const boardEvents = continueSketch(sketch.events);
-    if (work.read().boardEvents.length > 0) compose({ text: '', attachments: [], sketch: null, boardEvents });
-    else work.load({ text: work.text.current, sketch: null, boardEvents });
+    const current = work.turn();
+    if (current.boardEvents.length > 0 || current.segments.length > 0) compose({ ...EMPTY_TURN, attachments: [], boardEvents });
+    else work.load({ ...current, sketch: null, boardEvents });
     void sketchRef.current?.open(opener);
   };
 
   const send = async (draft: TurnDraft, confirmed: ConfirmedReading | null, onAccepted: () => void) => {
     const { attachments: attachmentsToSend, sketch } = draft;
     const questionText = draft.text.trim();
-    if (!questionText && attachmentsToSend.length === 0 && !sketch) return;
-    if (sketch && loading) return;
+    const speech = toSpeech(draft);
+    const isWork = sketch !== null || speech.length > 0;
+    if (!questionText && attachmentsToSend.length === 0 && !isWork) return;
+    if (isWork && loading) return;
     if (!accessToken) {
       setFormError('Sign in is required before sending messages.');
       return;
@@ -709,7 +728,7 @@ export default function Page() {
       role: 'user',
       content: questionText,
       attachments: attachmentsToSend,
-      work: sketch ? { sketch: sketch.display, speech: [], draft } : undefined,
+      work: isWork ? { sketch: sketch && sketch.display, speech, draft } : undefined,
       created_at: now,
     };
     const assistantPlaceholder: Message = { id: newMessageId(), role: 'assistant', content: '', created_at: now };
@@ -726,9 +745,9 @@ export default function Page() {
     let reading: Reading | null = null;
     let reached = false;
 
-    // Drawing takes effort, so a work turn Hoot did not begin to answer is taken out of the chat and kept (C-6).
+    // Drawing and explaining take effort, so a work turn Hoot did not begin to answer is taken out of the chat and kept (C-6).
     const giveBack = (failure: WorkFailure) => {
-      const notice = failureNotice(failure, confirmed !== null);
+      const notice = failureNotice(failure, confirmed ? 'correction' : sketch ? 'sketch' : 'speech');
       setMessages((prev) => prev.filter((m) => m.id !== userMessage.id && m.id !== assistantPlaceholder.id));
       if (confirmed) setFormError(notice.text);
       else if (work.isBegun() || latestAttachments.current.length > 0) setHeld((prev) => [...prev, { id: newMessageId(), draft, failure: notice }]);
@@ -744,8 +763,8 @@ export default function Page() {
     };
 
     try {
-      if (sketch) {
-        sentWork = await sketchToWork(sketch, confirmed);
+      if (isWork) {
+        sentWork = await turnToWork(draft, confirmed);
         if (!sentWork) return giveBack('too_many_shapes');
       }
       const res = await fetch('/api/ask/stream', {
@@ -768,7 +787,7 @@ export default function Page() {
       });
 
       if (!res.ok) {
-        if (sketch) return giveBack('not_sent');
+        if (isWork) return giveBack('not_sent');
         const errorBody = await res.text();
         reply({ content: errorBody || '[error] Failed to get an answer from the AI service.' });
         return;
@@ -802,7 +821,7 @@ export default function Page() {
             reading = read;
             reply({ reading, unsaved: !saved });
           } else if (frame.event === 'token') {
-            if (sketch && !reading) continue; // an answer that never saw the sketch is not shown
+            if (isWork && !reading) continue; // an answer that never saw the work is not shown
             streamedAnswer += typeof payload.text === 'string' ? payload.text : '';
             setWaitStages((prev) => (prev.includes('Writing') ? prev : [...prev, 'Writing']));
             reply({ content: streamedAnswer });
@@ -818,15 +837,15 @@ export default function Page() {
         }
       }
 
-      if (sketch && !reading) {
+      if (isWork && !reading) {
         if (failure) giveBack(failure);
         else await recover();
         return;
       }
-      reply({ content: answerText || streamedAnswer || (sketch ? CUT_OFF : ''), citations });
+      reply({ content: answerText || streamedAnswer || (isWork ? CUT_OFF : ''), citations });
     } catch {
-      if (sketch && !reading) await recover();
-      else reply({ content: sketch ? CUT_OFF : CONNECTION_ERROR });
+      if (isWork && !reading) await recover();
+      else reply({ content: isWork ? CUT_OFF : CONNECTION_ERROR });
     } finally {
       setLoading(false);
       setLoadingStatus('');
@@ -835,8 +854,8 @@ export default function Page() {
     }
   };
 
-  const sendComposer = (text: string) =>
-    void send({ text, attachments, ...work.read() }, null, () => {
+  const sendComposer = () =>
+    void send({ ...work.turn(), attachments }, null, () => {
       composerRef.current?.clear();
       work.clear();
       setAttachments([]);
@@ -1138,6 +1157,9 @@ export default function Page() {
             composerRef={composerRef}
             work={work}
             sketchRef={sketchRef}
+            speechRef={speechRef}
+            courseId={selectedClassId}
+            speechAvailable={speechAvailable}
             onSend={sendComposer}
             busy={loading}
             blocked={selectedClassId == null}
@@ -1183,7 +1205,10 @@ export default function Page() {
           <Owl pose="wave" size="lg" />
           <h1 className="t-display hoot-empty__title">What are we learning today?</h1>
           <p className="t-lead hoot-empty__lead">Ask anything about your course — Hoot answers from your actual class materials, with citations.</p>
-          <button type="button" className="link link--ui link--strong hoot-empty__action" onClick={({ currentTarget }) => void sketchRef.current?.open(currentTarget)}>Sketch it</button>
+          <div className="hoot-empty__actions">
+            <button type="button" className="link link--ui link--strong" onClick={({ currentTarget }) => void sketchRef.current?.open(currentTarget)}>Sketch it</button>
+            {speechAvailable && selectedClassId !== null && <button type="button" className="link link--ui link--strong" onClick={() => speechRef.current?.talk()}>Talk it through</button>}
+          </div>
         </div>
       )}
       {view === 'chat' && <Transcript conversationKey={chatId || 'new'} status={liveStatus}>
@@ -1198,7 +1223,7 @@ export default function Page() {
                 <TurnImages attachments={m.attachments ?? []} />
                 {sketch && (
                   <div className="turn__actions">
-                    <button type="button" className="link link--ui" onClick={({ currentTarget }) => continueFrom(sketch, currentTarget)}>Continue sketch</button>
+                    <button type="button" className="link link--ui" onClick={({ currentTarget }) => void replaceDraft(() => continueFrom(sketch, currentTarget))}>Continue sketch</button>
                   </div>
                 )}
               </Turn>
@@ -1223,7 +1248,7 @@ export default function Page() {
                     busy: loading,
                     onCorrecting: () => { followRef.current = false; },
                     onUse: (confirmed) => void send(sent, confirmed, () => {}),
-                    onEditAndResend: () => compose(sent),
+                    onEditAndResend: () => void replaceDraft(() => compose(sent)),
                   } : null}
                 />
               )}
@@ -1250,7 +1275,11 @@ export default function Page() {
                 )}
                 {!streaming && m.unsaved && (
                   <div key="unsaved" className="turn__unsaved">
-                    <Notice role="status" fold={false}>Your sketch couldn&apos;t be saved with this chat. It won&apos;t be here when you open the chat again.</Notice>
+                    <Notice role="status" fold={false}>
+                      {messages[idx - 1]?.work?.sketch
+                        ? <>Your sketch couldn&apos;t be saved with this chat. It won&apos;t be here when you open the chat again.</>
+                        : <>Your words are saved with this chat, but not when you said them or what Hoot read.</>}
+                    </Notice>
                   </div>
                 )}
                 {!streaming && SHOW_PREVIEWS && (
@@ -1267,7 +1296,7 @@ export default function Page() {
             key={turn.id}
             held={turn}
             busy={loading}
-            onEdit={() => { release(turn); compose(turn.draft); }}
+            onEdit={() => void replaceDraft(() => { release(turn); compose(turn.draft); })}
             onSendAgain={() => void send(turn.draft, null, () => release(turn))}
             onDelete={() => { release(turn); sketchRef.current?.focusComposer(); }}
           />
