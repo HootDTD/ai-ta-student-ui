@@ -16,6 +16,7 @@
 @import "./styles/source-viewer.css" layer(components);
 @import "./styles/hoot.css" layer(components);
 @import "./styles/composer.css" layer(components);
+@import "./styles/whiteboard.css" layer(components);
 @import "./styles/apollo-session.css" layer(components);
 @import "./styles/apollo-report.css" layer(components);
 @import "./styles/apollo-browse.css" layer(components);

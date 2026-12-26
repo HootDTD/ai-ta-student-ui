@@ -10,14 +10,22 @@ stub: false
 # inputs — whiteboard, speech and Live
 
 Two extra ways to ask Hoot: draw, speak, or both on one clock, sent together as
-one turn. Only the shared pure code exists so far; no page uses it yet. Codes such as
+one turn. The whiteboard is on the chat home (`hoot/input-composer`); sending the
+sketch, speech and Live are not wired yet. Codes such as
 `TL-3` in these leaves and in test names are the criterion ids of the design spec
 named in the input-modes port plan (`docs/_archive/plans/`).
 
 | Doc | One-liner | Owns |
 |---|---|---|
 | [contract.md](contract.md) | Shapes and limits of a work turn, speech and Live | `lib/inputs/contract/*` |
+| [draft.md](draft.md) | The work of the turn being written, kept in the tab | `lib/inputs/draft/*` |
 | [timeline.md](timeline.md) | One clock for drawing and speech, reduced to the wire | `lib/inputs/timeline/*` |
+| [whiteboard-engine.md](whiteboard-engine.md) | Board state, history, commands | `lib/whiteboard/{board,scene,history,…}` |
+| [whiteboard-tools.md](whiteboard-tools.md) | What each tool does with a contact | `lib/whiteboard/tools/*` |
+| [whiteboard-input.md](whiteboard-input.md) | Pen, touch, mouse and keys | `lib/whiteboard/pointer*`, input hooks |
+| [whiteboard-render.md](whiteboard-render.md) | Painting, themes, the three pictures | `lib/whiteboard/{render,palette,stroke,export}` |
+| [whiteboard-chrome.md](whiteboard-chrome.md) | The modal, tool strip, popovers, `whiteboard.css` | `components/whiteboard/*` |
+| [dom-helpers.md](dom-helpers.md) | Back entry, popover placement, object URLs | `lib/inputs/dom/*` |
 
 ## Cross-cutting invariants
 - Raw audio is never stored and no Hoot endpoint accepts it.

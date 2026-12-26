@@ -33,7 +33,8 @@ parsed here where it enters the app and trusted afterwards. No React, no request
 - `observeRequestSchema`, `liveEventSchema` (`reaction`, `quiet`, `error`).
 - `boardEventSchema`, `segmentSchema`, `phraseRangeSchema` — a draft restored
   from the tab's storage. `Shape` is anything drawn, in board units.
-- `Sketch` — the board log at the last Done with its three renders.
+- `Sketch` — the board log at the last Done with its three renders, and the theme they
+  were painted for (`side`).
 - `limits` — the numbers validation and the board export share.
 
 ## Fixtures

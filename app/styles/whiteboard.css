@@ -1,0 +1,120 @@
+/* Whiteboard (components/whiteboard) and its tile in the composer. Components layer.
+   Panels over the paper are outlined, not bordered, so their insides keep whole pixels. */
+.board-dialog { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; place-items: center; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; overscroll-behavior: contain; background: transparent; color: var(--text); }
+.board-dialog::backdrop { background: transparent; }
+.board-dialog__scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.board-dialog:has(> .board-dialog__window) > .board-dialog__scrim { background: var(--bg); }
+.board-dialog__window { position: absolute; inset: 0; background: var(--bg); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.board-dialog__card { position: relative; width: calc(100% - 32px); max-width: 480px; max-height: calc(100% - 80px); overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; background: var(--bg-panel); outline: 1px solid var(--text); }
+@media (min-width: 1024px) and (pointer: fine) { .board-dialog__window { inset: 24px; outline: 1px solid var(--text); } }
+.board-panel { background: var(--bg-panel); outline: 1px solid var(--text); }
+
+.board { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: clip; }   /* clip, not hidden: a hidden overflow scrolls after a caret and would carry the controls away */
+.board__paper { position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--bg-panel); container-type: inline-size; }
+.board-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board-canvas--live { outline-offset: -2px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.board-canvas--live[data-ringless] { outline: none; }
+.board__hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; }
+.board__controls { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 12px 16px; pointer-events: none; }
+.board__clear { flex: 1; min-height: 0; }
+
+/* Top bar */
+.board-bar { position: relative; display: flex; align-items: center; height: 56px; padding-inline: 12px; }
+.board-bar::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--border); }
+.board-bar__start, .board-bar__end { display: flex; flex: 1; align-items: center; }
+.board-bar__end { justify-content: flex-end; gap: 8px; }
+.board-bar__cancel { min-width: 64px; min-height: 44px; padding-inline: 8px; }
+.board-bar .btn[aria-disabled="true"] { background: var(--bg-soft); color: var(--muted); cursor: default; }
+.board-bar .btn[aria-disabled="true"]:not(:focus-visible) { outline: 1px dashed var(--border); outline-offset: -1px; }
+@media (max-height: 479px) { .board-bar { height: 48px; } }
+@media (width < 560px) { .board-bar__end { gap: 0; } .board-bar .btn { padding-inline: 16px; } }
+
+/* Icon control: a 36px face inside a 44px target (40 inside 48 for a finger) */
+.board-btn { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; outline: none; }
+.board-btn__face { position: relative; display: grid; place-items: center; width: 36px; height: 36px; color: var(--muted); transition: background-color var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease); }
+.board-btn svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.board-btn[aria-expanded="true"] .board-btn__face { background: var(--bg-soft); color: var(--text); }
+@media (hover: hover) { .board-btn:hover .board-btn__face { background: var(--bg-soft); color: var(--text); } }   /* a finger's hover sticks after the tap */
+.board-btn[aria-pressed="true"] .board-btn__face { background: var(--accent); color: var(--on-accent); }
+.board-btn[aria-disabled="true"] { cursor: default; }
+.board-btn[aria-disabled="true"] .board-btn__face { background: none; color: var(--border); }
+.board-btn:focus-visible .board-btn__face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.board-btn__more { position: absolute; right: 4px; bottom: 4px; border: 3px solid; border-top-color: transparent; border-left-color: transparent; }
+.board-btn__lock { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 16px; height: 16px; background: var(--bg-panel); color: var(--text); }
+.board-btn .board-btn__lock svg { width: 10px; height: 10px; stroke-width: 2.5; }
+
+/* Tool strip and what else floats over the paper */
+.board-floating { max-width: 100%; pointer-events: auto; transition: opacity var(--dur-swap) var(--ease); }
+.board-floating:empty { display: none; }
+.board-floating[data-dimmed] { opacity: .4; }
+.board-floating[data-yielding] { pointer-events: none; }
+.board-strip { display: flex; align-items: center; height: 56px; padding-inline: 6px; }
+.board-strip > .board-btn { height: 100%; }
+.board-strip__divider { width: 1px; height: 24px; margin-inline: 8px; background: var(--border); }
+.board__zoom { display: none; align-self: flex-end; }
+@media (pointer: fine) { .board__zoom { display: block; } .board__clear { order: -1; } }   /* notices go away from the palm: at the top for a finger, above the strip for a mouse */
+@container (width >= 680px) { .board__zoom { position: absolute; right: 16px; bottom: 22px; } }
+.board-zoom { display: grid; place-items: center; min-width: 64px; min-height: 44px; outline: none; }
+.board-zoom__face { display: grid; place-items: center; width: 100%; height: 36px; font-variant-numeric: tabular-nums; }
+.board-zoom:hover .board-zoom__face { color: var(--text); }
+.board-zoom:focus-visible .board-zoom__face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.board-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; padding-inline: 16px; min-height: 44px; }
+.board-note__action { min-height: 44px; }
+.board-selection { position: absolute; display: flex; align-items: center; justify-content: space-between; padding-inline: 6px; }
+.board-selection__hint { flex: 1; margin: 0; padding-inline: 8px; }
+.board-text { position: absolute; resize: none; overflow: hidden; background: none; font-family: system-ui, sans-serif; line-height: 1.2; }
+
+/* Popovers */
+.board-popover { max-width: calc(100vw - 16px); padding: 0; overscroll-behavior: contain; }
+.board-popover .board-menu { min-width: 240px; padding-block: 6px; }
+.board-popover .menu__item svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.board-dialog .menu__item[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.board-dialog .menu__item[aria-disabled="true"] { background: none; color: var(--muted); cursor: default; }
+.board-dialog .menu__item:focus-visible { outline-offset: -2px; }
+.board-menu__key { margin-left: auto; }
+.menu__item[aria-pressed="true"] .board-menu__key { color: inherit; }
+.board-switch { display: flex; flex: none; width: 36px; height: 20px; margin-left: auto; padding: 3px; border: 1px solid var(--line-strong); transition: background-color var(--dur-swap) var(--ease); }
+.board-switch::before { content: ""; width: 12px; height: 12px; background: var(--muted); }
+[aria-checked="true"] > .board-switch { justify-content: flex-end; border-color: var(--accent); background: var(--accent); }
+[aria-checked="true"] > .board-switch::before { background: var(--on-accent); }
+.board-style { padding: 8px; }
+.board-colors { display: flex; }
+.board-swatch { display: grid; place-items: center; width: 24px; height: 24px; color: var(--bg-panel); }
+.board-strip .board-swatch { width: 18px; height: 18px; }
+.board-swatch[data-mixed] { border: 2px solid var(--muted); }
+.board-colors .board-btn .board-swatch svg { width: 16px; height: 16px; stroke-width: 2.5; }
+.board-colors .board-btn[aria-pressed="true"] .board-btn__face { background: none; }
+.board-widths { display: flex; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.board-widths .board-btn { flex: 1; padding-inline: 4px; }
+.board-widths .board-btn__face { width: 100%; }
+.board-widths .board-btn svg { width: 56px; height: 20px; }
+@media (width < 369px) { .board-colors { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; } }
+
+/* Keyboard shortcuts */
+.board-keys__head { position: sticky; top: 0; z-index: 1; margin: 0 0 8px; padding-block: 24px 16px; background: var(--bg-panel); }
+.board-dialog__card > .menu__item { padding-inline: 0; }
+.board-keys__section { margin-top: 24px; }
+.board-keys__section > h3 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.board-keys { margin: 6px 0 0; font: 400 15px/1.4 var(--sans); }
+.board-keys__row { display: flex; justify-content: space-between; gap: 16px; padding-block: 6px; }
+.board-keys__row dd { margin: 0; color: var(--muted); text-align: right; }
+
+@media (pointer: coarse) {
+  .board-btn, .board-bar__cancel, .board-bar .btn, .board-note__action, .board-dialog .menu__item { min-height: 48px; }
+  .board-btn { min-width: 48px; }
+  .board-btn__face { width: 40px; height: 40px; }
+  .board-strip { height: 60px; }
+}
+@media (width < 345px) { .board__controls { padding-inline: 8px; } .board-strip__divider { display: none; } }
+
+/* The sketch in the composer's tray */
+.sketch-tile { display: flex; align-items: center; gap: 12px; }
+.sketch-tile__frame { position: relative; }
+.sketch-tile .composer__remove::after { inset: -4px -10px -16px; }   /* 44px, kept inside the tray, which clips */
+.sketch-tile__open { display: flex; flex-direction: column; width: 96px; height: 72px; padding: 0; border: 1px solid var(--line-strong); background: var(--bg-panel); }
+.sketch-tile__open:hover { border-color: var(--text); }
+.sketch-tile__picture { position: relative; flex: 1; width: 100%; }
+.sketch-tile__picture[data-draft] { opacity: .45; }
+.sketch-tile__edit { width: 100%; background: var(--bg-soft); font: 400 12px/20px var(--sans); text-align: center; }
+.sketch-tile__actions { display: flex; gap: 16px; }
+.sketch-tile__actions > button { min-height: 44px; }
