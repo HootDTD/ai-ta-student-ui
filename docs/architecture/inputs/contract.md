@@ -38,7 +38,8 @@ parsed here where it enters the app and trusted afterwards. No React, no request
 
 ## Fixtures
 `tests/fixtures/contract/` is the same set as the backend's
-`tests/inputs/fixtures/contract/`; change both together. `ask.*` and `work.*` are
+`tests/inputs/fixtures/contract/`, plus `work.sketch-too-large.json` (over that
+repository's 1 MB file limit); change both together. `ask.*` and `work.*` are
 request bodies (each `work.*` breaks the one rule in its name; `ask.nothing-asked`
 is a 400), `event.*` one event's data, `steps.*.sse` whole responses. The test fails
 on a fixture nobody reads. The mock backend serves from them too.
