@@ -9,8 +9,8 @@ owns:
   - components/chat/JumpToLatest.tsx
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
-related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-25
+related: [hoot/chat-home-page, hoot/input-composer, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -42,14 +42,16 @@ these pieces; each page keeps its own state, transports and handlers.
   `SpecialCharsPalette` in controlled mode), and Apollo's additive
   `sendLabel?`, `extraActions?`, `header?`, `mode?` (`data-mode`, `"ask"` =
   dashed frame), `inputDisabled?`, `draftStore?` (a parent ref mirroring the
-  draft, so an unmounted composer remounts with it). SEND is disabled when
-  `busy || blocked || (!draft.trim() && no attachments)`; Cmd/Ctrl+Enter sends.
+  draft, so an unmounted composer remounts with it), and Hoot's `trayLead?` (shown
+  first in the tray: the sketch) and `sendable?` (something else is ready to go).
+  SEND is disabled when `busy || blocked || (!draft.trim() && no attachments &&
+  !sendable)`; Cmd/Ctrl+Enter sends.
   With `enterSends` (every Apollo level; Hoot chat does not pass it) Enter also
   sends and does nothing while SEND is disabled; `sendsOnEnter` (`enterKey.ts`,
   pure) leaves Enter a new line with Shift or Alt, during input-method
   composition and on a coarse pointer. The keys are then spelled out in the
   action row where it has room (`.composer__keys`, session CSS).
-  The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette.
+  The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette. Its photo help shows with photos or a drag, not for `trayLead` alone.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
   Image toggle appears. The parent calls `clear()` once it accepts the send, and
   `restore(text)` puts the draft back if a send fails after that.

@@ -3,8 +3,8 @@ doc: hoot/chat-home-page
 description: Hoot chat home page (auth gate, class picker, streaming Q&A, history, report)
 owns:
   - app/page.tsx
-related: [hoot/chat-shell, hoot/qa-proxies, hoot/report-viewer-page, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/entry-chrome, shell/app-chrome, shell/sse-reader, shell/feature-flags, apollo/api-client]
-last_verified: 2026-12-06
+related: [hoot/chat-shell, hoot/input-composer, inputs/draft, hoot/qa-proxies, hoot/report-viewer-page, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/entry-chrome, shell/app-chrome, shell/sse-reader, shell/feature-flags, apollo/api-client]
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -28,7 +28,7 @@ Default `Page()` — self-contained; no exported symbols.
    the wordmark and `AppMenu`, so the composer placeholder names the course
    ("Ask anything about {course}…").
 3. **Streaming Q&A** — client-generated `chat_id`; `send(input)` (the
-   Composer's draft) POSTs `/api/ask/stream` with `{chat_id, search_space_id,
+   composer's draft) POSTs `/api/ask/stream` with `{chat_id, search_space_id,
    question, attachments: [{name, mime, data_url}]}` (images as base64 data
    URLs, max 6 ~5MB, dropzone or paste). Frames come from the shared
    `readSseFrames` ([sse-reader.md](../shell/sse-reader.md)); this page
@@ -41,6 +41,9 @@ Default `Page()` — self-contained; no exported symbols.
    `kind="plain"`; error turns (`isErrorContent`) as a danger `Notice`. Under
    `NEXT_PUBLIC_SHOW_CITATION_PREVIEWS=1` the answer uses `notes={false}` and
    `SourceNotes linkable` renders the single sources list.
+   The dock's composer is `HootComposer` ([input-composer.md](input-composer.md)). The page
+   owns the work draft (`useWorkDraft`), so text and sketch survive the Courses and Chats
+   views, and clears it on sign-out.
 4. **Layout** — `HootShell` (rail / top bar / scroller / dock),
    `HootHistoryRail`, follow-mode scrolling (re-pins when within 80px of the
    bottom; `JumpToLatest` otherwise), empty state `Owl pose="wave"`. Only the

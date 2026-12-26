@@ -27,8 +27,9 @@ import { AppMenu } from '@/components/shell/AppMenu';
 import { Notice } from '@/components/ui/Notice';
 import { Transcript } from '@/components/chat/Transcript';
 import { Turn } from '@/components/chat/Turn';
-import { Composer, type ComposerHandle } from '@/components/chat/Composer';
+import type { ComposerHandle } from '@/components/chat/Composer';
 import { JumpToLatest } from '@/components/chat/JumpToLatest';
+import { HootComposer } from '@/components/hoot/HootComposer';
 import { HootShell } from '@/components/hoot/HootShell';
 import { sheetIsModal } from '@/components/ui/Sheet';
 import { HootHistoryRail } from '@/components/hoot/HootHistoryRail';
@@ -39,6 +40,7 @@ import { StageTrail } from '@/components/wait/StageTrail';
 import { DUR, EASE } from '@/lib/motion';
 import { listMyClasses } from '@/lib/apollo/api';
 import { APOLLO_ONLY } from '@/lib/flags';
+import { useWorkDraft } from '@/lib/inputs/draft/useWorkDraft';
 import { readSseFrames } from '@/lib/sse';
 
 type Attachment = { name: string; type: string; dataUrl: string; size: number };
@@ -241,6 +243,7 @@ export default function Page() {
   const SHOW_PREVIEWS =
     (process.env.NEXT_PUBLIC_SHOW_CITATION_PREVIEWS || '').toString().trim() === '1';
   const composerRef = useRef<ComposerHandle>(null);
+  const work = useWorkDraft();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -641,6 +644,7 @@ export default function Page() {
     setSession(null);
     setMessages([]);
     composerRef.current?.clear();
+    work.clear();
     setAttachments([]);
     setClassOptions([]);
     setSelectedClassId(null);
@@ -1058,8 +1062,9 @@ export default function Page() {
             </button>
           )}
           */}
-          <Composer
-            ref={composerRef}
+          <HootComposer
+            composerRef={composerRef}
+            work={work}
             onSend={(text) => {
               void send(text);
             }}

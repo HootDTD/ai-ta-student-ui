@@ -47,12 +47,16 @@ export interface ComposerProps {
   /** Additive (Apollo): a parent-owned ref mirroring the draft, so a composer that is unmounted
    *  and remounted (the dock during grading) comes back with what the student had typed. */
   draftStore?: { current: string };
+  /** Additive (Hoot): shown first in the attachment tray, before the photos (the sketch). */
+  trayLead?: React.ReactNode;
+  /** Additive (Hoot): something else than text or photos is ready to go, so SEND works with an empty field. */
+  sendable?: boolean;
 }
 
 /** Shared composer. Owns its draft so typing never re-renders the transcript. */
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
   { onSend, placeholder = "Ask anything about your course…", busy, blocked, attachments, onAddFiles, onRemoveAttachment, symbols = true,
-    sendLabel = "Send", extraActions, header, mode, inputDisabled, draftStore, enterSends }, ref) {
+    sendLabel = "Send", extraActions, header, mode, inputDisabled, draftStore, enterSends, trayLead, sendable }, ref) {
   const [draft, setDraft] = useState(() => draftStore?.current ?? "");
   useEffect(() => { if (draftStore) draftStore.current = draft; }, [draft, draftStore]);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -86,7 +90,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   };
 
   const pending = attachments ?? [];
-  const sendDisabled = !!busy || (!draft.trim() && pending.length === 0) || !!blocked;
+  const sendDisabled = !!busy || (!draft.trim() && pending.length === 0 && !sendable) || !!blocked;
   const sendKeys = enterSends ? "Enter to send, Shift+Enter for a new line" : "Press ⌘/Ctrl + Enter to send";
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -99,18 +103,21 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     }
   };
 
-  const frame = (rootProps: React.HTMLAttributes<HTMLDivElement>, dragActive: boolean, open?: () => void, input?: React.ReactNode) => (
-    <div {...rootProps} className="composer" data-drag={dragActive || undefined} data-mode={mode}>
+  const frame = (rootProps: React.HTMLAttributes<HTMLDivElement>, dragActive: boolean, open?: () => void, input?: React.ReactNode) => {
+    const photosOpen = pending.length > 0 || dragActive;
+    const trayOpen = photosOpen || !!trayLead;
+    return <div {...rootProps} className="composer" data-drag={dragActive || undefined} data-mode={mode}>
       {input}
       {header}
       {symbols && <div className="composer__palette" data-open={paletteOpen}>
         <div inert={!paletteOpen || undefined}><SpecialCharsPalette onInsert={insertChar} /></div>
       </div>}
       {/* Tray folds like the palette (grid rows), so the composer grows/shrinks instead of jumping by its height. */}
-      <div className="composer__tray" data-open={pending.length > 0 || dragActive}>
-      <div inert={!(pending.length > 0 || dragActive) || undefined}><div className="composer__attachments">
+      <div className="composer__tray" data-open={trayOpen}>
+      <div inert={!trayOpen || undefined}><div className="composer__attachments">
         <div className="composer__thumbs">
           <AnimatePresence initial={false}>
+            {trayLead && <motion.div key="lead" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: DUR.swap }}>{trayLead}</motion.div>}
             {pending.map((a, i) => (
               <motion.div key={`${a.name}-${i}`} layout className="composer__thumb"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: DUR.swap }}>
@@ -122,7 +129,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             ))}
           </AnimatePresence>
         </div>
-        <p className="t-small">PNG/JPG up to ~5MB each • max 6 images</p>
+        {(photosOpen || !trayLead) && <p className="t-small">PNG/JPG up to ~5MB each • max 6 images</p>}
       </div></div>
       </div>
       <textarea
@@ -154,8 +161,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <button type="button" className="btn btn--sm composer__send" aria-label={sendLabel} title={sendKeys}
           disabled={sendDisabled} onClick={() => onSend(draft)}>{sendLabel}<kbd className="composer__hint" aria-hidden="true">{enterSends ? "↵" : "⌘↵"}</kbd></button>
       </div>
-    </div>
-  );
+    </div>;
+  };
 
   if (!onAddFiles) return frame({}, false);
   return <Dropzone onDrop={(files) => onAddFiles(files)} noClick noKeyboard>

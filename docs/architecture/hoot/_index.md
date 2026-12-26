@@ -3,7 +3,7 @@ doc: hoot/_index
 description: Hoot QA pages + proxies router (documents shared proxy pattern)
 owns: []
 related: []
-last_verified: 2026-12-19
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -13,6 +13,7 @@ stub: false
 |---|---|---|
 | [chat-home-page.md](chat-home-page.md) | The big multi-purpose home (auth, class picker, streaming Q&A, history, report) | `app/page.tsx` |
 | [chat-shell.md](chat-shell.md) | Hoot layout shell, sidebar, Courses and Chats views, staged thinking body | `components/hoot/{HootShell,HootHistoryRail,HootCourses,HootChats,HootThinking}`, `hoot.css` |
+| [input-composer.md](input-composer.md) | The composer with the whiteboard and its tile | `components/hoot/{HootComposer,Sketch*,useSketch*,loadBoard}` |
 | [join-page.md](join-page.md) | Invite-link redemption | `app/join/[code]/page.tsx` |
 | [report-viewer-page.md](report-viewer-page.md) | Backend AI-use report viewer | `app/report/[id]/page.tsx`, `report-viewer.css` |
 | [qa-proxies.md](qa-proxies.md) | 8 ask/chats/classes/materials proxies | `ask`, `ask/stream`, `chats`, `chats/[chat_id]`, `classes`, `my-classes`, `materials/file-url`, `materials/section` |
