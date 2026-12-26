@@ -9,6 +9,7 @@
 // "Just now", minutes, hours, days and week-old entries.
 
 import { CLASS_BY_ID } from "./classes.mjs";
+import { SEEDED_SKETCH_ONLY, SEEDED_WORK } from "./inputs.mjs";
 import { HOOT_ANSWERS, finalAnswerText } from "./hoot-answers.mjs";
 import { DAY, HOUR, MINUTE } from "../lib/util.mjs";
 
@@ -19,7 +20,7 @@ const LONG_QUESTION =
   "Can you walk me through, step by step and with every intermediate line shown, how to evaluate the integral of x squared times e to the x using integration by parts twice, and then check the answer by differentiating?";
 
 /**
- * `turns` is a list of [question, answerKey] pairs.
+ * `turns` is a list of [question, answerKey] pairs, with the stored work third when the question was sketched or spoken.
  * Flags: zeroTurns (listed with turn_count 0, the UI filters it out),
  * missing (listed, but loading it 404s), noDelete (deleting it 500s),
  * attachments (names of images attached to the first user turn).
@@ -121,6 +122,15 @@ const SEED = [
       ["What is continuity?", "short"],
     ],
   },
+  {
+    id: "chat-with-work",
+    classId: 102,
+    age: 5 * HOUR,
+    turns: [
+      ["water enters here and it speeds up in the narrow part so the pressure goes up", "fluids", SEEDED_WORK],
+      ["", "fluids", SEEDED_SKETCH_ONLY],
+    ],
+  },
   { id: "chat-fluids-old", classId: 102, age: 9 * DAY, turns: [["Derive Bernoulli's equation", "fluids"]] },
 
   // --- class 103, Macroeconomics -------------------------------------------
@@ -136,7 +146,7 @@ const SEED = [
 function buildTurns(seed, createdAtMs) {
   const turns = [];
   let t = createdAtMs;
-  seed.turns.forEach(([question, answerKey], i) => {
+  seed.turns.forEach(([question, answerKey, sent], i) => {
     const answer = HOOT_ANSWERS[answerKey];
     const isFirst = i === 0;
     const attachments =
@@ -149,8 +159,8 @@ function buildTurns(seed, createdAtMs) {
     turns.push({
       turn_id: `${seed.id}-t${i * 2}`,
       role: "user",
-      // The backend stores "[image-only question]" for an image with no text.
-      content: question || "[image-only question]",
+      // The backend stores a placeholder for an image or a sketch with no text.
+      content: question || (sent ? "[sketched question]" : "[image-only question]"),
       created_at: new Date(t).toISOString(),
       model: null,
       tool_name: null,
@@ -158,6 +168,7 @@ function buildTurns(seed, createdAtMs) {
       // Stored attachments are `{ name, mime }` only: no data URL comes back.
       attachments,
       citations: [],
+      ...(sent && { work: sent.work }),
     });
     t += 9 * 1000;
     turns.push({
@@ -195,6 +206,7 @@ export function seedChats(now = Date.now()) {
       },
       memory_summary: "",
       turns: buildTurns(seed, createdAt),
+      sketches: new Map(seed.turns.flatMap(([, , sent], i) => (sent ? [[`${seed.id}-t${i * 2}`, sent.sketchPng]] : []))),
       zeroTurns: Boolean(seed.zeroTurns),
       missing: Boolean(seed.missing),
       noDelete: Boolean(seed.noDelete),

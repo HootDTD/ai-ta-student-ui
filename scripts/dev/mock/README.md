@@ -45,12 +45,17 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
    `…/set?done=<profile>`, `…/set?turn=slow|fast|normal`, `…/set?level=1..5`,
    `…/set?longproblem=1` (sessions serve a long problem statement with a table),
    `…/set?tableproblem=1` (a statement with a list, maths and a table wider than the pane).
+   `…/set?speech=on|off|503|429` (off: speech reports itself unavailable; 503 and 429: it is offered, but every
+   token request fails).
    Apollo stages (off by default; `MOCK_STAGES` at start): `…/set?stages=4` or `stages=1,2,3,4,5` serves the
    stage picker; `…/set?withdrawn=<problem id>` pulls a problem; `…/set?finished=1` makes stage sessions
    started from then on already finished (recap or graded report). The last problem of each concept has no
    practice steps, so a difficulty holding only that one is empty at stages 1 to 3.
 3. Magic words typed into a composer, as `/word` or `/word arg` (stripped from the message before it is used):
    - Hoot chat: `/slow`, `/drop` (stream dies mid-answer), `/err`, `/http <status>`.
+   - Hoot turn with a sketch or speech, also: `/unreadable` (nothing is stored), `/noreading` (answered without
+     `interpretation`), `/unsaved` (answered, drawing not stored), `/dropped` (turn stored, stream cut before
+     `interpretation`).
    - Apollo turn: `/slow`, `/fast`, `/long`, `/done` (auto-done turn), `/cover`, `/cover-all`, `/cover-dup`
      (coverage celebrations), `/oos` (out-of-scope aside), `/lookupfail`, `/drop`, `/drop-after-reply`,
      `/err <code>`, `/err-pre <code>`, `/err-after-reply <code>`.
@@ -59,10 +64,14 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
 
 ## Layout
 
-`mock-backend.mjs` (server), `routes/{hoot,apollo}.mjs`, `lib/` (config, auth/GoTrue, http, state, errors,
+`mock-backend.mjs` (server), `routes/{hoot,inputs,apollo}.mjs`, `lib/` (config, auth/GoTrue, http, state, errors,
 session helpers),
 `fixtures/` (classes, chats, Hoot answers with math/tables/citations, Apollo problems in both ASCII and LaTeX,
 sessions, KG entries, Done reports per band, progress, AI-use reports), `verify.mjs`.
+
+`routes/inputs.mjs` serves speech, Live and stored sketches; its fixtures are the contract bodies in
+`tests/fixtures/contract/`. The chat `chat-with-work` (Fluid Mechanics) has a sketched and spoken turn and a
+sketch-only one. `npm run e2e` starts this mock itself.
 
 Stage files: `routes/apollo-practice.mjs`, `fixtures/apollo-practice.mjs` and `verify/apollo-practice.mjs`
 belong to the practice stages; `…-exam.mjs` to the Exam; `fixtures/apollo-stages.mjs` and
