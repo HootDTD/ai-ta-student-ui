@@ -21,16 +21,17 @@ stub: false
 - **`package.json`** — name `ai-ta-ui` v0.1.0, private. Scripts: `dev` =
   `next dev --turbopack -p 3001` (student UI = **port 3001**), `build` =
   `next build`, `start` = `next start`, `lint` = bare `eslint`, `typecheck` =
-  `tsc --noEmit`, `test` = `vitest run`, `e2e` = `playwright test`. Runtime deps:
+  `tsc --noEmit`, `test` = `vitest run`, `e2e` and `review` = `playwright test` with that project. Runtime deps:
   next ^15.5.9, react/react-dom 19.1.0, framer-motion, lucide-react,
   react-dropzone, and the math stack (react-markdown + remark-math +
   remark-gfm + rehype-katex + katex; `react-katex` was removed in the UI
   revamp, all math renders through `MathMarkdown`), and pdfjs-dist ^6 (the
   `/source` citation viewer; dynamically imported in the browser only, its
   worker emitted as a static asset via `new URL(…, import.meta.url)`), zod
-  (`inputs/contract.md`) and perfect-freehand (whiteboard strokes; not imported yet). Dev deps: tailwindcss ^4 (via
+  (`inputs/contract.md`) and perfect-freehand (whiteboard strokes). Dev deps: tailwindcss ^4 (via
   `@tailwindcss/postcss`), eslint ^9 + eslint-config-next 15.5.3, typescript ^5, vitest,
-  @playwright/test (exact version: it fixes the browser build), @axe-core/playwright (not used yet).
+  @playwright/test (exact version: it fixes the browser build), @axe-core/playwright.
+  `overrides` holds `playwright-core` to the same version, or axe brings a second one.
 - **`tsconfig.json`** — `strict`, `moduleResolution: bundler`, path alias
   `@/*` → repo root (so `@/components`, `@/lib`; `app/lib/auth` is imported both
   as `@/app/lib/auth` and via relative paths).
@@ -43,7 +44,8 @@ stub: false
   environment. `.mts` because the package is not `type: module`.
 - **`playwright.config.ts`** — browser tests in `tests/e2e/`, Chromium only.
   `npm run e2e` starts the mock backend (8787, no artificial delay), builds the app
-  against it and serves it on 3001; stop a dev server first.
+  against it and serves it on 3001; stop a dev server first. The `review` project (not in CI) writes
+  screenshots of the input surfaces to `test-results/review/` and asserts nothing about looks.
 
 ## Data flow
 `.github/workflows/ci.yml` runs `build` (npm ci → lint → build, which type-checks

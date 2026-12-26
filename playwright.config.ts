@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { MOCK_URL } from "./tests/e2e/support/mock";
 
+const chrome = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } };
+
 const APP_URL = "http://127.0.0.1:3001";
 
 export default defineConfig({
@@ -25,6 +27,8 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "chromium", testIgnore: "review/**", use: chrome },
+    // Screenshots of every state for a person to judge, in test-results/review/. It asserts nothing about looks.
+    { name: "review", testMatch: "review/**", use: chrome },
   ],
 });
