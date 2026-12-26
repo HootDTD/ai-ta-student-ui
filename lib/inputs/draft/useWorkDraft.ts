@@ -5,14 +5,14 @@ import { type WorkDraft, createWorkDraft } from "./workDraft";
 export function useWorkDraft(): WorkDraft {
   const [draft] = useState(createWorkDraft);
   useEffect(() => {
-    const { flush } = draft.keepIn(sessionStorage);
+    draft.keepIn(sessionStorage);
     const flushWhenHidden = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") draft.flush();
     };
     document.addEventListener("visibilitychange", flushWhenHidden);
     return () => {
       document.removeEventListener("visibilitychange", flushWhenHidden);
-      flush();
+      draft.flush();
     };
   }, [draft]);
   return draft;

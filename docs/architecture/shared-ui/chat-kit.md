@@ -35,7 +35,7 @@ these pieces; each page keeps its own state, transports and handlers.
   visually while keeping the owl (Apollo's bubble transcript does).
   Must be a direct child of Transcript's `AnimatePresence`, keyed by a stable
   message id.
-- **`Composer`** (forwardRef → `ComposerHandle { clear(); restore(text); focus() }`) — owns its
+- **`Composer`** (forwardRef → `ComposerHandle { clear(); restore(text); focus(); caret(); replace(text, moveCaret) }`) — owns its
   draft so typing never re-renders the transcript. Props: `onSend(text)`,
   `placeholder?`, `busy?`, `blocked?`, `attachments?`, `onAddFiles?`,
   `onRemoveAttachment?`, `symbols?` (default true; folds
@@ -54,7 +54,9 @@ these pieces; each page keeps its own state, transports and handlers.
   The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette. Its photo help shows with photos or a drag, not for `trayLead` alone.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
   Image toggle appears. The parent calls `clear()` once it accepts the send, and
-  `restore(text)` puts the draft back if a send fails after that.
+  `restore(text)` puts the draft back if a send fails after that. Hoot's dictation uses `caret()` (where
+  typing would go on) and `replace()`, which renders at once, moves the caret with the text and keeps
+  its end in view if it was.
 - **`JumpToLatest({ visible, onJump })`** — fading `.link--ui`
   "Jump to latest ↓"; needs a `position: relative` parent (`.dock__inner`).
   Used by Hoot only (Apollo always re-pins).

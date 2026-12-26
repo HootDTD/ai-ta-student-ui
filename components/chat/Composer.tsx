@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Image from "next/image";
 import Dropzone from "react-dropzone";
 import { AnimatePresence, motion } from "framer-motion";
@@ -16,7 +17,13 @@ export interface ComposerHandle {
   /** Put a draft back (a send that failed after the box was cleared). */
   restore: (text: string) => void;
   focus: () => void;
+  /** Additive (Hoot): where typing would go on, even while the field has no focus. */
+  caret: () => number | null;
+  /** Additive (Hoot): change the text without moving the student's caret or leaving the end they are looking at. */
+  replace: (text: string, moveCaret: (caret: number) => number) => void;
 }
+
+const END_SLACK_PX = 8;
 
 export interface ComposerProps {
   /** Called on SEND or Cmd/Ctrl+Enter with the raw (untrimmed) draft. */
@@ -61,7 +68,22 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   useEffect(() => { if (draftStore) draftStore.current = draft; }, [draft, draftStore]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  useImperativeHandle(ref, () => ({ clear: () => setDraft(""), restore: setDraft, focus: () => inputRef.current?.focus() }), []);
+  useImperativeHandle(ref, () => ({
+    clear: () => setDraft(""),
+    restore: setDraft,
+    focus: () => inputRef.current?.focus(),
+    caret: () => inputRef.current?.selectionEnd ?? null,
+    replace: (text, moveCaret) => {
+      const field = inputRef.current;
+      if (!field) return;
+      const caret = document.activeElement === field ? [moveCaret(field.selectionStart), moveCaret(field.selectionEnd)] as const : null;
+      const atEnd = field.scrollHeight - field.clientHeight - field.scrollTop <= END_SLACK_PX;
+      // A key pressed before the field shows the new text would report a text without it.
+      flushSync(() => setDraft(text));
+      if (caret) field.setSelectionRange(...caret);
+      if (atEnd) field.scrollTop = field.scrollHeight;
+    },
+  }), []);
 
   function insertChar(ch: string) {
     const ta = inputRef.current;

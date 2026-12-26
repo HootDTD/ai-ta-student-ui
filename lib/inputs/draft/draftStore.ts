@@ -1,10 +1,15 @@
 import { z } from "zod";
-import { boardEventSchema } from "@/lib/inputs/contract";
+import { boardEventSchema, phraseRangeSchema, segmentSchema } from "@/lib/inputs/contract";
 
 const STORAGE_KEY = "hoot_work_draft_v1";
 const WRITE_INTERVAL_MS = 1_000;
 
-const storedDraftSchema = z.object({ text: z.string(), boardEvents: z.array(boardEventSchema) });
+const storedDraftSchema = z.object({
+  text: z.string(),
+  phrases: z.array(phraseRangeSchema),
+  segments: z.array(segmentSchema),
+  boardEvents: z.array(boardEventSchema),
+});
 
 export type StoredDraft = z.infer<typeof storedDraftSchema>;
 
@@ -49,7 +54,7 @@ export const createDraftWriter = (storage: Storage, read: () => StoredDraft, onF
     if (timer !== null) clearTimeout(timer);
     timer = null;
     const draft = read();
-    if (draft.boardEvents.length === 0) {
+    if (draft.boardEvents.length === 0 && draft.segments.length === 0) {
       storage.removeItem(STORAGE_KEY);
       setFull(false);
     } else if (!full) {
