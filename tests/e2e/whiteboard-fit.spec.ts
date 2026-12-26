@@ -2,6 +2,7 @@ import { test } from "@playwright/test";
 import { button, tile } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { boardReady, boxOf, canvas, closeWith, drawWithMouse, expectInkAt, expectPaperAt, openBoard, strip, TABLET } from "./support/whiteboard";
+import { boardMic } from "./support/voice";
 
 test.beforeEach(resetMock);
 
@@ -11,7 +12,7 @@ for (const { name, device } of [
 ]) {
   test.describe(name, () => {
     test.use(device);
-    test("a reopened sketch and Zoom to fit show the whole drawing clear of the tool strip", async ({ page }) => {
+    test("a reopened sketch and Zoom to fit show the whole drawing clear of the controls", async ({ page, hasTouch }) => {
       await openBoard(page);
       const paper = await boxOf(canvas(page));
       const left = paper.x + 60;
@@ -21,7 +22,7 @@ for (const { name, device } of [
       await boardReady(page);
 
       const middle = paper.x + paper.width / 2;
-      const lowest = (await boxOf(strip(page))).y - 8 - 24;
+      const lowest = (await boxOf(hasTouch ? strip(page) : boardMic(page))).y - 8 - 24;
       const expectClear = async () => {
         await expectInkAt(page, [middle, lowest - 4]);
         await expectPaperAt(page, [middle, lowest + 8]);

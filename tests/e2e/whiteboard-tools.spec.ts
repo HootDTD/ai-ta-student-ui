@@ -3,7 +3,7 @@ import { button, expectShapes, sketchButton, tile } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { signIn } from "./support/signIn";
 import {
-  bar, barButton, board, boxOf, canvas, drawRect, drawWithMouse, editor, expectInkAt, expectPaperAt, kindsOf, mouseHand, onlyBox, openBoard, openBoardInNewTab, panel, writeText,
+  bar, barButton, board, boxOf, canvas, drawRect, drawWithMouse, editor, expectInkAt, FITTED, expectPaperAt, kindsOf, mouseHand, onlyBox, openBoard, openBoardInNewTab, panel, writeText,
 } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
@@ -47,11 +47,11 @@ test.describe("keys (W-10)", () => {
     await page.mouse.wheel(0, 2_000);
     await expectPaperAt(page, [200, 200]);
     await page.keyboard.press("Shift+Digit1");
-    await expectInkAt(page, [720, 440]);
+    await expectInkAt(page, FITTED);
     await page.keyboard.press("Control+=");
-    await expectInkAt(page, [580, 421]);
+    await expectInkAt(page, [580, 379]);
     await page.keyboard.press("Shift+Digit0");
-    await expectPaperAt(page, [580, 440]);
+    await expectPaperAt(page, [580, 412]);
   });
 
   test("a control pressed with the pointer gives focus back to the drawing area, with the keyboard it keeps it", async ({ page }) => {
@@ -177,9 +177,9 @@ test("the keyboard alone opens the board, places a rectangle, moves it and finis
   await expect(panel(page)).toHaveCSS("transform", "none");
   await page.keyboard.press("r");
   await page.keyboard.press("Enter");
-  expect(await onlyBox(page)).toEqual({ x: -80, y: -14, w: 160, h: 100 });
+  expect(await onlyBox(page)).toEqual({ x: -80, y: 14, w: 160, h: 100 });
   await page.keyboard.press("Shift+ArrowRight");
-  await expect.poll(() => onlyBox(page)).toEqual({ x: -70, y: -14, w: 160, h: 100 });
+  await expect.poll(() => onlyBox(page)).toEqual({ x: -70, y: 14, w: 160, h: 100 });
   await page.keyboard.press("Shift+Tab");
   await expect(button(page, "Done")).toBeFocused();
   await page.keyboard.press("Enter");

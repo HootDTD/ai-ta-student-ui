@@ -157,5 +157,5 @@ test("the zoom chip shows the zoom and fits the drawing", async ({ page }) => {
   await button(page, "150%, zoom to fit").click();
   await expect(button(page, "100%, zoom to fit")).toBeVisible();
   const [x, y] = await centerOf(canvas(page));
-  await expectInkAt(page, [x, y - 38]);
+  await expectInkAt(page, [x, y - 66]);
 });

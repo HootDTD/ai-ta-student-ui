@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { button, expectShapes, sketchButton, tile } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { signIn } from "./support/signIn";
-import { board, canvas, drawWithMouse, expectInkAt, mouseHand, openBoard } from "./support/whiteboard";
+import { board, canvas, drawWithMouse, expectInkAt, FITTED, mouseHand, openBoard } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
 
@@ -59,7 +59,7 @@ test.describe("closing", () => {
 
     await sketchButton(page).click();
     await expect(button(page, "Update")).toHaveAttribute("aria-disabled", "false");
-    await expectInkAt(page, [720, 440]);
+    await expectInkAt(page, FITTED);
   });
 
   test("Cancel and Back keep a stroke that was still being drawn", async ({ page }) => {

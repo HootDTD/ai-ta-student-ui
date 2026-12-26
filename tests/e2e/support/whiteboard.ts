@@ -6,6 +6,9 @@ import { signIn } from "./signIn";
 
 export const TABLET = { hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } };
 
+/** Where the middle of a drawing is on a 1440x900 board that has just opened or was fitted: between the top bar and Talk. */
+export const FITTED: Point = [720, 412];
+
 export const canvas = (page: Page) => page.getByRole("application", { name: "Drawing area" });
 export const board = (page: Page) => page.getByRole("dialog", { name: "Whiteboard" });
 export const panel = (page: Page) => board(page).locator("> div").last();

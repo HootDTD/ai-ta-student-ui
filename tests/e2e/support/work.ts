@@ -3,7 +3,7 @@ import { askRequestSchema, type Interpretation } from "@/lib/inputs/contract";
 import { button, question, send, tile } from "./composer";
 import { signIn } from "./signIn";
 import { type Point } from "./pointer";
-import { boardReady, closeWith, drawWithMouse, expectInkAt, openSketch } from "./whiteboard";
+import { boardReady, closeWith, drawWithMouse, expectInkAt, FITTED, openSketch } from "./whiteboard";
 
 export const ASK = "**/api/ask/stream";
 export const KEPT = "Your sketch and explanation are still here.";
@@ -79,7 +79,7 @@ export async function expectBackInComposer(page: Page, text: string) {
   await expect(send(page)).toBeEnabled();
   await tile(page).click();
   await boardReady(page);
-  await expectInkAt(page, [720, 440]);
+  await expectInkAt(page, FITTED);
 }
 
 /** The mock's seeded chat with a sketch and speech, and a sketch alone. */

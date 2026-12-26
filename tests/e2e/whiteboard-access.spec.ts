@@ -32,7 +32,7 @@ test.describe("sizes (W-30)", () => {
             return boxes.length;
           };
           await openBoard(page);
-          expect(await measure(board(page))).toBe((width < 560 ? 11 : 13) + (touch ? 0 : 1));
+          expect(await measure(board(page))).toBe((width < 560 ? 12 : 14) + (touch ? 0 : 1));
           for (const [name, count] of [["Colour", 10], ["More", 5]] as const) {
             await button(page, name).click();
             const popover = group(page, name).first();
@@ -59,7 +59,7 @@ test.describe("accessibility", () => {
     await sketchButton(page).press("Enter");
     await expect(canvas(page)).toBeFocused();
     const seen = new Set<string>();
-    for (let press = 0; press < 8; press += 1) {
+    for (let press = 0; press < 9; press += 1) {
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus:not(dialog *)")).toHaveCount(0);
       const focused = page.locator("dialog button:focus");
@@ -69,7 +69,7 @@ test.describe("accessibility", () => {
         [control, ...control.children].filter((element) => getComputedStyle(element).outline === "2px solid rgb(26, 22, 18)").length);
       expect(rings).toBe(1);
     }
-    expect([...seen].sort()).toEqual(["100%, zoom to fit", "More", "Pen", "cancel", "done"]);
+    expect([...seen].sort()).toEqual(["100%, zoom to fit", "More", "Pen", "Talk", "cancel", "done"]);
     await button(page, "Cancel").press("Enter");
     await expect(sketchButton(page)).toBeFocused();
   });

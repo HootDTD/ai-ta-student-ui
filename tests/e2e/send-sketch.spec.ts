@@ -4,7 +4,7 @@ import { button, PHOTO, photos, question, readDraft, send, sketchButton, tile } 
 import { resetMock, setMock } from "./support/mock";
 import { signIn } from "./support/signIn";
 import { answered, attachSketch, hootTurn, pressSend, reading, requestOf, sendSketch, studentTurn, SUMMARY, thumbnail } from "./support/work";
-import { board, boardReady, boxOf, closeWith, drawWithMouse, expectInkAt, openSketch } from "./support/whiteboard";
+import { board, boardReady, boxOf, closeWith, drawWithMouse, expectInkAt, FITTED, openSketch } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
 
@@ -121,7 +121,7 @@ test("C-8: Continue sketch opens the sent shapes, carried and on a new clock, an
   await button(page, "Continue sketch").click();
   await boardReady(page);
   await expect(button(page, "Done")).toBeVisible();
-  await expectInkAt(page, [720, 440]);
+  await expectInkAt(page, FITTED);
   await drawWithMouse(page, [500, 600], [700, 600]);
   await closeWith(page, "Done");
   const { question: asked, work } = await pressSend(page);

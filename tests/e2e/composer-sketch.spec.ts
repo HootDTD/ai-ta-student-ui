@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { button, expectShapes, PHOTO, photos, question, readDraft, send, sketchButton, tile } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { signIn } from "./support/signIn";
-import { board, boardReady, boxOf, closeWith, drawWithFinger, drawWithMouse, expectInkAt, openSketch, TABLET } from "./support/whiteboard";
+import { board, boardReady, boxOf, closeWith, drawWithFinger, drawWithMouse, expectInkAt, FITTED, openSketch, TABLET } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
 
@@ -69,7 +69,7 @@ test("W-5, TL-7: the sketch reopens with its shapes, its undo history and the sa
   await tile(page).click();
   await boardReady(page);
   await expect(button(page, "Update")).toBeVisible();
-  await expectInkAt(page, [720, 440]);
+  await expectInkAt(page, FITTED);
   await drawWithMouse(page, [500, 600], [700, 600]);
   const [, second] = await expectShapes(page, 2);
   expect(second?.t0).toBeGreaterThan(first?.t1 ?? Infinity);
@@ -209,7 +209,7 @@ test("C-10: Back keeps the drawing, and a reload brings back text and ink", asyn
   await expect(page.getByText(UNATTACHED)).toBeVisible();
   await tile(page).click();
   await boardReady(page);
-  await expectInkAt(page, [720, 440]);
+  await expectInkAt(page, FITTED);
 });
 
 test("the text and the sketch survive a visit to Courses", async ({ page }) => {
