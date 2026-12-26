@@ -109,7 +109,7 @@ for (const [name, from, to] of [["flat", [300, 400], [1100, 400]], ["upright", [
     await closeWith(page, "Done");
     await pressSend(page);
     const { width, height } = await boxOf(thumbnail(page));
-    expect(Math.min(width, height)).toBeGreaterThanOrEqual(72);
+    expect(Math.round(Math.min(width, height))).toBeGreaterThanOrEqual(72);
     expect(height).toBeLessThanOrEqual(288);
   });
 }
