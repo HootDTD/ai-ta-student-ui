@@ -3,7 +3,7 @@ doc: shell/_index
 description: Shell/build/auth/flags/design-system router
 owns: []
 related: []
-last_verified: 2026-12-06
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -11,7 +11,7 @@ stub: false
 
 | Doc | One-liner | Owns |
 |---|---|---|
-| [build-config.md](build-config.md) | Root build/tooling + CI config | `package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs`, `.github/workflows/ci.yml` |
+| [build-config.md](build-config.md) | Root build/tooling + CI config | `package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs`, `vitest.config.mts`, `playwright.config.ts`, `.github/workflows/ci.yml` |
 | [layout-and-design-system.md](layout-and-design-system.md) | Root layout, fonts, tokens, cascade layers, shared stylesheets, motion constants | `app/layout.tsx`, `app/globals.css`, `app/styles/{tokens,base,type,motion,shell}.css`, `lib/motion.ts` |
 | [theme-and-motion.md](theme-and-motion.md) | Theme bootstrap, `useTheme`, `MotionRoot` | `components/shell/{ThemeScript,useTheme,MotionRoot}` |
 | [app-chrome.md](app-chrome.md) | Top bar, class switcher, app menu, running head | `components/shell/{TopBar,ClassSwitcher,AppMenu,RunningHead}` |

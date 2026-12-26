@@ -6,7 +6,7 @@ owns:
   - app/styles/prose.css
   - app/styles/math.css
 related: [shared-ui/text-preprocessing, shared-ui/chat-kit, shared-ui/citation-chip, hoot/chat-home-page, apollo/chat, apollo/problem-panel, apollo/report-panel]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -65,7 +65,7 @@ math. `react-katex` is no longer used anywhere.
   names, reference statements and feedback lines all read the same.
   `plain` (student text) is never upgraded: what the student typed stays
   literal.
-- Tests: `node --test scripts/dev/tests/` (renderer fixtures in
+- Tests: `node --test scripts/dev/tests/*.test.mjs` (renderer fixtures in
   `scripts/dev/tests/fixtures.json`).
 
 ## Related

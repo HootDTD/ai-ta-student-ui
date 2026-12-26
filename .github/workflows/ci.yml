@@ -1,9 +1,8 @@
 # CI for the student UI (Next.js).
 #
 # `ci-passed` is the aggregation job — the single status to require in branch
-# protection and for Railway's "Wait for CI" deploy gate. Add test jobs later
-# (vitest/playwright) by listing them in its `needs` — the required-check name
-# stays stable.
+# protection and for Railway's "Wait for CI" deploy gate. Add a job by listing
+# it in its `needs` and its assertion — the required-check name stays stable.
 #
 # Branch model: ApolloV3 = production line (Railway prod), staging = integration
 # (Railway staging). `main` kept for legacy PRs.
@@ -30,11 +29,42 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  unit:
+    name: unit (vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    name: e2e (playwright, built app + mock backend)
+    runs-on: ubuntu-latest
+    # playwright.config.ts builds and starts the app with the mock backend's address.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results
+          path: test-results/
 
   docs:
     name: docs (architecture ownership lint)
@@ -65,12 +95,16 @@ jobs:
     name: ci-passed
     # `docs` is REQUIRED as of the W5 flip (PLAN §7) — in needs and the assertion.
     if: always()
-    needs: [build, docs]
+    needs: [build, unit, e2e, docs]
     runs-on: ubuntu-latest
     steps:
       - name: Assert required jobs passed
         run: |
           echo "build=${{ needs.build.result }}"
+          echo "unit=${{ needs.unit.result }}"
+          echo "e2e=${{ needs.e2e.result }}"
           echo "docs=${{ needs.docs.result }}"
           test "${{ needs.build.result }}" = "success" \
+            && test "${{ needs.unit.result }}" = "success" \
+            && test "${{ needs.e2e.result }}" = "success" \
             && test "${{ needs.docs.result }}" = "success"
