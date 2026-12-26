@@ -42,24 +42,40 @@ it("has one clock until it is cleared, and then leaves nothing behind", () => {
   expect(draft.openClock()).not.toBe(clock);
 });
 
-it("takes back a turn that was not answered, unless another draft was begun", () => {
+it("takes back a turn that was not answered, and says why until its sketch changes (C-6)", () => {
+  const draft = createWorkDraft();
+  const returned = { text: "Message not sent.", canResend: true };
+  draft.load({ text: "Why?", sketch, boardEvents: events }, returned);
+  expect([draft.text.current, draft.read()]).toMatchObject(["Why?", { sketch, boardEvents: events, returned }]);
+  draft.setBoard({ boardEvents: [] });
+  expect(draft.read().returned).toBeNull();
+});
+
+it.each<[string, (draft: ReturnType<typeof createWorkDraft>) => void]>([
+  ["text", (draft) => { draft.text.current = "Next"; }],
+  ["ink", (draft) => draft.setBoard({ boardEvents: events })],
+  ["a board that was opened", (draft) => { draft.openClock(); }],
+])("is begun with %s, and no longer once it is cleared", (_, begin) => {
+  const draft = createWorkDraft();
+  expect(draft.isBegun()).toBe(false);
+  begin(draft);
+  expect(draft.isBegun()).toBe(true);
+  draft.clear();
+  expect(draft.isBegun()).toBe(false);
+});
+
+it("undoes a removal, but not once the turn is sent", () => {
   const draft = createWorkDraft();
   draft.setBoard({ sketch, boardEvents: events });
-  draft.clear();
-  expect(draft.restore("Why?", { sketch, boardEvents: events })).toBe(true);
-  expect([draft.text.current, draft.read()]).toMatchObject(["Why?", { sketch, boardEvents: events }]);
+  draft.remove();
+  expect(draft.read()).toMatchObject({ sketch: null, boardEvents: [] });
+  draft.undoRemoval();
+  expect(draft.read()).toMatchObject({ sketch, boardEvents: events, removed: null });
 
-  const begunOtherwise = [
-    () => { draft.text.current = "Next"; },
-    () => { draft.setBoard({ boardEvents: events }); },
-    () => { draft.openClock(); },
-  ];
-  for (const begin of begunOtherwise) {
-    draft.clear();
-    begin();
-    expect(draft.restore("Why?", { sketch, boardEvents: events })).toBe(false);
-    expect(draft.read().sketch).toBeNull();
-  }
+  draft.remove();
+  draft.clear();
+  draft.undoRemoval();
+  expect(draft.read()).toMatchObject({ sketch: null, boardEvents: [] });
 });
 
 it("tells its subscribers when the tab has no room for it", () => {

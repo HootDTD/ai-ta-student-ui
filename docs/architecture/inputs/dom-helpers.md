@@ -28,7 +28,7 @@ Only what the design system has no equivalent for.
 - `swallowPress(press)` — keeps a press, and any finger that joins it, from reaching anything
   up to its click.
 - `toDataUrl(blob)`, `hasFinePointer()`, `useLatest(value)` (a ref for effects), `useObjectUrl(blob)` (revoked
-  on unmount).
+  on unmount; null until there is a blob).
 
 ## Invariants & gotchas
 - Entries are numbered by depth, so Back closes only the top modal. The release waits one

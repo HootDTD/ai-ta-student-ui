@@ -12,7 +12,7 @@ export const readingSchema = z.object({
   conflicts: z.array(z.string()),
 });
 
-const interpretationSchema = readingSchema.extend({ saved: z.boolean() });
+export const interpretationSchema = readingSchema.extend({ saved: z.boolean() });
 
 const errorSchema = z.object({
   code: z.enum(["invalid_attachment", "sketch_unreadable", "pipeline_failed"]).optional(),

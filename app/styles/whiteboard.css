@@ -125,7 +125,3 @@
 .composer__attachments:has(.sketch-tile) { padding-bottom: 8px; }
 .composer:has(.sketch-tile) .composer__input { min-height: calc(2lh + 20px); padding-top: 6px; }
 @media (max-width: 679.98px) { .composer:has(.sketch-tile) .composer__input { min-height: calc(1lh + 20px); } }
-
-/* The sketch in a sent turn */
-.sent-sketch { position: relative; margin-block: 4px 12px; border: 1px solid var(--border); background: var(--bg-panel); }
-.sent-sketch__picture { object-fit: contain; }

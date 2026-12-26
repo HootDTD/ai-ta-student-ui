@@ -20,20 +20,22 @@ function RemovedNotice({ onUndo, onExpire }: { onUndo: () => void; onExpire: (ha
   );
 }
 
-function RetryNotice({ children, onRetry }: { children: string; onRetry: () => Promise<void> }) {
+function RetryNotice({ children, label = "Try again", onRetry }: { children: string; label?: string; onRetry: () => void }) {
   return (
     <Notice tone="danger" role="alert">
-      <p>{children} <button type="button" className="link link--ui link--strong" onClick={() => void onRetry()}>Try again</button></p>
+      <p>{children} <button type="button" className="link link--ui link--strong" onClick={onRetry}>{label}</button></p>
     </Notice>
   );
 }
 
-export function SketchNotices({ sketch }: { sketch: SketchControls }) {
-  const { loadFailed, openBoard, picture, canUndoRemoval, undoRemoval, forgetRemoved, tooLargeToStore } = sketch;
+export function SketchNotices({ sketch, onSendAgain }: { sketch: SketchControls; onSendAgain: () => void }) {
+  const { loadFailed, openBoard, picture, canUndoRemoval, undoRemoval, forgetRemoved, tooLargeToStore, returned } = sketch;
   return (
     <AnimatePresence initial={false}>
-      {loadFailed && <RetryNotice key="load" onRetry={openBoard}>The whiteboard couldn&apos;t load. Check your connection, then try again.</RetryNotice>}
-      {picture.failed && !loadFailed && <RetryNotice key="picture" onRetry={picture.redraw}>Your sketch is kept but couldn&apos;t be shown. Check your connection, then try again.</RetryNotice>}
+      {returned?.canResend && <RetryNotice key="returned" label="Send again" onRetry={onSendAgain}>{returned.text}</RetryNotice>}
+      {returned?.canResend === false && <Notice key="refused" tone="danger" role="alert">{returned.text}</Notice>}
+      {loadFailed && <RetryNotice key="load" onRetry={() => void openBoard()}>The whiteboard couldn&apos;t load. Check your connection, then try again.</RetryNotice>}
+      {picture.failed && !loadFailed && <RetryNotice key="picture" onRetry={() => void picture.redraw()}>Your sketch is kept but couldn&apos;t be shown. Check your connection, then try again.</RetryNotice>}
       {canUndoRemoval && <RemovedNotice key="removed" onUndo={undoRemoval} onExpire={forgetRemoved} />}
       {tooLargeToStore && <Notice key="large" role="status">This sketch is too large to survive a reload. Send it before leaving the page.</Notice>}
     </AnimatePresence>

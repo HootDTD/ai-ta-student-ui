@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { PanelLeft } from 'lucide-react';
-import Image from 'next/image';
 import MathMarkdown from '@/components/MathMarkdown';
 import {
   SUPABASE_AUTH_ENABLED,
@@ -35,29 +35,27 @@ import { sheetIsModal } from '@/components/ui/Sheet';
 import { HootHistoryRail } from '@/components/hoot/HootHistoryRail';
 import { HootCourses } from '@/components/hoot/HootCourses';
 import { HootChats } from '@/components/hoot/HootChats';
+import { type Held, HeldTurn } from '@/components/hoot/HeldTurn';
+import { ReadingCard } from '@/components/hoot/ReadingCard';
 import { SentWork } from '@/components/hoot/SentWork';
+import { TurnImages } from '@/components/hoot/TurnImages';
+import type { SketchHandle } from '@/components/hoot/useSketch';
 import { HootThinking, HOOT_STAGE_WORDS } from '@/components/hoot/HootThinking';
 import { StageTrail } from '@/components/wait/StageTrail';
 import { DUR, EASE } from '@/lib/motion';
 import { listMyClasses } from '@/lib/apollo/api';
 import { APOLLO_ONLY } from '@/lib/flags';
-import type { Render } from '@/lib/inputs/contract';
+import { type ChatTurn, type Message, findStored, newMessageId, toMessages } from '@/lib/chat/messages';
+import { type ConfirmedReading, type Reading, type Sketch, type Work, interpretationSchema, SKETCHED_QUESTION } from '@/lib/inputs/contract';
 import { toDataUrl } from '@/lib/inputs/dom/dataUrl';
+import { useLatest } from '@/lib/inputs/dom/useLatest';
 import { sketchToWork } from '@/lib/inputs/draft/toRequest';
+import { type Attachment, type TurnDraft, isEmptyDraft } from '@/lib/inputs/draft/turnDraft';
 import { useWorkDraft } from '@/lib/inputs/draft/useWorkDraft';
+import { type FailureNotice, type WorkFailure, failureNotice } from '@/lib/inputs/failures';
+import { continueSketch } from '@/lib/inputs/timeline';
 import { readSseFrames } from '@/lib/sse';
 
-type Attachment = { name: string; type: string; dataUrl: string; size: number };
-type Message = {
-  /** Client-only stable id for row keys and enter animations (never sent to the backend). */
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  attachments?: Attachment[];
-  sketch?: Render;
-  created_at: string;
-  citations?: CitationMeta[];
-};
 type ChatSummary = {
   chat_id: string;
   search_space_id: number;
@@ -162,13 +160,8 @@ function parseAnswer(fullText: string): ParsedAnswer {
   return { answerText, citations: citations && citations.length ? citations : null, results };
 }
 
-function newMessageId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-
 const CONNECTION_ERROR = 'Error connecting to AI service.';
-const NOT_ANSWERED = "Hoot couldn't answer this.";
+const CUT_OFF = '[error] Your work was sent, but the connection was lost before Hoot answered.';
 
 /** Error turns the stream/HTTP/network paths already produce (presentation only). */
 function isErrorContent(content: string): boolean {
@@ -210,6 +203,16 @@ async function fetchClasses(accessToken: string, signal?: AbortSignal): Promise<
   return normalized;
 }
 
+async function fetchTurns(chatId: string, accessToken: string): Promise<ChatTurn[]> {
+  const resp = await fetch(`/api/chats/${encodeURIComponent(chatId)}`, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) throw new Error(`Failed to load chat (${resp.status})`);
+  const data = await resp.json();
+  return data.turns || [];
+}
+
 export default function Page() {
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -242,9 +245,13 @@ export default function Page() {
   const SHOW_PREVIEWS =
     (process.env.NEXT_PUBLIC_SHOW_CITATION_PREVIEWS || '').toString().trim() === '1';
   const composerRef = useRef<ComposerHandle>(null);
+  const sketchRef = useRef<SketchHandle>(null);
   const work = useWorkDraft();
+  const latestAttachments = useLatest(attachments);
+  const [held, setHeld] = useState<Held[]>([]);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
+  const pinnedTopRef = useRef(0);
   const [showJump, setShowJump] = useState(false);
 
   // On wide screens the rail starts open: set during the render that first mounts the signed-in shell (React
@@ -298,17 +305,34 @@ export default function Page() {
   }, []);
 
   // Follow mode: stick to the bottom only while the reader is within 80px of it.
+  const pinToEnd = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    pinnedTopRef.current = el.scrollTop;
+  }, []);
   const onScrollerScroll = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight <= 80;
+    // The event of a pin can arrive after the content has grown again: that is not the reader scrolling away.
+    const isOwnPin = followRef.current && el.scrollTop === pinnedTopRef.current;
+    const near = isOwnPin || el.scrollHeight - el.scrollTop - el.clientHeight <= 80;
     followRef.current = near;
     setShowJump(!near);
   }, []);
   useLayoutEffect(() => {
+    if (view === 'chat' && followRef.current) pinToEnd();
+  }, [messages, waitStages, view, held, pinToEnd]);
+  // The dock grows with the sketch tile and the text: a reader at the end stays there.
+  useEffect(() => {
     const el = scrollerRef.current;
-    if (el && view === 'chat' && followRef.current) el.scrollTop = el.scrollHeight;
-  }, [messages, waitStages, view]);
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (view === 'chat' && followRef.current) pinToEnd();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [view, session, pinToEnd]);
   // The scroller is shared by the views: Courses and Chats open at their top, the chat comes back pinned to its end.
   useLayoutEffect(() => {
     const el = scrollerRef.current;
@@ -412,7 +436,8 @@ export default function Page() {
       });
       if (!resp.ok) throw new Error('Failed to load chats');
       const data = (await resp.json()) as ChatSummary[];
-      setChatList(Array.isArray(data) ? data.filter((c) => c.turn_count > 0) : []);
+      const chats = Array.isArray(data) ? data.filter((c) => c.turn_count > 0) : [];
+      setChatList(chats.map((c) => (c.title === SKETCHED_QUESTION ? { ...c, title: 'Sketch' } : c)));
     } catch {
       setChatList([]);
     } finally {
@@ -516,28 +541,7 @@ export default function Page() {
     }
     setLoadingChatId(targetChatId);
     try {
-      const url = `/api/chats/${encodeURIComponent(targetChatId)}`;
-      const resp = await fetch(url, {
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (!resp.ok) throw new Error(`Failed to load chat (${resp.status})`);
-      const data = await resp.json();
-      const turns = (data.turns || []) as Array<{
-        role: string;
-        content: string;
-        created_at?: string;
-        attachments?: Attachment[];
-        citations?: CitationMeta[];
-      }>;
-      const loadedMessages: Message[] = turns.map((t) => ({
-        id: newMessageId(),
-        role: t.role as 'user' | 'assistant',
-        content: t.content || '',
-        created_at: t.created_at || '',
-        attachments: t.attachments,
-        citations: Array.isArray(t.citations) ? t.citations : [],
-      }));
+      const loadedMessages = toMessages(targetChatId, await fetchTurns(targetChatId, accessToken));
       setSelectedClassId(classId);
       setChatId(targetChatId);
       setMessages(loadedMessages);
@@ -644,6 +648,7 @@ export default function Page() {
     setMessages([]);
     composerRef.current?.clear();
     work.clear();
+    setHeld([]);
     setAttachments([]);
     setClassOptions([]);
     setSelectedClassId(null);
@@ -653,11 +658,37 @@ export default function Page() {
     setView('chat');
   };
 
-  const send = async (input: string) => {
-    const questionText = input.trim();
-    const attachmentsToSend = attachments;
-    const { sketch, boardEvents } = work.read();
+  const loadDraft = (draft: TurnDraft, returned?: FailureNotice) => {
+    work.load(draft, returned);
+    composerRef.current?.restore(draft.text);
+    setAttachments(draft.attachments);
+  };
+
+  /** Puts a turn into the composer. A draft that is already there is set aside, never lost. */
+  const compose = (draft: TurnDraft) => {
+    const current: TurnDraft = { text: work.text.current, attachments, ...work.read() };
+    followRef.current = true;
+    flushSync(() => {
+      if (!isEmptyDraft(current)) setHeld((prev) => [...prev, { id: newMessageId(), draft: current, failure: null }]);
+      loadDraft(draft);
+    });
+    sketchRef.current?.focusDraft();
+  };
+
+  const release = (turn: Held) => setHeld((prev) => prev.filter((other) => other !== turn));
+
+  const continueFrom = (sketch: Sketch, opener: HTMLElement) => {
+    const boardEvents = continueSketch(sketch.events);
+    if (work.read().boardEvents.length > 0) compose({ text: '', attachments: [], sketch: null, boardEvents });
+    else work.load({ text: work.text.current, sketch: null, boardEvents });
+    void sketchRef.current?.open(opener);
+  };
+
+  const send = async (draft: TurnDraft, confirmed: ConfirmedReading | null, onAccepted: () => void) => {
+    const { attachments: attachmentsToSend, sketch } = draft;
+    const questionText = draft.text.trim();
     if (!questionText && attachmentsToSend.length === 0 && !sketch) return;
+    if (sketch && loading) return;
     if (!accessToken) {
       setFormError('Sign in is required before sending messages.');
       return;
@@ -678,40 +709,44 @@ export default function Page() {
       role: 'user',
       content: questionText,
       attachments: attachmentsToSend,
-      sketch: sketch?.display,
+      work: sketch ? { sketch: sketch.display, speech: [], draft } : undefined,
       created_at: now,
     };
     const assistantPlaceholder: Message = { id: newMessageId(), role: 'assistant', content: '', created_at: now };
-    const nextMessages = [...messages, userMessage, assistantPlaceholder];
-    const aiIndex = messages.length + 1;
+    const reply = (fields: Partial<Message>) =>
+      setMessages((prev) => prev.map((m) => (m.id === assistantPlaceholder.id ? { ...m, ...fields } : m)));
 
-    setMessages(nextMessages);
-    composerRef.current?.clear();
-    if (sketch) work.clear();
+    setMessages([...messages, userMessage, assistantPlaceholder]);
+    onAccepted();
     followRef.current = true;
     setWaitStages([]);
-    setAttachments([]);
     setLoading(true);
 
-    // A sketch takes effort to redraw, so a turn Hoot never began to answer goes back into the composer.
-    let begun = false;
-    const putBack = (reason: string) => {
-      if (!sketch || begun || !work.restore(input, { sketch, boardEvents })) return false;
-      composerRef.current?.restore(input);
-      setAttachments((prev) => [...attachmentsToSend, ...prev]);
+    let sentWork: Work | null = null;
+    let reading: Reading | null = null;
+    let reached = false;
+
+    // Drawing takes effort, so a work turn Hoot did not begin to answer is taken out of the chat and kept (C-6).
+    const giveBack = (failure: WorkFailure) => {
+      const notice = failureNotice(failure, confirmed !== null);
       setMessages((prev) => prev.filter((m) => m.id !== userMessage.id && m.id !== assistantPlaceholder.id));
-      setFormError(`${reason} Your sketch is still here.`);
-      return true;
+      if (confirmed) setFormError(notice.text);
+      else if (work.isBegun() || latestAttachments.current.length > 0) setHeld((prev) => [...prev, { id: newMessageId(), draft, failure: notice }]);
+      else loadDraft(draft, notice);
+    };
+
+    // Without a reading or an error the turn may still have been stored before the connection was lost (S-5).
+    const recover = async () => {
+      const turns = await fetchTurns(chatId, accessToken).catch(() => []);
+      const stored = sentWork && findStored(turns, questionText, sentWork);
+      if (stored) reply({ reading: stored.reading, content: stored.answer?.content || CUT_OFF, citations: stored.answer?.citations });
+      else giveBack(reached ? 'pipeline_failed' : 'not_sent');
     };
 
     try {
-      const sentWork = sketch && (await sketchToWork(sketch));
-      if (sketch && !sentWork) {
-        const reason = 'This sketch has too many shapes to send.';
-        if (!putBack(reason)) {
-          setMessages((prev) => prev.map((m, idx) => (idx === aiIndex ? { ...m, content: `[error] ${reason}` } : m)));
-        }
-        return;
+      if (sketch) {
+        sentWork = await sketchToWork(sketch, confirmed);
+        if (!sentWork) return giveBack('too_many_shapes');
       }
       const res = await fetch('/api/ask/stream', {
         method: 'POST',
@@ -733,27 +768,26 @@ export default function Page() {
       });
 
       if (!res.ok) {
-        if (putBack(NOT_ANSWERED)) return;
+        if (sketch) return giveBack('not_sent');
         const errorBody = await res.text();
-        const fallback = errorBody || '[error] Failed to get an answer from the AI service.';
-        setMessages((prev) => prev.map((m, idx) => (idx === aiIndex ? { ...m, content: fallback } : m)));
+        reply({ content: errorBody || '[error] Failed to get an answer from the AI service.' });
         return;
       }
 
       if (!res.body) {
-        setMessages((prev) =>
-          prev.map((m, idx) => (idx === aiIndex ? { ...m, content: '[error] No response stream' } : m)),
-        );
+        reply({ content: '[error] No response stream' });
         return;
       }
+      reached = true;
 
       let answerText = '';
       let citations: CitationMeta[] = [];
       let streamedAnswer = '';
+      let failure: WorkFailure | null = null;
 
       // Framing (buffer, `\n\n` split, `event:`/`data:` lines) lives in
       // `lib/sse.ts`, shared with the Apollo turn stream. This loop owns only
-      // Hoot's event vocabulary; the dispatch below is unchanged.
+      // Hoot's event vocabulary.
       for await (const frame of readSseFrames(res.body)) {
         try {
           const payload = JSON.parse(frame.data);
@@ -764,36 +798,35 @@ export default function Page() {
           } else if (frame.event === 'reasoning') {
             // Reasoning deltas are intentionally not surfaced to students.
           } else if (frame.event === 'interpretation') {
-            begun = true;
+            const { saved, ...read } = interpretationSchema.parse(payload);
+            reading = read;
+            reply({ reading, unsaved: !saved });
           } else if (frame.event === 'token') {
-            begun = true;
+            if (sketch && !reading) continue; // an answer that never saw the sketch is not shown
             streamedAnswer += typeof payload.text === 'string' ? payload.text : '';
             setWaitStages((prev) => (prev.includes('Writing') ? prev : [...prev, 'Writing']));
-            setMessages((prev) =>
-              prev.map((m, idx) => (idx === aiIndex ? { ...m, content: streamedAnswer } : m)),
-            );
+            reply({ content: streamedAnswer });
           } else if (frame.event === 'answer') {
-            begun = true;
             answerText = typeof payload.answer === 'string' ? payload.answer : '';
             citations = Array.isArray(payload.citations) ? payload.citations : [];
           } else if (frame.event === 'error') {
             answerText = payload.message || '[error] Unknown error';
+            failure = payload.code ?? 'pipeline_failed';
           }
         } catch {
           // Ignore malformed SSE data
         }
       }
 
-      if (putBack(answerText.replace('[error] ', '') || NOT_ANSWERED)) return;
-      const finalContent = answerText || streamedAnswer || (sketch ? CONNECTION_ERROR : '');
-      setMessages((prev) =>
-        prev.map((m, idx) => (idx === aiIndex ? { ...m, content: finalContent, citations } : m)),
-      );
+      if (sketch && !reading) {
+        if (failure) giveBack(failure);
+        else await recover();
+        return;
+      }
+      reply({ content: answerText || streamedAnswer || (sketch ? CUT_OFF : ''), citations });
     } catch {
-      if (putBack(NOT_ANSWERED)) return;
-      setMessages((prev) =>
-        prev.map((m, idx) => (idx === aiIndex ? { ...m, content: CONNECTION_ERROR } : m)),
-      );
+      if (sketch && !reading) await recover();
+      else reply({ content: sketch ? CUT_OFF : CONNECTION_ERROR });
     } finally {
       setLoading(false);
       setLoadingStatus('');
@@ -801,6 +834,13 @@ export default function Page() {
       void fetchChatList();
     }
   };
+
+  const sendComposer = (text: string) =>
+    void send({ text, attachments, ...work.read() }, null, () => {
+      composerRef.current?.clear();
+      work.clear();
+      setAttachments([]);
+    });
 
   const generateReport = () => {
     if (!messages.length) {
@@ -819,7 +859,7 @@ export default function Page() {
       return h;
     };
 
-    const promptText = (m: Message) => m.content || (m.sketch ? 'Sketch (no typed text)' : '');
+    const promptText = (m: Message) => m.content || (m.work ? 'Sketch (no typed text)' : '');
 
     const now = new Date();
     const dateStr = now.toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -830,6 +870,7 @@ export default function Page() {
     const uniqueCitations = [...new Map(allCitations.map((c) => [c.label, c])).values()];
 
     const turnsHtml = messages
+      .filter((m) => m.content || !m.reading)
       .map((m) => {
         const isUser = m.role === 'user';
         const cleanContent = isUser
@@ -1096,9 +1137,8 @@ export default function Page() {
           <HootComposer
             composerRef={composerRef}
             work={work}
-            onSend={(text) => {
-              void send(text);
-            }}
+            sketchRef={sketchRef}
+            onSend={sendComposer}
             busy={loading}
             blocked={selectedClassId == null}
             attachments={attachments}
@@ -1143,23 +1183,22 @@ export default function Page() {
           <Owl pose="wave" size="lg" />
           <h1 className="t-display hoot-empty__title">What are we learning today?</h1>
           <p className="t-lead hoot-empty__lead">Ask anything about your course — Hoot answers from your actual class materials, with citations.</p>
+          <button type="button" className="link link--ui link--strong hoot-empty__action" onClick={({ currentTarget }) => void sketchRef.current?.open(currentTarget)}>Sketch it</button>
         </div>
       )}
       {view === 'chat' && <Transcript conversationKey={chatId || 'new'} status={liveStatus}>
         {messages.map((m, idx) => {
           const isLast = idx === messages.length - 1;
           if (m.role === 'user') {
+            const sketch = m.work?.draft?.sketch;
             return (
               <Turn key={m.id} speaker="student" label="You">
-                {m.sketch && <SentWork sketch={m.sketch} />}
+                {m.work && <SentWork work={m.work} />}
                 {m.content && <MathMarkdown kind="plain">{m.content}</MathMarkdown>}
-                {!!m.attachments?.length && (
-                  <div className="turn__images">
-                    {m.attachments.map((a, i) => (
-                      <div key={i} className="turn__image">
-                        <Image src={a.dataUrl} alt={a.name} fill className="turn__img" sizes="96px" unoptimized />
-                      </div>
-                    ))}
+                <TurnImages attachments={m.attachments ?? []} />
+                {sketch && (
+                  <div className="turn__actions">
+                    <button type="button" className="link link--ui" onClick={({ currentTarget }) => continueFrom(sketch, currentTarget)}>Continue sketch</button>
                   </div>
                 )}
               </Turn>
@@ -1167,7 +1206,8 @@ export default function Page() {
           }
           const isWait = isLast && waiting && !m.content;
           // Empty-placeholder rule (unchanged): an empty assistant message renders nothing unless it is the live wait.
-          if (!isWait && !m.content && !m.attachments?.length) return null;
+          if (!isWait && !m.content && !m.attachments?.length && !m.reading) return null;
+          const sent = messages[idx - 1]?.work?.draft;
           const streaming = isLast && loading;
           const owl =
             idx === lastAssistantIdx ? (
@@ -1176,14 +1216,25 @@ export default function Page() {
           const errored = !streaming && isErrorContent(m.content);
           return (
             <Turn key={m.id} speaker="hoot" label="Hoot" owl={owl} busy={streaming}>
+              {m.reading && (
+                <ReadingCard
+                  reading={m.reading}
+                  actions={sent ? {
+                    busy: loading,
+                    onCorrecting: () => { followRef.current = false; },
+                    onUse: (confirmed) => void send(sent, confirmed, () => {}),
+                    onEditAndResend: () => compose(sent),
+                  } : null}
+                />
+              )}
               <AnimatePresence mode="popLayout" initial={false}>
                 {isWait ? (
                   <motion.div key="wait" exit={{ y: '-100%', opacity: 0 }} transition={{ duration: 0.2, ease: EASE.out }}>
-                    <HootThinking message={loadingStatus || 'Thinking…'} stages={waitStages} />
+                    <HootThinking message={loadingStatus || 'Thinking…'} stages={waitStages} work={Boolean(messages[idx - 1]?.work)} />
                   </motion.div>
                 ) : errored ? (
-                  <motion.div key="error" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: DUR.fold }}>
-                    <Notice tone="danger" role="alert">{m.content}</Notice>
+                  <motion.div key="error" initial={m.reading ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: DUR.fold }}>
+                    <Notice tone="danger" role="alert" fold={!m.reading}>{m.reading ? m.content.replace(/^\[error\] /, '') : m.content}</Notice>
                   </motion.div>
                 ) : (
                   <motion.div key="answer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
@@ -1197,6 +1248,11 @@ export default function Page() {
                     <StageTrail stages={waitStages} />
                   </motion.div>
                 )}
+                {!streaming && m.unsaved && (
+                  <div key="unsaved" className="turn__unsaved">
+                    <Notice role="status" fold={false}>Your sketch couldn&apos;t be saved with this chat. It won&apos;t be here when you open the chat again.</Notice>
+                  </div>
+                )}
                 {!streaming && SHOW_PREVIEWS && (
                   <motion.div key="sources" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={{ duration: DUR.fold }}>
                     <SourceNotes text={parseAnswer(m.content).answerText} citations={Array.isArray(m.citations) ? m.citations : []} linkable />
@@ -1206,6 +1262,15 @@ export default function Page() {
             </Turn>
           );
         })}
+        {held.map((turn) => (
+          <HeldTurn
+            key={turn.id}
+            held={turn}
+            busy={loading}
+            onEdit={() => { release(turn); compose(turn.draft); }}
+            onSendAgain={() => void send(turn.draft, null, () => release(turn))}
+          />
+        ))}
       </Transcript>}
     </HootShell>
   );

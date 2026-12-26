@@ -1,17 +1,26 @@
 import type { BoardEvent, Sketch } from "@/lib/inputs/contract";
+import type { FailureNotice } from "@/lib/inputs/failures";
 import { type TurnClock, lastTime, startClock } from "@/lib/inputs/timeline";
 import { createDraftWriter, readDraft } from "./draftStore";
 
-type WorkState = {
+export type BoardDraft = {
   /** The board log as it stands, attached or not. */
   boardEvents: BoardEvent[];
   /** The sketch as of the last Done: what the turn carries. */
   sketch: Sketch | null;
+};
+
+type WorkState = BoardDraft & {
+  /** What Remove took away, while it can still be undone. */
+  removed: BoardDraft | null;
+  /** Why this draft is back in the composer, until its sketch changes. */
+  returned: FailureNotice | null;
   /** The tab has no room for this draft, so a reload would lose its latest part. */
   tooLargeToStore: boolean;
 };
 
-const EMPTY: WorkState = { boardEvents: [], sketch: null, tooLargeToStore: false };
+const NOTHING: BoardDraft = { boardEvents: [], sketch: null };
+const EMPTY: WorkState = { ...NOTHING, removed: null, returned: null, tooLargeToStore: false };
 
 /** The drawn part of the turn being written, and the text that goes with it. A store rather than React state,
  *  so a stroke renders the composer and never the transcript. */
@@ -27,6 +36,18 @@ export const createWorkDraft = () => {
     listeners.forEach((listener) => listener());
   };
 
+  const setBoard = (board: Partial<BoardDraft>) => {
+    change({ ...board, removed: null, returned: null });
+    writer?.schedule();
+  };
+
+  const load = ({ text: nextText, boardEvents, sketch }: BoardDraft & { text: string }, returned: FailureNotice | null = null) => {
+    text.current = nextText;
+    clock = null;
+    setBoard({ boardEvents, sketch });
+    change({ returned });
+  };
+
   return {
     /** The composer's text: it is mirrored here so that it survives the composer. */
     text,
@@ -37,27 +58,27 @@ export const createWorkDraft = () => {
         listeners.delete(listener);
       };
     },
-    setBoard: (board: Partial<Pick<WorkState, "boardEvents" | "sketch">>) => {
-      change(board);
-      writer?.schedule();
+    setBoard,
+    remove: () => {
+      const { boardEvents, sketch } = state;
+      setBoard(NOTHING);
+      change({ removed: { boardEvents, sketch } });
     },
+    undoRemoval: () => {
+      if (state.removed !== null) setBoard(state.removed);
+    },
+    forgetRemoved: () => change({ removed: null }),
     openClock: (): TurnClock => {
       clock ??= startClock(lastTime(state.boardEvents, []));
       return clock;
     },
+    /** Whether the student has begun a draft: text, ink, or a board that was opened. */
+    isBegun: () => clock !== null || state.boardEvents.length > 0 || text.current.trim() !== "",
+    /** Replaces the draft, on a new clock. */
+    load,
     clear: () => {
-      text.current = "";
-      clock = null;
-      change({ boardEvents: [], sketch: null });
+      load({ ...NOTHING, text: "" });
       writer?.flush();
-    },
-    /** Puts back a turn that was not answered, unless the student has begun another. Says whether it did. */
-    restore: (sentText: string, board: Pick<WorkState, "boardEvents" | "sketch">): boolean => {
-      if (clock !== null || state.boardEvents.length > 0 || text.current.trim() !== "") return false;
-      text.current = sentText;
-      change(board);
-      writer?.schedule();
-      return true;
     },
     /** Brings back what the tab kept, then keeps it up to date. Returns the store that `flush`es on leaving. */
     keepIn: (storage: Storage) => {

@@ -1,4 +1,4 @@
-// Work turns, stored drawings, speech and Live. Speech, Live and the sketch image are checked on the mock itself:
+// Work turns, stored drawings, speech and Live. Speech and Live are checked on the mock itself:
 // the app has no proxy for them yet.
 
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ export async function verifyInputs({ mock, api, token, ok, json, sse }) {
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const set = (query) => fetch(`${mock}/__mock/set?${query}`);
   const post = (url, body) => json(url, { method: "POST", headers, body: JSON.stringify(body) });
-  const sketchOf = (chatId, turnId) => fetch(`${mock}/chats/${chatId}/turns/${turnId}/sketch`, { headers });
+  const sketchOf = (chatId, turnId) => fetch(`${api}/chats/${chatId}/turns/${turnId}/sketch`, { headers });
 
   await fetch(`${mock}/__mock/reset`, { method: "POST" });
   await set("speed=0");

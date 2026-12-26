@@ -11,7 +11,7 @@ stub: false
 
 Two extra ways to ask Hoot: draw, speak, or both on one clock, sent together as
 one turn. The whiteboard is on the chat home (`hoot/input-composer`) and its sketch is
-sent with the turn; Hoot's reading, speech and Live are not wired yet. Codes such as
+sent, read and shown with the turn (`hoot/work-turn`); speech and Live are not wired yet. Codes such as
 `TL-3` in these leaves and in test names are the criterion ids of the design spec
 named in the input-modes port plan (`docs/_archive/plans/`).
 

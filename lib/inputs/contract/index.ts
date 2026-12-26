@@ -1,10 +1,10 @@
-export { askEventSchema } from "./askEvents";
+export { askEventSchema, interpretationSchema } from "./askEvents";
 export type { AskErrorCode, AskEvent, Interpretation, Reading } from "./askEvents";
 export { askRequestSchema } from "./askRequest";
-export type { AskRequest, InkItem, SketchImage, SpeechItem, Work } from "./askRequest";
+export type { AskRequest, ConfirmedReading, InkItem, SketchImage, SpeechItem, Work } from "./askRequest";
 export { boardEventSchema } from "./board";
 export type { BoardEvent, InkColor, InkPoint, Shape } from "./board";
-export { chatWorkSchema } from "./chatWork";
+export { chatWorkSchema, SKETCHED_QUESTION } from "./chatWork";
 export type { ChatWork } from "./chatWork";
 export { limits } from "./limits";
 export { liveEventSchema, observeRequestSchema } from "./live";

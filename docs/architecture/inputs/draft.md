@@ -4,6 +4,7 @@ description: The work of the turn being written, kept in the tab
 owns:
   - lib/inputs/draft/draftStore.ts
   - lib/inputs/draft/toRequest.ts
+  - lib/inputs/draft/turnDraft.ts
   - lib/inputs/draft/useWorkDraft.ts
   - lib/inputs/draft/workDraft.ts
 related: [inputs/contract, inputs/timeline, hoot/input-composer, hoot/chat-home-page]
@@ -16,9 +17,12 @@ stub: false
 ## Interface
 - `useWorkDraft()` → `WorkDraft` — one per page, connected to `sessionStorage`; it writes at
   once when the tab is hidden and when the page is left.
-- `WorkDraft`: `read()` / `subscribe()` (`boardEvents`, `sketch`, `tooLargeToStore`),
-  `setBoard()`, `openClock()`, `clear()`, `restore()` (a turn that was not answered), and `text`, the ref the `Composer` mirrors its text into.
-- `sketchToWork(sketch)` — the `work` of the request, null with too many shapes to send.
+- `WorkDraft`: `read()` / `subscribe()` (`boardEvents`, `sketch`, `removed`, `returned`,
+  `tooLargeToStore`), `setBoard()`, `remove()` / `undoRemoval()` / `forgetRemoved()`, `openClock()`,
+  `isBegun()`, `load(draft, returned?)`, `clear()`, and `text`, the ref the `Composer` mirrors its
+  text into.
+- `TurnDraft` — a whole turn: text, photos, sketch and log. `isEmptyDraft(draft)`.
+- `sketchToWork(sketch, confirmed)` — the `work` of the request, null with too many shapes to send.
 - `draftStore.ts` — the stored shape `{ text, boardEvents }` under `hoot_work_draft_v1`.
 
 ## Invariants & gotchas
@@ -32,6 +36,7 @@ stub: false
   comes back too.
 - When storage is full the last copy that fitted stays, the student is told, and nothing more is
   written until the draft is cleared.
-- `restore()` refuses once another draft was begun: text, ink, or a board that was opened.
+- `isBegun()` is true with text, ink, or a board that was opened: a failed turn must not replace it.
+- `load()` starts a new clock. Any change of the board drops `removed` and `returned`.
 - `clear()` is for sign-out and for a turn that was sent. Removing the sketch keeps the text.
 - The clock starts with the first opening of the board and resumes after a reload at the last event.

@@ -43,7 +43,7 @@ stub: false
   close the platform makes; a stroke in progress is reported to `onEvents` first.
 
 ## Parts
-- `BoardDialog` + `useModalDialog` — native modal `<dialog>`: the whole viewport, or a window
+- `BoardDialog` (`onScrimPress?`: a press outside; the sent sketch's viewer uses it) + `useModalDialog` — native modal `<dialog>`: the whole viewport, or a window
   inset 24 px at ≥1024 px with a fine pointer; `layout="card"` for the shortcuts over it.
   `ui/Sheet` does not fit: it becomes an in-layout rail at 1200 px and closes on Escape.
 - `BoardTopBar` — Cancel, More, Done ("Update" with a sketch attached).

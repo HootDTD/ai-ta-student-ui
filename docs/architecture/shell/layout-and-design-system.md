@@ -51,7 +51,7 @@ Surface/feature stylesheets are owned by their leaves: `primitives.css`
 (shared-ui/ui-primitives), `owl.css` (shared-ui/owl), `waits.css`
 (shared-ui/wait-line), `prose.css` + `math.css` (shared-ui/math-markdown),
 `composer.css` (shared-ui/chat-kit), `whiteboard.css`
-(inputs/whiteboard-chrome), `auth.css` (shared-ui/entry-chrome),
+(inputs/whiteboard-chrome), `inputs.css` (hoot/work-turn), `auth.css` (shared-ui/entry-chrome),
 `hoot.css` (hoot/chat-shell), `report-viewer.css` (hoot/report-viewer-page),
 `source-viewer.css` (shared-ui/citation-chip),
 `apollo-session.css` (apollo/chat-dock), `apollo-report.css`

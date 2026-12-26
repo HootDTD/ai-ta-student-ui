@@ -25,6 +25,7 @@
     "app/api/ask/route.ts": "hoot/qa-proxies",
     "app/api/ask/stream/route.ts": "hoot/qa-proxies",
     "app/api/chats/[chat_id]/route.ts": "hoot/qa-proxies",
+    "app/api/chats/[chat_id]/turns/[turn_id]/sketch/route.ts": "hoot/qa-proxies",
     "app/api/chats/route.ts": "hoot/qa-proxies",
     "app/api/classes/route.ts": "hoot/qa-proxies",
     "app/api/invite-links/redeem/[code]/route.ts": "hoot/enrollment-proxies",
@@ -59,6 +60,7 @@
     "app/styles/base.css": "shell/layout-and-design-system",
     "app/styles/composer.css": "shared-ui/chat-kit",
     "app/styles/hoot.css": "hoot/chat-shell",
+    "app/styles/inputs.css": "hoot/work-turn",
     "app/styles/math.css": "shared-ui/math-markdown",
     "app/styles/motion.css": "shell/layout-and-design-system",
     "app/styles/owl.css": "shared-ui/owl",
@@ -102,20 +104,29 @@
     "components/chat/SourceNotes.tsx": "shared-ui/chat-kit",
     "components/chat/Transcript.tsx": "shared-ui/chat-kit",
     "components/chat/Turn.tsx": "shared-ui/chat-kit",
+    "components/hoot/HeldTurn.tsx": "hoot/work-turn",
     "components/hoot/HootChats.tsx": "hoot/chat-shell",
     "components/hoot/HootComposer.tsx": "hoot/input-composer",
     "components/hoot/HootCourses.tsx": "hoot/chat-shell",
     "components/hoot/HootHistoryRail.tsx": "hoot/chat-shell",
     "components/hoot/HootShell.tsx": "hoot/chat-shell",
     "components/hoot/HootThinking.tsx": "hoot/chat-shell",
-    "components/hoot/SentWork.tsx": "hoot/input-composer",
+    "components/hoot/ReadingCard.tsx": "hoot/work-turn",
+    "components/hoot/ReadingCorrection.tsx": "hoot/work-turn",
+    "components/hoot/ReadingLine.tsx": "hoot/work-turn",
+    "components/hoot/ReadingText.tsx": "hoot/work-turn",
+    "components/hoot/SentSketch.tsx": "hoot/work-turn",
+    "components/hoot/SentWork.tsx": "hoot/work-turn",
     "components/hoot/SignInForm.tsx": "shared-ui/entry-chrome",
     "components/hoot/SketchButton.tsx": "hoot/input-composer",
     "components/hoot/SketchNotices.tsx": "hoot/input-composer",
     "components/hoot/SketchTile.tsx": "hoot/input-composer",
+    "components/hoot/TurnImages.tsx": "hoot/work-turn",
     "components/hoot/loadBoard.ts": "hoot/input-composer",
+    "components/hoot/useCorrection.ts": "hoot/work-turn",
     "components/hoot/useSketch.ts": "hoot/input-composer",
     "components/hoot/useSketchPicture.ts": "hoot/input-composer",
+    "components/hoot/useStoredSketch.ts": "hoot/work-turn",
     "components/owl/Owl.tsx": "shared-ui/owl",
     "components/owl/OwlFilterDefs.tsx": "shared-ui/owl",
     "components/owl/owlFrames.ts": "shared-ui/owl",
@@ -190,6 +201,7 @@
     "lib/apollo/tutorStream.ts": "apollo/tutor-chat",
     "lib/apollo/tutorTurn.ts": "apollo/tutor-chat",
     "lib/chat/enterKey.ts": "shared-ui/chat-kit",
+    "lib/chat/messages.ts": "hoot/work-turn",
     "lib/flags.ts": "shell/feature-flags",
     "lib/focusHeading.ts": "apollo/browse",
     "lib/inputs/contract/askEvents.ts": "inputs/contract",
@@ -212,8 +224,11 @@
     "lib/inputs/dom/useObjectUrl.ts": "inputs/dom-helpers",
     "lib/inputs/draft/draftStore.ts": "inputs/draft",
     "lib/inputs/draft/toRequest.ts": "inputs/draft",
+    "lib/inputs/draft/turnDraft.ts": "inputs/draft",
     "lib/inputs/draft/useWorkDraft.ts": "inputs/draft",
     "lib/inputs/draft/workDraft.ts": "inputs/draft",
+    "lib/inputs/failures.ts": "hoot/work-turn",
+    "lib/inputs/spokenDuration.ts": "hoot/work-turn",
     "lib/inputs/timeline/bounds.ts": "inputs/timeline",
     "lib/inputs/timeline/clock.ts": "inputs/timeline",
     "lib/inputs/timeline/continueSketch.ts": "inputs/timeline",
@@ -518,10 +533,9 @@
     "hoot/input-composer": {
       "path": "docs/architecture/hoot/input-composer.md",
       "kind": "leaf",
-      "description": "The chat home composer - shared Composer plus the whiteboard, its tile and the sent sketch",
+      "description": "The chat home composer - shared Composer plus the whiteboard and its tile",
       "owns": [
         "components/hoot/HootComposer.tsx",
-        "components/hoot/SentWork.tsx",
         "components/hoot/SketchButton.tsx",
         "components/hoot/SketchNotices.tsx",
         "components/hoot/SketchTile.tsx",
@@ -541,12 +555,13 @@
     "hoot/qa-proxies": {
       "path": "docs/architecture/hoot/qa-proxies.md",
       "kind": "leaf",
-      "description": "8 ask/chats/classes/materials proxies",
+      "description": "9 ask/chats/classes/materials proxies",
       "owns": [
         "app/api/ask/route.ts",
         "app/api/ask/stream/route.ts",
         "app/api/chats/route.ts",
         "app/api/chats/[chat_id]/route.ts",
+        "app/api/chats/[chat_id]/turns/[turn_id]/sketch/route.ts",
         "app/api/classes/route.ts",
         "app/api/my-classes/route.ts",
         "app/api/materials/file-url/route.ts",
@@ -569,6 +584,27 @@
       "owns": [
         "app/report/[id]/page.tsx",
         "app/styles/report-viewer.css"
+      ]
+    },
+    "hoot/work-turn": {
+      "path": "docs/architecture/hoot/work-turn.md",
+      "kind": "leaf",
+      "description": "A turn with a sketch or speech in the transcript - sent card, reading and corrections, failures and held drafts, reload",
+      "owns": [
+        "app/styles/inputs.css",
+        "components/hoot/HeldTurn.tsx",
+        "components/hoot/ReadingCard.tsx",
+        "components/hoot/ReadingCorrection.tsx",
+        "components/hoot/ReadingLine.tsx",
+        "components/hoot/ReadingText.tsx",
+        "components/hoot/SentSketch.tsx",
+        "components/hoot/SentWork.tsx",
+        "components/hoot/TurnImages.tsx",
+        "components/hoot/useCorrection.ts",
+        "components/hoot/useStoredSketch.ts",
+        "lib/chat/messages.ts",
+        "lib/inputs/failures.ts",
+        "lib/inputs/spokenDuration.ts"
       ]
     },
     "inputs/_index": {
@@ -616,6 +652,7 @@
       "owns": [
         "lib/inputs/draft/draftStore.ts",
         "lib/inputs/draft/toRequest.ts",
+        "lib/inputs/draft/turnDraft.ts",
         "lib/inputs/draft/useWorkDraft.ts",
         "lib/inputs/draft/workDraft.ts"
       ]
@@ -977,7 +1014,8 @@
         "hoot/join-page",
         "hoot/qa-proxies",
         "hoot/report-proxies",
-        "hoot/report-viewer-page"
+        "hoot/report-viewer-page",
+        "hoot/work-turn"
       ]
     },
     "inputs/_index": {

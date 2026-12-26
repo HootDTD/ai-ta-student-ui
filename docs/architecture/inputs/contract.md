@@ -28,7 +28,7 @@ parsed here where it enters the app and trusted afterwards. No React, no request
 - `askEventSchema` — any event of the answer stream. `Interpretation` is a
   `Reading` plus `saved` (false: answered, but the drawing was not stored).
 - `chatWorkSchema` — `work` on a user turn of `GET /api/chats/{chat_id}`; the
-  image itself has its own endpoint.
+  image itself has its own endpoint. `SKETCHED_QUESTION` is the text stored for a turn without any.
 - `speechStatusSchema`, `speechTokenRequestSchema`, `speechTokenSchema`.
 - `observeRequestSchema`, `liveEventSchema` (`reaction`, `quiet`, `error`).
 - `boardEventSchema`, `segmentSchema`, `phraseRangeSchema` — a draft restored

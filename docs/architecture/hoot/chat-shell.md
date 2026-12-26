@@ -52,8 +52,8 @@ state, SSE handling and handlers.
   then one group per course (course order, API order within) of hairline rows
   (title + relative time). Search keeps the grouping; courses with no match
   drop out. No delete here (the rail has it).
-- **`HootThinking({ message, stages })`** — `aria-hidden` wait body: rolling
-  sentence (`...` → `…`) + `StageTrail`. `HOOT_STAGE_WORDS` maps SSE
+- **`HootThinking({ message, stages, work? })`** — `aria-hidden` wait body: rolling
+  sentence (`...` → `…`) + `StageTrail`; with `work`, "Still working" after 20 s. `HOOT_STAGE_WORDS` maps SSE
   `status.stage` → trail word (understanding →
   "Reading your work", vision → "Reading images", retrieving →
   "Searching", analyzing → "Analyzing", formatting → "Preparing"); unknown

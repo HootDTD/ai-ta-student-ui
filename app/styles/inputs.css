@@ -1,0 +1,47 @@
+/* Work turns in the transcript: the sent sketch, what Hoot read, turns that are not in the chat. Components layer. */
+.turn__actions { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+.turn__failure { margin: 12px 0 0; color: var(--danger-ink); }
+.turn__actions .link[aria-disabled="true"] { color: var(--muted); border-bottom-color: transparent; cursor: default; }
+.turn__unsaved { margin-top: 16px; }
+.hoot-empty__action { margin-top: 24px; }
+
+/* The sketch in a sent turn, and full size */
+.sent-sketch { position: relative; display: block; min-width: 72px; min-height: 72px; max-height: 288px; margin-block: 4px 12px; border: 1px solid var(--border); background: var(--bg-panel); transition: border-color var(--dur-swap) var(--ease); }
+.sent-sketch:hover:not(:disabled) { border-color: var(--text); }
+.sent-sketch__picture { object-fit: contain; }
+.sent-work__spoken { margin: 0 0 8px; }
+.sketch-viewer { display: flex; flex-direction: column; align-items: flex-end; width: 100%; height: 100%; padding: 8px; background: var(--bg-panel); }
+.sketch-viewer__frame { position: relative; flex: 1; align-self: stretch; min-height: 0; margin: 8px; }
+.sketch-viewer__frame > .sent-sketch__picture { margin: auto; }
+
+/* What Hoot read: the pull-quote rule, above the answer. 16px keeps iOS from zooming into the field. */
+.reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 20px; padding-left: 20px; border-left: 1px solid var(--border); font: 400 16px/1.5 var(--sans); }
+.reading p, .reading ul { margin: 0; padding: 0; list-style: none; }
+.reading .plain { font: inherit; max-width: none; }
+.reading__text { display: block; margin-block: -4px; padding-block: 4px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.reading .disclosure__summary { justify-content: flex-start; align-items: center; gap: 8px; width: auto; padding-inline: 10px; font: 400 15px/1.4 var(--sans); letter-spacing: 0; color: var(--muted); }
+.reading .disclosure__summary:hover, .reading .disclosure[data-open="true"] .disclosure__summary { color: var(--text); }
+.reading .disclosure__summary:focus-visible { outline-offset: -2px; }
+.reading .disclosure { margin-inline: -10px; }   /* the panel clips, so the room for a line's own padding is inside it */
+.reading__details { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0 10px 4px; }
+.reading__details .notice { font: inherit; grid-template-columns: minmax(0, 1fr); }
+.reading__details .turn__actions { margin: 0 0 8px; }
+.reading__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; }
+.reading__line > .reading__text { max-width: 100%; }
+
+/* A line to correct, and its field in the same place */
+.reading .reading__lines { margin-inline: -10px; }
+.reading-line, .reading-line__preview { padding: 10px; }
+.reading-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; cursor: text; transition: background-color var(--dur-swap) var(--ease); }
+.reading-line:hover { background: var(--bg-soft); }
+.reading-line:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.reading-line__scroller { flex: 1 0 auto; max-width: 100%; margin-block: -10px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.reading-line__text { position: relative; display: flex; width: fit-content; min-width: 100%; padding-block: 10px; }
+.reading-line__text > button { position: absolute; inset: 0; outline: none; cursor: text; }
+.reading-line__removed { color: var(--muted); }
+.reading-line__grow { display: grid; }
+.reading-line__grow::after { content: attr(data-text) " "; visibility: hidden; white-space: pre-wrap; }
+.reading-line__grow::after, .reading-line__grow > textarea { grid-area: 1 / 1; min-width: 0; padding: 10px; font: inherit; overflow-wrap: anywhere; }
+.reading-line__grow > textarea { resize: none; overflow: hidden; background: var(--bg-panel); color: var(--text); outline: 1px solid var(--line-strong); outline-offset: -1px; }
+.reading-line__grow > textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (pointer: coarse) { .reading-line, .reading-line__preview, .reading-line__grow::after, .reading-line__grow > textarea { padding-block: 12px; } }
