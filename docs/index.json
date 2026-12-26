@@ -1,8 +1,8 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-25",
-  "repo": "ai-ta-student-ui-stages-fix4",
+  "generated_at": "2026-12-26",
+  "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
     ".github/workflows/ci.yml": "shell/build-config",
@@ -149,6 +149,23 @@
     "lib/chat/enterKey.ts": "shared-ui/chat-kit",
     "lib/flags.ts": "shell/feature-flags",
     "lib/focusHeading.ts": "apollo/browse",
+    "lib/inputs/contract/askEvents.ts": "inputs/contract",
+    "lib/inputs/contract/askRequest.ts": "inputs/contract",
+    "lib/inputs/contract/board.ts": "inputs/contract",
+    "lib/inputs/contract/chatWork.ts": "inputs/contract",
+    "lib/inputs/contract/index.ts": "inputs/contract",
+    "lib/inputs/contract/limits.ts": "inputs/contract",
+    "lib/inputs/contract/live.ts": "inputs/contract",
+    "lib/inputs/contract/phrases.ts": "inputs/contract",
+    "lib/inputs/contract/sketch.ts": "inputs/contract",
+    "lib/inputs/contract/speech.ts": "inputs/contract",
+    "lib/inputs/timeline/bounds.ts": "inputs/timeline",
+    "lib/inputs/timeline/clock.ts": "inputs/timeline",
+    "lib/inputs/timeline/continueSketch.ts": "inputs/timeline",
+    "lib/inputs/timeline/index.ts": "inputs/timeline",
+    "lib/inputs/timeline/log.ts": "inputs/timeline",
+    "lib/inputs/timeline/mergeSpeech.ts": "inputs/timeline",
+    "lib/inputs/timeline/toWork.ts": "inputs/timeline",
     "lib/motion.ts": "shell/layout-and-design-system",
     "lib/source/highlight.ts": "shared-ui/citation-chip",
     "lib/source/section.ts": "shared-ui/section-viewer",
@@ -159,8 +176,10 @@
     "lib/text/preprocess.ts": "shared-ui/text-preprocessing",
     "next.config.ts": "shell/build-config",
     "package.json": "shell/build-config",
+    "playwright.config.ts": "shell/build-config",
     "postcss.config.mjs": "shell/build-config",
-    "tsconfig.json": "shell/build-config"
+    "tsconfig.json": "shell/build-config",
+    "vitest.config.mts": "shell/build-config"
   },
   "docs": {
     "ai-ta-student-ui/_overview": {
@@ -456,6 +475,43 @@
         "app/styles/report-viewer.css"
       ]
     },
+    "inputs/_index": {
+      "path": "docs/architecture/inputs/_index.md",
+      "kind": "router",
+      "description": "Whiteboard, speech and Live inputs router",
+      "owns": []
+    },
+    "inputs/contract": {
+      "path": "docs/architecture/inputs/contract.md",
+      "kind": "leaf",
+      "description": "Zod schemas and types for work turns, speech, Live and the board log",
+      "owns": [
+        "lib/inputs/contract/askEvents.ts",
+        "lib/inputs/contract/askRequest.ts",
+        "lib/inputs/contract/board.ts",
+        "lib/inputs/contract/chatWork.ts",
+        "lib/inputs/contract/index.ts",
+        "lib/inputs/contract/limits.ts",
+        "lib/inputs/contract/live.ts",
+        "lib/inputs/contract/phrases.ts",
+        "lib/inputs/contract/sketch.ts",
+        "lib/inputs/contract/speech.ts"
+      ]
+    },
+    "inputs/timeline": {
+      "path": "docs/architecture/inputs/timeline.md",
+      "kind": "leaf",
+      "description": "Turn clock, append-only board log and its reduction to the wire",
+      "owns": [
+        "lib/inputs/timeline/bounds.ts",
+        "lib/inputs/timeline/clock.ts",
+        "lib/inputs/timeline/continueSketch.ts",
+        "lib/inputs/timeline/index.ts",
+        "lib/inputs/timeline/log.ts",
+        "lib/inputs/timeline/mergeSpeech.ts",
+        "lib/inputs/timeline/toWork.ts"
+      ]
+    },
     "shared-ui/_index": {
       "path": "docs/architecture/shared-ui/_index.md",
       "kind": "router",
@@ -605,13 +661,15 @@
     "shell/build-config": {
       "path": "docs/architecture/shell/build-config.md",
       "kind": "leaf",
-      "description": "package/next/tsconfig/eslint/postcss/ci.yml",
+      "description": "package/next/tsconfig/eslint/postcss/vitest/playwright/ci.yml",
       "owns": [
         "package.json",
         "next.config.ts",
         "tsconfig.json",
         "eslint.config.mjs",
         "postcss.config.mjs",
+        "vitest.config.mts",
+        "playwright.config.ts",
         ".github/workflows/ci.yml"
       ]
     },
@@ -701,6 +759,13 @@
         "hoot/qa-proxies",
         "hoot/report-proxies",
         "hoot/report-viewer-page"
+      ]
+    },
+    "inputs/_index": {
+      "path": "docs/architecture/inputs/_index.md",
+      "children": [
+        "inputs/contract",
+        "inputs/timeline"
       ]
     },
     "shared-ui/_index": {

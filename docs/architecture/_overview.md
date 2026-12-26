@@ -3,7 +3,7 @@ doc: ai-ta-student-ui/_overview
 description: Root router (client-only auth, /api proxies)
 owns: []
 related: []
-last_verified: 2026-12-06
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -23,6 +23,7 @@ leaf docs. Resolve any source file to its owning doc via `docs/index.json`.
 | shell | [shell/_index.md](shell/_index.md) | build/CI config, root layout + design system, theme + motion, top-bar chrome, auth client, session refresh, feature flags |
 | shared-ui | [shared-ui/_index.md](shared-ui/_index.md) | UI primitives, owl, wait line, chat kit, entry chrome, the text renderer |
 | hoot | [hoot/_index.md](hoot/_index.md) | RAG chat home, join, report viewer + their `/api` proxies |
+| inputs | [inputs/_index.md](inputs/_index.md) | whiteboard, speech and Live: wire contract and timeline |
 | apollo | [apollo/_index.md](apollo/_index.md) | teach-back pages, components, API client + proxies |
 
 ## Cross-cutting invariants

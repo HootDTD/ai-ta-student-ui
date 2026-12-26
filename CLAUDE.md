@@ -19,6 +19,7 @@ globs in its frontmatter and is the authority on those files. Start at
 - `docs/architecture/shell/_index.md` — build/CI config, root layout + design system (fonts, tokens, `app/styles/*`), theme + motion, top-bar chrome, auth client, session refresh, feature flags, SSE reader
 - `docs/architecture/shared-ui/_index.md` — UI primitives, owl, wait line, chat kit, entry chrome, `MathMarkdown` + `lib/text/*`
 - `docs/architecture/hoot/_index.md` — chat home, Hoot shell pieces, join flow, report viewer, Hoot `/api` proxies
+- `docs/architecture/inputs/_index.md` — whiteboard, speech and Live: wire contract, timeline
 - `docs/architecture/apollo/_index.md` — Apollo session, browse, report, KG, progress, API client, Apollo `/api` proxies
 
 `docs/index.json` maps every owned file to its doc.
@@ -40,6 +41,8 @@ Backend must be running on :8000 (see `../ai-ta-backend/CLAUDE.md`), or use
 the dependency-free mock backend instead: `scripts/dev/mock/README.md`.
 
 ```bash
-node --test scripts/dev/tests/   # renderer tests (the only automated tests)
+npm run typecheck && npm test    # types; unit tests beside the code in lib/
+npm run e2e                      # Playwright (Chromium): builds the app, runs it on the mock backend
+node --test scripts/dev/tests/*.test.mjs   # renderer and Apollo helper tests (not in CI)
 python3 scripts/docs/check_owns_coverage.py --check-size   # docs lint (CI job `docs`)
 ```
