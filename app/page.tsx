@@ -1269,6 +1269,7 @@ export default function Page() {
             busy={loading}
             onEdit={() => { release(turn); compose(turn.draft); }}
             onSendAgain={() => void send(turn.draft, null, () => release(turn))}
+            onDelete={() => { release(turn); sketchRef.current?.focusComposer(); }}
           />
         ))}
       </Transcript>}

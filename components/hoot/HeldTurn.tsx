@@ -8,9 +8,9 @@ import { TurnImages } from "./TurnImages";
 /** A turn that is not in the chat: one that failed after another was begun, or a draft set aside for one. */
 export type Held = { id: string; draft: TurnDraft; failure: FailureNotice | null };
 
-type HeldTurnProps = { held: Held; busy: boolean; onEdit: () => void; onSendAgain: () => void };
+type HeldTurnProps = { held: Held; busy: boolean; onEdit: () => void; onSendAgain: () => void; onDelete: () => void };
 
-export function HeldTurn({ held: { draft: { text, attachments, sketch, boardEvents }, failure }, busy, onEdit, onSendAgain }: HeldTurnProps) {
+export function HeldTurn({ held: { draft: { text, attachments, sketch, boardEvents }, failure }, busy, onEdit, onSendAgain, onDelete }: HeldTurnProps) {
   return (
     <Turn speaker="student" label={failure === null ? "Unsent draft" : "Not sent"}>
       <SentWork work={{ sketch: sketch && sketch.display, speech: [] }} />
@@ -21,6 +21,7 @@ export function HeldTurn({ held: { draft: { text, attachments, sketch, boardEven
       <div className="turn__actions">
         <button type="button" className="link link--ui link--strong" onClick={onEdit}>{failure === null ? "Restore" : "Edit"}</button>
         {failure?.canResend && <button type="button" className="link link--ui" aria-disabled={busy} onClick={onSendAgain}>Send again</button>}
+        <button type="button" className="link link--ui" onClick={onDelete}>Delete</button>
       </div>
     </Turn>
   );

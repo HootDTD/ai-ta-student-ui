@@ -22,7 +22,8 @@ with **Sketch** in `extraActions`, the tile in `trayLead`, `sendable` while a sk
 attached and `work.text` as `draftStore`; above it the notices, beside it the board.
 
 **`SketchHandle`** (`sketchRef`) — `open(opener)` opens the board for the empty state and Continue
-sketch; `focusDraft()` moves focus to a draft the page has put into the composer.
+sketch; `focusDraft()` moves focus to a draft the page has put into the composer; `focusComposer()` brings it
+back without raising the on-screen keyboard.
 
 ## Data flow
 1. Sketch, or the tile, loads the board chunk (`loadBoard`) and opens `Board` on the draft's log.

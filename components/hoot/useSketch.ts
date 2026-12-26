@@ -16,6 +16,8 @@ export type SketchHandle = {
   open: (opener: HTMLElement) => Promise<void>;
   /** Focus where writing goes on after a draft was put into the composer. */
   focusDraft: () => void;
+  /** Focus back in the composer, without raising the on-screen keyboard. */
+  focusComposer: () => void;
 };
 
 /** "Continue sketch" opened the board, and nothing was drawn on it since. */
@@ -67,7 +69,7 @@ export function useSketch(ref: Ref<SketchHandle>, work: WorkDraft, composerRef: 
     setBoard({ Board: loaded.Board, opening: openings.current, clock: work.openClock() });
   };
 
-  useImperativeHandle(ref, () => ({ open, focusDraft }));
+  useImperativeHandle(ref, () => ({ open, focusDraft, focusComposer: () => focusAfter(buttonRef) }));
 
   return {
     board,

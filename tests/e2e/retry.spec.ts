@@ -132,6 +132,25 @@ test("C-6: a turn that fails behind another draft stays as a card, and Edit sets
   await expect(tile(page)).toHaveCount(0);
 });
 
+test("a card can be deleted: the failed turn, and a draft that was set aside", async ({ page }) => {
+  await failBehindAnotherDraft(page);
+  await button(page, "Edit").click();
+  await expect(studentTurn(page)).toHaveText([/^Unsent draft/]);
+  await button(page, "Delete").click();
+  await expect(studentTurn(page)).toHaveCount(0);
+  await expect(question(page)).toBeFocused();
+  await expect(question(page)).toHaveValue("Why does it slide? /unreadable");
+  await expect(tile(page)).toBeVisible();
+
+  await setMock("speed=1");
+  await pressSend(page);
+  await question(page).fill("Something else");
+  await expect(studentTurn(page)).toHaveText([/^Not sent/]);
+  await button(page, "Delete").click();
+  await expect(studentTurn(page)).toHaveCount(0);
+  await expect(question(page)).toHaveValue("Something else");
+});
+
 test("C-6: Send again on the card sends the failed turn and leaves the new draft alone", async ({ page }) => {
   await failBehindAnotherDraft(page);
   const { question: asked, work } = await requestOf(page, () => button(page, "Send again").click());
