@@ -18,7 +18,7 @@ const MIC = /^(Talk|Stop recording)$/;
 export const composer = (page: Page) => page.locator(".composer");
 export const mic = (page: Page) => composer(page).getByRole("button", { name: MIC });
 export const boardMic = (page: Page) => board(page).getByRole("button", { name: MIC });
-export const voiceStatus = (page: Page) => composer(page).getByRole("status");
+export const voiceStatus = (page: Page) => composer(page).locator(".voice").getByRole("status");
 export const notice = (page: Page) => page.getByRole("dialog", { name: "Talk through your work" });
 export const transcript = (page: Page) => page.locator(".board-transcript");
 
@@ -51,7 +51,7 @@ async function watch(page: Page, processing: MediaTrackConstraints) {
       }
     };
     const record = () => {
-      for (const region of document.querySelectorAll<HTMLElement>(".composer [role=status], [role=alert], [aria-live=assertive]")) {
+      for (const region of document.querySelectorAll<HTMLElement>(".voice [role=status], [role=alert], [aria-live=assertive]")) {
         const text = region.innerText.trim();
         if (text !== "" && window.announced.at(-1) !== text) window.announced.push(text);
       }

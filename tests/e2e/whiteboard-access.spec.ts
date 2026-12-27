@@ -32,7 +32,7 @@ test.describe("sizes (W-30)", () => {
             return boxes.length;
           };
           await openBoard(page);
-          expect(await measure(board(page))).toBe((width < 560 ? 12 : 14) + (touch ? 0 : 1));
+          expect(await measure(board(page))).toBe((width < 560 ? 13 : 15) + (touch ? 0 : 1));
           for (const [name, count] of [["Colour", 10], ["More", 5]] as const) {
             await button(page, name).click();
             const popover = group(page, name).first();
@@ -59,17 +59,17 @@ test.describe("accessibility", () => {
     await sketchButton(page).press("Enter");
     await expect(canvas(page)).toBeFocused();
     const seen = new Set<string>();
-    for (let press = 0; press < 9; press += 1) {
+    for (let press = 0; press < 10; press += 1) {
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus:not(dialog *)")).toHaveCount(0);
       const focused = page.locator("dialog button:focus");
       if ((await focused.count()) === 0) continue;
-      seen.add((await focused.getAttribute("aria-label")) ?? (await focused.innerText()).toLowerCase());
+      seen.add((await focused.getAttribute("aria-label")) ?? (await focused.textContent())!.toLowerCase());
       const rings = await focused.evaluate((control) =>
         [control, ...control.children].filter((element) => getComputedStyle(element).outline === "2px solid rgb(26, 22, 18)").length);
       expect(rings).toBe(1);
     }
-    expect([...seen].sort()).toEqual(["100%, zoom to fit", "More", "Pen", "Talk", "cancel", "done"]);
+    expect([...seen].sort()).toEqual(["100%, zoom to fit", "More", "Pen", "Talk", "cancel", "done", "hoot: not following"]);
     await button(page, "Cancel").press("Enter");
     await expect(sketchButton(page)).toBeFocused();
   });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chip } from "./support/live";
 import { button, expectShapes, readLog, seedDraft, sketchButton } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { FORTY_SHAPES } from "./support/shapes";
@@ -9,7 +10,7 @@ import {
 test.beforeEach(resetMock);
 
 test.describe("the top bar (W-3)", () => {
-  test("holds only Cancel, More and Done, on one line at every width, and Undo and Redo on a phone", async ({ page }) => {
+  test("holds only Cancel, Hoot's chip, More and Done, on one line at every width; on a phone Undo and Redo stand in for the chip", async ({ page }) => {
     await openBoard(page);
     const bar = page.getByRole("button", { name: "Cancel", exact: true }).locator("xpath=../..");
     for (let width = 320; width <= 1_440; width += 20) {
@@ -17,8 +18,8 @@ test.describe("the top bar (W-3)", () => {
       await page.setViewportSize({ width, height: 900 });
       await expect(strip(page).getByRole("button", { name: "Undo" })).toHaveCount(isPhone ? 0 : 1);
       await expect.poll(async () => Math.round((await boxOf(canvas(page))).width)).toBe(width < 1_024 ? width : width - 48);
-      await expect(bar).toHaveText("CancelDone");
-      await expect(bar.getByRole("button")).toHaveCount(isPhone ? 5 : 3);
+      await expect(bar).toHaveText(isPhone ? "CancelDone" : "CancelHoot: Not followingDone");
+      await expect(bar.getByRole("button")).toHaveCount(isPhone ? 5 : 4);
 
       const [window, row] = [await boxOf(board(page)), await boxOf(bar)];
       const [cancel, more, done] = [await boxOf(button(page, "Cancel")), await boxOf(button(page, "More")), await boxOf(button(page, "Done"))];
@@ -27,6 +28,7 @@ test.describe("the top bar (W-3)", () => {
       expect(row.x + row.width - done.x - done.width, `${width} px`).toBeCloseTo(12, 0);
       expect(done.x - more.x - more.width, `${width} px`).toBeCloseTo(isPhone ? 0 : 8, 0);
       expect(more.x, `${width} px`).toBeGreaterThan(cancel.x + cancel.width);
+      if (!isPhone) expect((await boxOf(chip(page))).x, `${width} px`).toBeGreaterThan(cancel.x + cancel.width);
       expect(row.width, `${width} px`).toBeLessThanOrEqual(window.width);
     }
   });

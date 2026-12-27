@@ -318,7 +318,7 @@ test.describe("layout", () => {
       await openSketch(page);
       await boardMic(page).click();
       await button(page, "Use voice").click();
-      await expect(board(page).getByRole("status")).toHaveText(/left$|Paused because/);
+      await expect(board(page).locator(".board-speech").getByRole("status")).toHaveText(/left$|Paused because/);
       const [paper, bar, talk] = [await boxOf(canvas(page)), await boxOf(board(page).locator(".voice-bar")), await boxOf(boardMic(page))];
       expect(talk.x + talk.width).toBe(paper.width - 12);
       expect(bar.x).toBe(12);

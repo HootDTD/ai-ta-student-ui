@@ -140,9 +140,9 @@ test.describe("the selection bar (W-35)", () => {
     test("does not offer to change a shape the student cannot see", async ({ page }) => {
       await openBoard(page);
       await page.keyboard.press("r");
-      await drawWithFinger(page, [100, 90], [250, 150]);
+      await drawWithFinger(page, [100, 142], [250, 202]);
       await page.keyboard.press("v");
-      await page.touchscreen.tap(100, 120);
+      await page.touchscreen.tap(100, 172);
       await expect(bar(page)).toBeVisible();
       await page.setViewportSize({ width: 844, height: 390 });
       await expect(bar(page)).toBeHidden();

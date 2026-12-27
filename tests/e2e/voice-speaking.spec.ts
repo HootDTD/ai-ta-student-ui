@@ -55,7 +55,7 @@ test("Stop leaves the bar in place until finishing takes noticeably long (V-3, V
   await listen(page);
   await expect(composer(page).getByText("So this block")).toBeVisible();
   const layout = () => page.evaluate(() => ({
-    status: document.querySelector(".composer [role=status]")?.textContent,
+    status: document.querySelector(".voice [role=status]")?.textContent,
     lefts: [...document.querySelectorAll(".composer canvas, .composer [role=timer]")].map((element) => element.getBoundingClientRect().x),
   }));
   const before = await layout();
