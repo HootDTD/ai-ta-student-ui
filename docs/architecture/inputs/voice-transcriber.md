@@ -14,7 +14,7 @@ owns:
   - lib/voice/voiceSession.ts
   - lib/voice/voiceState.ts
 related: [inputs/voice-capture, inputs/voice-ui, inputs/contract, hoot/input-proxies]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -28,7 +28,8 @@ Audio goes straight from the browser to the provider (`wss://api.openai.com/v1/r
   `start`, `pause`, `hide`, `stop`, `reset`. `stop` releases the microphone at once and resolves
   `complete`, or `incomplete` after 4 s; it is safe in any state and twice. `reset` ends the turn:
   outstanding words are dropped and the ten minutes come back.
-- `VoiceState` — what the student is told; `isSessionOpen(state)`.
+- `VoiceState` — what the student is told; `isSessionOpen(state)`; `isRecording(state)`: the microphone is live.
+  `requesting` ends with the permission; `connecting` covers the loading of the audio code.
 - `useSpeechAvailable(signedIn)` — asks `/api/speech/status` once per sign-in. No answer, no Talk.
 - `requestSpeechToken(courseId, signal)` — a token, or `unavailable`, `busy`, `connection_lost`.
 
@@ -39,6 +40,7 @@ Audio goes straight from the browser to the provider (`wss://api.openai.com/v1/r
 3. `onPhrase` gets `{ id, t0, t1, text }` on the turn's clock. Deltas are the caption only.
 
 ## Invariants & gotchas
+- `pause` does nothing until audio arrives: before that there is only Stop.
 - **An error, a failed phrase or a malformed event replaces the connection** and resends everything not
   final: one path for every failure, nothing lost silently. Four retries, 1 to 8 s apart, counted from
   the last final phrase. After that the audio stays queued for the next `start` or `stop`.

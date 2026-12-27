@@ -4,7 +4,7 @@ import { createMicrophone } from "./microphone";
 import type { RecordedChunk } from "./recording";
 import { createStore } from "./store";
 import { createTranscriber, type Completion } from "./transcriber";
-import type { VoiceProgress, VoiceState } from "./voiceState";
+import { isRecording, type VoiceProgress, type VoiceState } from "./voiceState";
 import { createWakeLock } from "./wakeLock";
 
 type SessionOptions = {
@@ -32,7 +32,7 @@ const createDisplay = () => {
     progress,
     level,
     show: (next: VoiceState) => {
-      const recording = next.name === "listening" || next.name === "reconnecting";
+      const recording = isRecording(next);
       wakeLock.setHeld(recording);
       if (!recording) {
         level.current = 0;
@@ -78,6 +78,7 @@ export const createVoiceSession = ({ courseId, openClock, onPhrase }: SessionOpt
   };
 
   const microphone = createMicrophone(openClock, {
+    onGranted: () => show({ name: "connecting" }),
     onChunk: receive,
     onPhrase: transcriber.endPhrase,
     onPaused: (reason) => show({ name: "paused", reason }),
@@ -109,11 +110,10 @@ export const createVoiceSession = ({ courseId, openClock, onPhrase }: SessionOpt
       if (name !== "paused") captured = "nothing";
       show({ name: "requesting" });
       const outcome = await microphone.open();
-      if (outcome === "opened") show({ name: "connecting" });
-      else if (outcome !== "stopped") show({ name: "failed", failure: outcome });
+      if (outcome !== "opened" && outcome !== "stopped") show({ name: "failed", failure: outcome });
     },
     pause: () => {
-      if (state.read().name !== "requesting") microphone.pause("student");
+      if (isRecording(state.read())) microphone.pause("student");
     },
     hide: () => microphone.pause("hidden"),
     stop: (): Promise<Completion> => stop({ name: "idle" }),

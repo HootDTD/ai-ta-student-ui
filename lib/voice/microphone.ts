@@ -5,6 +5,7 @@ import { openRecording, type RecordedChunk, type Recording } from "./recording";
 import type { PauseReason } from "./voiceState";
 
 type MicrophoneListeners = {
+  onGranted: () => void;
   onChunk: (chunk: RecordedChunk) => void;
   onPhrase: (times: PhraseTimes) => void;
   onPaused: (reason: PauseReason) => void;
@@ -15,7 +16,7 @@ const PAUSE_HOLD_MS = 60_000;
 
 export const createMicrophone = (
   openClock: () => TurnClock,
-  { onChunk, onPhrase, onPaused, onHoldEnded }: MicrophoneListeners,
+  { onGranted, onChunk, onPhrase, onPaused, onHoldEnded }: MicrophoneListeners,
 ) => {
   let recording: Recording | null = null;
   let hold: ReturnType<typeof setTimeout> | undefined;
@@ -53,7 +54,7 @@ export const createMicrophone = (
     },
     open: async (): Promise<"opened" | "stopped" | CaptureFailure> => {
       clearTimeout(hold);
-      const opening = openRecording(openClock(), { onChunk, onInterrupted: pause });
+      const opening = openRecording(openClock(), { onGranted, onChunk, onInterrupted: pause });
       recording = opening;
       const outcome = await opening.opened;
       if (recording !== opening) return "stopped";

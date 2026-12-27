@@ -13,6 +13,9 @@ export type VoiceState =
 
 export type VoiceProgress = { seconds: number; caption: string; outstanding: boolean; speaking: boolean };
 
+/** The microphone is live. */
+export const isRecording = ({ name }: VoiceState): boolean => name === "listening" || name === "reconnecting";
+
 const OPEN: VoiceState["name"][] = ["connecting", "listening", "reconnecting", "paused", "finalising"];
 
 export const isSessionOpen = ({ name }: VoiceState): boolean => OPEN.includes(name);

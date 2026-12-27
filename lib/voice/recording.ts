@@ -10,11 +10,12 @@ export type RecordedChunk = { audio: string; level: number; signal: Signal; spea
 export type Recording = ReturnType<typeof openRecording>;
 
 type RecordingListeners = {
+  onGranted: () => void;
   onChunk: (chunk: RecordedChunk) => void;
   onInterrupted: (interruption: Interruption) => void;
 };
 
-export const openRecording = (clock: TurnClock, { onChunk, onInterrupted }: RecordingListeners) => {
+export const openRecording = (clock: TurnClock, { onGranted, onChunk, onInterrupted }: RecordingListeners) => {
   const microphone = new AbortController();
   const detector = createPhraseDetector();
   const signalState = createSignalState();
@@ -31,6 +32,7 @@ export const openRecording = (clock: TurnClock, { onChunk, onInterrupted }: Reco
   const open = async (): Promise<"opened" | "stopped" | CaptureFailure> => {
     const result = await openCapture(
       {
+        onGranted,
         onChunk: (chunk) => {
           const { speech, phrase } = detector.push(chunk);
           onChunk({

@@ -16,6 +16,8 @@ export type Capture = { pageTime: (frame: number) => number; setPaused: (paused:
 
 type CaptureResult = { ok: true; capture: Capture } | { ok: false; reason: CaptureFailure | "stopped" };
 type CaptureListeners = {
+  /** The student allowed the microphone; the audio code may still be loading. */
+  onGranted: () => void;
   onChunk: (chunk: AudioChunk) => void;
   onInterrupted: (interruption: Interruption) => void;
 };
@@ -36,13 +38,14 @@ export const microphoneFailure = (error: unknown): CaptureFailure => {
 
 const isSupported = () => "mediaDevices" in navigator && "AudioWorkletNode" in window;
 
-const requestMicrophone = async (signal: AbortSignal): Promise<MediaStream | CaptureFailure> => {
+const requestMicrophone = async (onGranted: () => void, signal: AbortSignal): Promise<MediaStream | CaptureFailure> => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     const stopTracks = () => stream.getTracks().forEach((track) => track.stop());
     if (signal.aborted) stopTracks();
+    else onGranted();
     signal.addEventListener("abort", stopTracks);
     return stream;
   } catch (error) {
@@ -99,7 +102,7 @@ const connect = (
 };
 
 const open = async (context: AudioContext, listeners: CaptureListeners, signal: AbortSignal): Promise<CaptureResult> => {
-  const [stream, worklet] = await Promise.all([requestMicrophone(signal), loadWorklet(context), context.resume()]);
+  const [stream, worklet] = await Promise.all([requestMicrophone(listeners.onGranted, signal), loadWorklet(context), context.resume()]);
   if (typeof stream === "string") return { ok: false, reason: stream };
   if (worklet !== "loaded") return { ok: false, reason: worklet };
   await context.resume();

@@ -12,7 +12,7 @@ owns:
   - lib/voice/wakeLock.ts
   - public/worklets/pcm-capture.js
 related: [inputs/voice-transcriber, inputs/voice-ui, inputs/timeline]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -27,7 +27,8 @@ wrong. Audio lives only in this page's memory.
 - `openRecording(clock, listeners)` — one opened microphone: chunks with audio, level, `Signal`,
   whether a phrase is being spoken, and the times of a phrase that just ended.
 - `openCapture(listeners, signal)` — `getUserMedia`, the worklet and the graph, or a
-  `CaptureFailure`; the signal releases everything.
+  `CaptureFailure`; the signal releases everything. `onGranted` comes as soon as permission is given,
+  before the worklet has loaded.
 - `createWakeLock()` — `setHeld(bool)`; keeps the screen on while listening.
 
 ## Data flow

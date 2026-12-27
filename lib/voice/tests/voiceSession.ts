@@ -34,6 +34,8 @@ const grant: OpenCapture = async (listeners, signal) => {
   const setPaused = vi.fn<Capture["setPaused"]>();
   const openedAt = performance.now();
   microphones.push({ listeners, signal, setPaused });
+  await Promise.resolve();
+  listeners.onGranted();
   return { ok: true, capture: { pageTime: (frame) => openedAt + frame / 48, setPaused } };
 };
 
