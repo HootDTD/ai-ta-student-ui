@@ -4,7 +4,7 @@ description: apollo-layout.css, the two-pane Apollo session grid and the problem
 owns:
   - app/styles/apollo-layout.css
 related: [apollo/session-page, apollo/problem-panel, apollo/chat-dock, apollo/tutor-chat, shell/layout-and-design-system]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -34,7 +34,11 @@ the composer's textarea each scroll on their own. The top bar is 44px.
 ## Type
 Body 15px (textarea 16px on coarse pointers, or iOS zooms), mono labels and
 chrome 13px, nothing below 13px except KaTeX script levels and the 12px cite
-numeral. The shared roles (`type.css`, `prose.css`, `composer.css`,
+numeral. The conversation's bubbles (Hoot, Apollo, the student, asides and the
+wait line) are one step smaller, 14px/1.5 with headings 17/16/15/14px, so more
+turns fit; the problem pane, the composer and the report keep 15px. The size
+comes from `--chat-font` / `--chat-lh`, set on `.apollo-chat` in
+`apollo-session.css` ([chat-dock.md](chat-dock.md)). The shared roles (`type.css`, `prose.css`, `composer.css`,
 `primitives.css`) are overridden here under `.apollo-session`, never edited.
 Prose lines stop at `--measure` (640px) inside a column up to 920px; tables and
 display maths use the whole bubble, with an edge shadow where they still

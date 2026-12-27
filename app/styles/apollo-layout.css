@@ -102,6 +102,17 @@
 .apollo-session .link:not(.link--chrome) { font-size: 14px; }
 .apollo-session .wait__line { font-size: 15px; line-height: 1.55; }
 .apollo-session .sources { margin-top: 12px; }
+/* The conversation is one step smaller again (apollo-session.css sets --chat-font and --chat-lh on .apollo-chat),
+   so more turns fit in the window. The problem pane, the composer and the report keep 15px. */
+.apollo-session .apollo-chat .row__body :is(.prose, .plain), .apollo-session .apollo-chat .row__body .wait__line { font-size: var(--chat-font); line-height: var(--chat-lh); }
+.apollo-session .apollo-chat .row__body .prose > * + * { margin-top: .6em; }
+.apollo-session .apollo-chat .row__body .prose h1 { font-size: 17px; margin-block: 1em .3em; }
+.apollo-session .apollo-chat .row__body .prose h2 { font-size: 16px; margin-block: .9em .25em; }
+.apollo-session .apollo-chat .row__body .prose h3 { font-size: 15px; margin-block: .9em .2em; }
+.apollo-session .apollo-chat .row__body .prose h4 { font-size: 14px; margin-block: .9em .2em; }
+.apollo-session .apollo-chat .row__body .prose > :first-child { margin-top: 0; }
+.apollo-session .apollo-chat .row__body .prose table { font-size: 14px; }
+.apollo-session .apollo-chat .row__body .sources { margin-top: 8px; }
 
 /* Wide tables and display maths that still overflow (a phone) say so: a shadow at the right edge, hidden by a
    cover in the surface's colour once the end is reached. */

@@ -7,7 +7,7 @@ owns:
   - components/apollo/ApolloFinishLine.tsx
   - app/styles/apollo-session.css
 related: [apollo/chat, apollo/coverage-celebrations, apollo/grading-progress, apollo/session-page, shared-ui/wait-line, shared-ui/ui-primitives]
-last_verified: 2026-12-24
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -43,6 +43,15 @@ The speech-bubble transcript and welcome (`--av` owl column, see
 `.apollo-error-line`, `.apollo-stage-error`), wait row, finish line,
 checklist, tally/meter, coverage pop and list items, and ask-mode status.
 Components layer.
+
+The conversation's type is set by two variables on `.apollo-session
+.apollo-chat`: `--chat-font` (14px) and `--chat-lh` (1.5). The bubble padding
+(`--bubble-pad`), the row padding (`--turn-pad`), the owl's position and the
+bubble's tail are all computed from them through `--first-line` (the centre of
+a bubble's first line from the top of its row), so changing the size is a
+change to those two numbers only. `apollo-layout.css` applies the same
+variables to the `.prose` / `.plain` text inside a bubble
+([session-layout.md](session-layout.md)).
 
 ## Invariants & gotchas
 - The Done label keys on `grading` (= `showGradingPanel`), never `busy`.
