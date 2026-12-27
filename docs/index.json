@@ -38,6 +38,7 @@
     "app/api/reports/ai-use/[id]/route.ts": "hoot/report-proxies",
     "app/api/speech/status/route.ts": "hoot/input-proxies",
     "app/api/speech/token/route.ts": "hoot/input-proxies",
+    "app/api/work/read/route.ts": "apollo/composer-inputs",
     "app/apollo/ApolloPageClient.tsx": "apollo/session-page",
     "app/apollo/page.tsx": "apollo/session-page",
     "app/apollo/progress/ProgressClient.tsx": "apollo/progress-page",
@@ -86,6 +87,7 @@
     "components/SpecialCharsPalette.tsx": "shared-ui/special-chars-palette",
     "components/apollo/ApolloBrowse.tsx": "apollo/browse",
     "components/apollo/ApolloChat.tsx": "apollo/chat",
+    "components/apollo/ApolloComposer.tsx": "apollo/composer-inputs",
     "components/apollo/ApolloCoverageCelebrations.tsx": "apollo/coverage-celebrations",
     "components/apollo/ApolloCoverageMeter.tsx": "apollo/chat-dock",
     "components/apollo/ApolloErrorSurface.tsx": "apollo/error-surface",
@@ -99,11 +101,13 @@
     "components/apollo/ApolloRecapPanel.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloReportPanel.tsx": "apollo/report-panel",
     "components/apollo/ApolloSidebar.tsx": "apollo/browse",
+    "components/apollo/ApolloSketchTile.tsx": "apollo/composer-inputs",
     "components/apollo/ApolloStepList.tsx": "apollo/tutor-chat",
     "components/apollo/ApolloTopBar.tsx": "apollo/top-bar",
     "components/apollo/ApolloTurnWait.tsx": "apollo/chat-dock",
     "components/apollo/ApolloTutorChat.tsx": "apollo/tutor-chat",
     "components/apollo/echoGuard.ts": "apollo/echo-guard",
+    "components/apollo/useSketchReading.ts": "apollo/composer-inputs",
     "components/chat/Composer.tsx": "shared-ui/chat-kit",
     "components/chat/JumpToLatest.tsx": "shared-ui/chat-kit",
     "components/chat/SourceNotes.tsx": "shared-ui/chat-kit",
@@ -260,6 +264,8 @@
     "lib/inputs/draft/useWorkDraft.ts": "inputs/draft",
     "lib/inputs/draft/workDraft.ts": "inputs/draft",
     "lib/inputs/failures.ts": "hoot/work-turn",
+    "lib/inputs/reading/readSketch.ts": "apollo/composer-inputs",
+    "lib/inputs/reading/readingText.ts": "apollo/composer-inputs",
     "lib/inputs/spokenDuration.ts": "hoot/work-turn",
     "lib/inputs/timeline/bounds.ts": "inputs/timeline",
     "lib/inputs/timeline/clock.ts": "inputs/timeline",
@@ -391,6 +397,19 @@
         "components/apollo/ApolloCoverageMeter.tsx",
         "components/apollo/ApolloFinishLine.tsx",
         "app/styles/apollo-session.css"
+      ]
+    },
+    "apollo/composer-inputs": {
+      "path": "docs/architecture/apollo/composer-inputs.md",
+      "kind": "leaf",
+      "description": "ApolloComposer \u2014 Sketch and Talk in Apollo's three composers; a sketch is read into the text box, speech is dictated into it, and the level gets typed text",
+      "owns": [
+        "components/apollo/ApolloComposer.tsx",
+        "components/apollo/ApolloSketchTile.tsx",
+        "components/apollo/useSketchReading.ts",
+        "lib/inputs/reading/readSketch.ts",
+        "lib/inputs/reading/readingText.ts",
+        "app/api/work/read/route.ts"
       ]
     },
     "apollo/coverage-celebrations": {
@@ -1147,6 +1166,7 @@
         "apollo/browse",
         "apollo/chat",
         "apollo/chat-dock",
+        "apollo/composer-inputs",
         "apollo/coverage-celebrations",
         "apollo/echo-guard",
         "apollo/error-surface",

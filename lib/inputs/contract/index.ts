@@ -1,4 +1,4 @@
-export { askEventSchema, interpretationSchema } from "./askEvents";
+export { askEventSchema, interpretationSchema, readingSchema } from "./askEvents";
 export type { AskErrorCode, Interpretation, Reading } from "./askEvents";
 export { askRequestSchema } from "./askRequest";
 export type { ConfirmedReading, InkItem, SketchImage, SpeechItem, Work } from "./askRequest";

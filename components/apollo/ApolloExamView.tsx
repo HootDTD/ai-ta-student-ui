@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import MathMarkdown from "@/components/MathMarkdown";
-import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import { ApolloComposer, type ApolloComposerHandle } from "./ApolloComposer";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
 import { ApolloApiError, finishTeaching } from "@/lib/apollo/api";
@@ -21,6 +21,7 @@ const GRADING_FAILED_TEXT = "Grading didn't finish. Your answer is saved. Submit
 // A send refused with one of these means the screen is behind the session.
 const STALE_SESSION_CODES: readonly string[] = ["session_frozen", "session_closed", "problem_withdrawn"];
 const UNSENT_TEXT = "The text in the box has not been sent yet. Send it or clear it, then submit.";
+const UNSENT_WORK = "Your sketch or speech is not in your explanation yet. Finish it and send it, or remove it, then submit.";
 
 type SentMessage = Awaited<ReturnType<typeof sendExamMessage>>["message"];
 
@@ -50,7 +51,7 @@ export default function ApolloExamView({
   // The error of a send that failed; its text stays in the box.
   const [sendError, setSendError] = useState<Error | null>(null);
   const replayAsked = useRef(false);
-  const composerRef = useRef<ComposerHandle | null>(null);
+  const composerRef = useRef<ApolloComposerHandle | null>(null);
   // Outlives the composer, which is unmounted while grading, so a failed grade keeps the draft.
   const draftStore = useRef("");
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -170,6 +171,11 @@ export default function ApolloExamView({
   }
 
   function submit() {
+    // Grading takes the composer away, and a drawing or words that are not text in a sent message would go with it.
+    if (composerRef.current?.unfinished()) {
+      setError(new Error(UNSENT_WORK));
+      return;
+    }
     if (draftStore.current.trim()) {
       setError(new Error(UNSENT_TEXT));
       return;
@@ -270,8 +276,9 @@ export default function ApolloExamView({
             <ApolloGradingProgress stages={EXAM_GRADING_STAGES} />
           ) : (
             <div className="apollo-dock__compose">
-              <Composer
+              <ApolloComposer
                 ref={composerRef}
+                courseId={state.search_space_id}
                 enterSends
                 draftStore={draftStore}
                 onSend={(text) => void send(text)}

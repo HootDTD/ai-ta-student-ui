@@ -12,7 +12,7 @@ import { SourceNotes } from "@/components/chat/SourceNotes";
 import { Owl } from "@/components/owl/Owl";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
-import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import { ApolloComposer, type ApolloComposerHandle } from "./ApolloComposer";
 import { Notice } from "@/components/ui/Notice";
 import { DUR, EASE } from "@/lib/motion";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -82,6 +82,9 @@ export function apolloTurnMessages(resp: ChatResponse, wasAskMode: boolean): Cha
 
 interface Props {
   sessionId: number;
+  // The session's course: who may have a sketch read or speech turned into text.
+  // Null hides Sketch and Talk.
+  courseId: number | null;
   initialMessages: ChatMessage[];
   // Server-authoritative Ask Hoot visibility: mirrors the backend aside gate
   // (INTERACTION4 + concept allowlist). Off-allowlist concepts must not show
@@ -186,6 +189,7 @@ function useGraceElapsed(active: boolean): boolean {
 
 export default function ApolloChat({
   sessionId,
+  courseId,
   initialMessages,
   askHootAvailable = false,
   onCoverageSnapshot,
@@ -219,7 +223,7 @@ export default function ApolloChat({
   // Streamed (or blocking) turn progress; null between turns.
   const [turn, setTurn] = useState<TurnProgress | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const composerRef = useRef<ComposerHandle | null>(null);
+  const composerRef = useRef<ApolloComposerHandle | null>(null);
   // The composer unmounts while the grading row is up. Its draft is mirrored here so a failed
   // grade hands the student back what they had typed (the draft used to live in this component).
   const draftStore = useRef("");
@@ -622,8 +626,9 @@ export default function ApolloChat({
                 exit={{ opacity: 0 }}
                 transition={{ duration: DUR.swap }}
               >
-                <Composer
+                <ApolloComposer
                   ref={composerRef}
+                  courseId={courseId}
                   enterSends
                   draftStore={draftStore}
                   onSend={(text) => void handleSend(text)}

@@ -25,6 +25,7 @@ parsed here where it enters the app and trusted afterwards. No React, no request
 ## Interface
 - `askRequestSchema` — body of `POST /api/ask/stream`; `work` holds the sketch,
   timed speech and ink timeline. `Work`, `SketchImage`, `SpeechItem`, `InkItem`.
+- `readingSchema` — a reading alone (`summary`, `lines`, `diagram`, `conflicts`): the body of `POST /work/read`.
 - `askEventSchema` — any event of the answer stream. `Interpretation` is a
   `Reading` plus `saved` (false: answered, but the drawing was not stored).
 - `chatWorkSchema` — `work` on a user turn of `GET /api/chats/{chat_id}`; the

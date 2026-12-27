@@ -11,7 +11,7 @@ owns:
   - components/hoot/useSketchPicture.ts
   - components/hoot/useSpeech.ts
 related: [hoot/chat-home-page, hoot/work-turn, inputs/draft, inputs/whiteboard-chrome, inputs/voice-ui, inputs/live, shared-ui/chat-kit]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -67,3 +67,4 @@ the last words, false when some are missing.
 - Cancel focuses the control that opened the board; Safari does not focus a pressed button.
 - Each opening has its own key, or a board opened while the last one fades would be the old one.
 - The button is named "Sketch: open whiteboard": speech control finds it by the word it shows.
+  `SketchButton` takes an optional `disabled`, which Apollo sets while a message is being sent.

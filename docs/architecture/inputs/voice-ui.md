@@ -19,7 +19,7 @@ owns:
   - lib/voice/notice.ts
   - app/styles/voice.css
 related: [inputs/voice-transcriber, inputs/voice-capture, inputs/whiteboard-chrome, hoot/input-composer, shared-ui/ui-primitives]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -29,9 +29,11 @@ stub: false
 - `useVoice(options)` → `VoiceController` — the one session, for the composer and the board alike.
   `shown` is the state as displayed; `progress` and `level` change too often for React state.
 - `useVoiceControls(voice, offered)` → `VoiceControls` — what a press of the mic does, Alt+M, and the
-  acceptance of the notice. Call it once: it owns the shortcut.
+  acceptance of the notice. Call it once: it owns the shortcut. The shortcut is only taken while speech is
+  offered and supported; otherwise the key is the student's (on a Mac, Option+M types µ).
 - `VoiceButton` — Talk, and the only Stop, in the composer's row or on the board (`place`). Its red square
   means a live microphone and nothing else; permission, starting and finishing show `.voice-busy`.
+  An optional `disabled` makes a press do nothing (`aria-disabled`, so it keeps its focus).
 - `VoiceHeader` — bar and two-line caption, for the `Composer`'s `header`.
 - `VoiceNotice` — errors above the composer, with Try again, Resume, or Send and Edit.
 - `BoardSpeech` — errors, the last two lines of text (a press opens them to 40% of the height), the

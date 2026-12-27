@@ -47,6 +47,8 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
    `…/set?tableproblem=1` (a statement with a list, maths and a table wider than the pane).
    `…/set?speech=on|off|503|429` (off: speech reports itself unavailable; 503 and 429: it is offered, but every
    token request fails).
+   `…/set?reading=on|unreadable|empty|429|502` (what `POST /work/read` answers when an Apollo composer has a
+   sketch read into its text box).
    Apollo stages (off by default; `MOCK_STAGES` at start): `…/set?stages=4` or `stages=1,2,3,4,5` serves the
    stage picker; `…/set?withdrawn=<problem id>` pulls a problem; `…/set?finished=1` makes stage sessions
    started from then on already finished (recap or graded report). The last problem of each concept has no
@@ -69,7 +71,7 @@ session helpers),
 `fixtures/` (classes, chats, Hoot answers with math/tables/citations, Apollo problems in both ASCII and LaTeX,
 sessions, KG entries, Done reports per band, progress, AI-use reports), `verify.mjs`.
 
-`routes/inputs.mjs` serves speech, Live and stored sketches; its fixtures are the contract bodies in
+`routes/inputs.mjs` serves speech, Live, stored sketches and `POST /work/read`; its fixtures are the contract bodies in
 `tests/fixtures/contract/`. The chat `chat-with-work` (Fluid Mechanics) has a sketched and spoken turn and a
 sketch-only one. `npm run e2e` starts this mock itself.
 

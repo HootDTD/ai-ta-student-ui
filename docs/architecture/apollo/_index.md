@@ -3,7 +3,7 @@ doc: apollo/_index
 description: Apollo student session UI router
 owns: []
 related: []
-last_verified: 2026-12-24
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -33,6 +33,7 @@ owl and wait line live in `shell/` and `shared-ui/`.
 | [ladder.md](ladder.md) | Apollo stages: wire types, picker, error copy, stage start, view by stage |
 | [tutor-chat.md](tutor-chat.md) | ApolloTutorChat: stages 1 to 3 |
 | [exam-view.md](exam-view.md) | ApolloExamView: stage 5 |
+| [composer-inputs.md](composer-inputs.md) | ApolloComposer: Sketch and Talk in the three composers, both ending as typed text |
 | [session-proxies.md](session-proxies.md) | 8 session-lifecycle proxies (incl. the SSE turn stream) |
 | [practice-proxies.md](practice-proxies.md) | 5 browse/practice proxies |
 

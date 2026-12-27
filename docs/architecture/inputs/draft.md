@@ -30,7 +30,8 @@ stub: false
   `undoLastPhrase()`. Those that change the text return where a caret belongs afterwards.
 - `TurnDraft` — a whole turn: `WrittenTurn` plus photos. `isEmptyDraft(draft)`.
 - `turnToWork(turn, confirmed)` — the `work` of the request, null with too many shapes to send.
-- `toSpeech(turn)` — phrases with their times and their words as they stand now; `spokenWords(turn)`.
+- `toSpeech(turn)` — phrases with their times and their words as they stand now; `spokenWords(turn)`
+  (sorts a copy with `sort`: it runs on every render of a composer with speech, and older browsers have no `toSorted`).
 - `draftStore.ts` — the stored shape `{ text, phrases, segments, boardEvents }` under `hoot_work_draft_v1`.
 
 ## Invariants & gotchas
