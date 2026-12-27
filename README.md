@@ -17,8 +17,9 @@ NEXT_PUBLIC_SHOW_CITATION_PREVIEWS="1"
 No backend or Supabase project? Run the dependency-free mock backend instead
 (canned fixtures, any email/password signs in): see `scripts/dev/mock/README.md`.
 
-Checks: `npx tsc --noEmit`, `npm run lint`, `node --test scripts/dev/tests/`
-(renderer tests; the only automated tests), and the docs lint
+Checks: `npm run typecheck`, `npm run lint`, `npm test` (unit), `npm run e2e`
+(Playwright on the mock backend), `node --test scripts/dev/tests/*.test.mjs`
+(renderer tests), and the docs lint
 `python3 scripts/docs/check_owns_coverage.py --check-size`.
 
 ## How it works

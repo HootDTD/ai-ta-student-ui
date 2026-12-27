@@ -21,7 +21,7 @@ export interface HootShellProps {
 export function HootShell({ topBar, rail, railOpen, onCloseRail, scrollerRef, onScroll, children, overlay, dock }: HootShellProps) {
   return <div className="shell hoot">
     <div className="hoot__rail-slot"><Sheet open={railOpen} onClose={onCloseRail} title="Courses and chats" side="left">{rail}</Sheet></div>
-    <div className="main">
+    <main className="main">
       {topBar}
       <div className="scroller" ref={scrollerRef} onScroll={onScroll}>
         <div className="folio">{children}</div>
@@ -29,7 +29,7 @@ export function HootShell({ topBar, rail, railOpen, onCloseRail, scrollerRef, on
       {dock != null && <div className="dock">
         <div className="folio dock__inner">{overlay}{dock}</div>
       </div>}
-    </div>
+    </main>
     <span />
   </div>;
 }

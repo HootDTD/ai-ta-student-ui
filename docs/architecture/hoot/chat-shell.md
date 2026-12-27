@@ -9,7 +9,7 @@ owns:
   - components/hoot/HootThinking.tsx
   - app/styles/hoot.css
 related: [hoot/chat-home-page, shared-ui/chat-kit, shared-ui/ui-primitives, shared-ui/wait-line]
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -22,7 +22,7 @@ state, SSE handling and handlers.
 - **`HootShell({ topBar, rail, railOpen, onCloseRail, scrollerRef, onScroll?,
   children, overlay?, dock? })`** — `.shell.hoot` grid: a rail slot whose
   `ui/Sheet side="left"` (title "Courses and chats") is an in-layout column at
-  ≥1200px and a left sheet below; `.main` = `topBar`, `.scroller` (ref + scroll
+  ≥1200px and a left sheet below; `<main class="main">` = `topBar`, `.scroller` (ref + scroll
   handler for follow mode) wrapping `.folio`, and a `.dock` whose
   `.folio.dock__inner` holds `overlay` then `dock`. No `dock` (Courses / Chats
   view) ⇒ no `.dock` at all.
@@ -52,9 +52,10 @@ state, SSE handling and handlers.
   then one group per course (course order, API order within) of hairline rows
   (title + relative time). Search keeps the grouping; courses with no match
   drop out. No delete here (the rail has it).
-- **`HootThinking({ message, stages })`** — `aria-hidden` wait body: rolling
-  sentence (`...` → `…`) + `StageTrail`. `HOOT_STAGE_WORDS` maps SSE
-  `status.stage` → trail word (vision → "Reading images", retrieving →
+- **`HootThinking({ message, stages, work? })`** — `aria-hidden` wait body: rolling
+  sentence (`...` → `…`) + `StageTrail`; with `work`, "Still working" after 20 s. `HOOT_STAGE_WORDS` maps SSE
+  `status.stage` → trail word (understanding →
+  "Reading", vision → "Reading images", retrieving →
   "Searching", analyzing → "Analyzing", formatting → "Preparing"); unknown
   stages add nothing. The page appends "Writing" on the first token.
 
@@ -62,6 +63,11 @@ state, SSE handling and handlers.
 - `.jump-latest` needs `z-index: 2`: a citation number's tap overlay
   (`.cite > button::before`, `shell.css`, `z-index: 1`) would otherwise take the
   click when the number is scrolled under "Jump to latest".
+- `.hoot .scroller` is positioned: `MathMarkdown` ends an answer that has footnotes with a visually
+  hidden, absolutely positioned heading, which would otherwise lengthen the document and let the
+  whole shell scroll off the screen.
+- `.hoot .transcript` clips downwards: rows slide into place by a transform, and its overflow would lengthen
+  the scroller for a moment, move the end that follow mode pins to and stop the following.
 - `HootThinking` is visual only; the page's `Transcript` `status` carries the
   announcement.
 - Fold state of "Your courses" / "Recents" persists under

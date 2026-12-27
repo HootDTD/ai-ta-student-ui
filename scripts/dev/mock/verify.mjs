@@ -11,6 +11,7 @@
 import { verifyExam } from "./verify/apollo-exam.mjs";
 import { verifyPractice } from "./verify/apollo-practice.mjs";
 import { verifyStages } from "./verify/apollo-stages.mjs";
+import { verifyInputs } from "./verify/inputs.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -393,8 +394,8 @@ if (args.includes("--scenarios")) {
   await checkScenarios(NEXT ? `${NEXT}/api` : MOCK, NEXT ? "next /api proxies" : "mock (direct)", token);
 }
 await fetch(`${MOCK}/__mock/reset`, { method: "POST" });
-for (const check of [verifyStages, verifyPractice, verifyExam]) {
-  await check({ mock: MOCK, api: NEXT ? `${NEXT}/api` : MOCK, token, ok, json });
+for (const check of [verifyStages, verifyPractice, verifyExam, verifyInputs]) {
+  await check({ mock: MOCK, api: NEXT ? `${NEXT}/api` : MOCK, token, ok, json, sse });
 }
 console.log(`\n${failures === 0 ? "ALL PASSED" : `${failures} FAILED`}`);
 process.exit(failures === 0 ? 0 : 1);

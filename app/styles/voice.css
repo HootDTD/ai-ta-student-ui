@@ -1,0 +1,62 @@
+/* Talk, the voice bar and the words being spoken, in the composer and on the board. Components layer. */
+.composer__toggle[data-recording] { color: var(--text); }
+.composer__toggle[data-recording] svg, .board-talk[data-recording] svg { fill: var(--danger-solid); stroke: var(--danger-solid); }
+.composer__toggle[aria-disabled="true"], .board-talk[aria-disabled="true"] { color: var(--muted); cursor: default; }
+
+.voice-bar { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 5px 0 16px; }
+.voice-bar__state { display: flex; align-items: center; gap: 10px; line-height: 1.25; }
+.voice-bar__dot { flex: none; width: 8px; height: 8px; background: var(--danger-solid); }
+.voice-bar__meter { flex: 1 1 27px; width: 0; max-width: 189px; height: 20px; object-fit: cover; object-position: right; color: var(--muted); }
+.voice-bar__meter:not([data-live]) { opacity: .45; }
+.voice-bar__timer { margin-left: auto; }
+.voice-bar__actions { display: flex; flex: none; }
+.voice-bar__room { width: 40px; height: 40px; }
+.voice-bar__cancel { margin-left: auto; margin-right: 11px; }
+@media (prefers-reduced-motion: reduce) { .voice-bar__meter { flex-grow: 0; } }
+@media (max-width: 679.98px) { .voice-bar__meter[data-gives-way] { display: none; } }   /* to a long reason for a pause */
+.voice-busy { color: var(--muted); animation: voice-busy 1s var(--linear) infinite; }
+@keyframes voice-busy { to { transform: rotate(1turn); } }
+
+/* Two lines are reserved from the start, in the voice of the text field below them. */
+.voice-caption { display: flex; flex-direction: column; justify-content: flex-end; height: 2lh; margin: 0 16px; overflow: hidden; font: 400 17px/1.55 var(--sans); color: var(--muted); }
+.voice-caption p { margin: 0; overflow-wrap: anywhere; }
+.composer:has(.voice-caption) .composer__input::placeholder { color: transparent; }
+/* Text fades out under the bar or the caption, above an unscrolled first line. A sketch in between has a gap of its own. */
+.composer:has(.voice-bar):not(:has(.sketch-tile)) .composer__input { mask-image: linear-gradient(transparent 5px, #000 20px); }
+.voice-words__in { animation: fadein var(--dur-swap) var(--ease) backwards; }
+.voice-words__late { animation-delay: 500ms; }   /* or it would flash between phrases spoken in a row */
+.voice-notice__actions { display: flex; gap: 24px; }
+
+/* A phone on its side: Hoot and the voice bar share a row, or Send would be below the window. */
+@media (max-height: 479px) {
+  .voice-caption { height: 1lh; }
+  .composer-inputs:has(.live-card):has(.voice-bar) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .composer-inputs:has(.voice-bar) .live-card { padding-block: 0; }
+  .composer-inputs > .voice { display: contents; }
+  .voice > .fold:has(> .voice-caption) { grid-column: 1 / -1; }
+}
+
+/* On the board */
+.board__speech { max-width: 100%; }
+.board-speech { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+.board-speech[data-open] { width: 576px; max-width: 100%; }
+.board-speech__row { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.board-speech__bar { flex: 1; min-width: 0; }
+.board-speech__bar .voice-bar { padding-block: 6px; }
+@media (max-width: 479.98px) {
+  .board-speech__bar .voice-bar__meter[data-gives-way] + .voice-bar__timer { display: none; }
+  .board-speech__bar .voice-bar__meter[data-gives-way] ~ .voice-bar__actions { margin-left: auto; }
+}
+.board-talk { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 88px; min-height: 48px; padding-inline: 16px; }
+@media (max-width: 479.98px) { .board-speech[data-open] .board-talk { min-width: 48px; padding-inline: 0; } .board-speech[data-open] .board-talk__label { display: none; } }
+.board-talk:hover { background: var(--bg-soft); }
+.board-talk:focus-visible, .board-transcript:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.board-transcript { display: flex; width: 100%; padding: 8px 16px; text-align: left; font: 400 15px/22px var(--sans); color: var(--text); }
+.board-transcript__words { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 2lh; overflow: hidden; }
+.board-transcript__words > span { margin-block: auto; overflow-wrap: anywhere; }
+.board-transcript[aria-expanded="true"] .board-transcript__words { flex-direction: column-reverse; justify-content: flex-start; height: auto; min-height: 2lh; max-height: calc(40dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.board-transcript__interim { color: var(--muted); }
+@media (max-height: 479px) { .board-transcript__words, .board-transcript[aria-expanded="true"] .board-transcript__words { height: 1lh; min-height: 1lh; } .board-transcript[aria-expanded="true"] .board-transcript__words { height: auto; } }
+
+/* Icons only, and one more than before: at 320px five must fit beside Send. */
+@media (max-width: 359.98px) { .hoot .composer__actions { gap: 20px; } }

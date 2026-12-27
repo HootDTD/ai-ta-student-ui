@@ -9,8 +9,8 @@ owns:
   - components/chat/JumpToLatest.tsx
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
-related: [hoot/chat-home-page, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-25
+related: [hoot/chat-home-page, hoot/input-composer, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -28,31 +28,37 @@ these pieces; each page keeps its own state, transports and handlers.
 - **`Turn({ speaker, label, sublabel?, owl?, busy?, inScope?, children })`**
   (forwardRef) — `motion.div.row.turn[data-speaker]`, speaker ∈
   `student|hoot|apollo|hoot-aside`; rises in, fades out,
-  `layout="position"`. Under `prefers-reduced-motion` rows neither fade nor rise,
+  `layout="position"`. Under `prefers-reduced-motion` rows neither fade, rise nor use `layout`
+  (it draws each row one frame at its old place while an answer streams in),
   and `Transcript` swaps conversations at once (`MotionConfig` alone keeps both). Student rows get `.band`; `busy` sets `aria-busy` on the
   body; `inScope={false}` sets `data-in-scope=false` (dashed aside rule). The
   label text is wrapped in `span.row__name` so a page can hide the name
   visually while keeping the owl (Apollo's bubble transcript does).
   Must be a direct child of Transcript's `AnimatePresence`, keyed by a stable
   message id.
-- **`Composer`** (forwardRef → `ComposerHandle { clear(); restore(text); focus() }`) — owns its
+- **`Composer`** (forwardRef → `ComposerHandle { clear(); restore(text); focus(); caret(); replace(text, moveCaret) }`) — owns its
   draft so typing never re-renders the transcript. Props: `onSend(text)`,
   `placeholder?`, `busy?`, `blocked?`, `attachments?`, `onAddFiles?`,
   `onRemoveAttachment?`, `symbols?` (default true; folds
   `SpecialCharsPalette` in controlled mode), and Apollo's additive
   `sendLabel?`, `extraActions?`, `header?`, `mode?` (`data-mode`, `"ask"` =
   dashed frame), `inputDisabled?`, `draftStore?` (a parent ref mirroring the
-  draft, so an unmounted composer remounts with it). SEND is disabled when
-  `busy || blocked || (!draft.trim() && no attachments)`; Cmd/Ctrl+Enter sends.
+  draft, so an unmounted composer remounts with it), and Hoot's `trayLead?` (shown
+  first in the tray: the sketch) and `sendable?` (something else is ready to go).
+  SEND is disabled when `busy || blocked || (!draft.trim() && no attachments &&
+  !sendable)`; Cmd/Ctrl+Enter sends.
   With `enterSends` (every Apollo level; Hoot chat does not pass it) Enter also
   sends and does nothing while SEND is disabled; `sendsOnEnter` (`enterKey.ts`,
   pure) leaves Enter a new line with Shift or Alt, during input-method
   composition and on a coarse pointer. The keys are then spelled out in the
   action row where it has room (`.composer__keys`, session CSS).
-  The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette.
+  The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette. Its photo help shows with photos or a drag, not for `trayLead` alone.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
-  Image toggle appears. The parent calls `clear()` once it accepts the send, and
-  `restore(text)` puts the draft back if a send fails after that.
+  Image toggle appears; the dropzone's own file field is hidden from screen readers, because that
+  toggle is the same control. A toggle's name begins with the word it shows, for speech control. The parent calls `clear()` once it accepts the send, and
+  `restore(text)` puts the draft back if a send fails after that. Hoot's dictation uses `caret()` (where
+  typing would go on) and `replace()`, which renders at once, moves the caret with the text and keeps
+  its end in view if it was.
 - **`JumpToLatest({ visible, onJump })`** — fading `.link--ui`
   "Jump to latest ↓"; needs a `position: relative` parent (`.dock__inner`).
   Used by Hoot only (Apollo always re-pins).

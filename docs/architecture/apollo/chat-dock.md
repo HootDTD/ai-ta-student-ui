@@ -7,7 +7,7 @@ owns:
   - components/apollo/ApolloFinishLine.tsx
   - app/styles/apollo-session.css
 related: [apollo/chat, apollo/coverage-celebrations, apollo/grading-progress, apollo/session-page, shared-ui/wait-line, shared-ui/ui-primitives]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 

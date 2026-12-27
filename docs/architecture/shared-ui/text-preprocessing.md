@@ -6,14 +6,14 @@ owns:
   - lib/text/asciiMath.ts
   - lib/text/citations.ts
 related: [shared-ui/math-markdown, shared-ui/chat-kit]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 stub: false
 ---
 
 # Text preprocessing (`lib/text/`)
 
 Pure, import-free modules so the renderer tests can load them under plain
-Node (`node --test scripts/dev/tests/`).
+Node (`node --test scripts/dev/tests/*.test.mjs`).
 
 ## Interface
 - **`preprocess.ts`**

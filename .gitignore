@@ -8,6 +8,7 @@ node_modules
 !.yarn/releases
 !.yarn/versions
 coverage/
+test-results/
 out/
 build/
 .DS_Store

@@ -3,16 +3,16 @@ doc: shell/sse-reader
 description: lib/sse.ts shared SSE frame reader
 owns:
   - lib/sse.ts
-related: [hoot/chat-home-page, hoot/qa-proxies, apollo/api-client, apollo/session-proxies]
-last_verified: 2026-08-23
+related: [hoot/chat-home-page, hoot/qa-proxies, apollo/api-client, apollo/session-proxies, inputs/live]
+last_verified: 2026-12-27
 stub: false
 ---
 
 # Shared SSE frame reader (`lib/sse.ts`)
 
-The app has two streaming surfaces — Hoot Q&A (`POST /api/ask/stream`) and the
-Apollo teaching turn (`POST /api/apollo/sessions/{id}/chat/stream`) — and both
-backends frame events the same way: `event: <name>\ndata: <json>\n\n`. This
+The app has three streaming surfaces — Hoot Q&A (`POST /api/ask/stream`), Live
+(`POST /api/live/observe`) and the Apollo teaching turn
+(`POST /api/apollo/sessions/{id}/chat/stream`) — and their backends frame events the same way: `event: <name>\ndata: <json>\n\n`. This
 module owns that framing once. It landed 2026-08-23 with the Apollo turn
 stream; before it, the Hoot page carried the only copy inline.
 
@@ -45,14 +45,15 @@ that only happen to share a wire format.
   corrupt turn. Consumers detect a drop by the absence of the terminal event
   they were waiting for — which is exactly how the Apollo client raises
   `ChatStreamInterruptedError` ([api-client.md](../apollo/api-client.md)).
-- **Not `EventSource`.** Both endpoints are POSTs carrying an `Authorization`
+- **Not `EventSource`.** The endpoints are POSTs carrying an `Authorization`
   header, which the EventSource API cannot send.
-- Callers parse `frame.data` themselves and must tolerate malformed JSON — both
-  do, by skipping that frame.
+- Callers parse `frame.data` themselves and must tolerate malformed JSON: Hoot
+  Q&A and Apollo skip that frame, Live stops.
 
 ## Related
 - [chat-home-page.md](../hoot/chat-home-page.md) — Hoot's consumer;
   [qa-proxies.md](../hoot/qa-proxies.md) — its transport.
+- [live.md](../inputs/live.md) — Live's consumer (`lib/live/observe.ts`).
 - [api-client.md](../apollo/api-client.md) — Apollo's consumer
   (`lib/apollo/chatStream.ts`);
   [session-proxies.md](../apollo/session-proxies.md) — its transport.

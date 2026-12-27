@@ -12,6 +12,7 @@ import {
   finalAnswerText,
 } from "../fixtures/hoot-answers.mjs";
 import { CHAT_MODEL } from "../fixtures/chats.mjs";
+import { WORK_ERRORS, readingOf, storedWork } from "../fixtures/inputs.mjs";
 import { AI_USE_REPORTS, samplePdf } from "../fixtures/ai-use-reports.mjs";
 
 function enrolledClassIds(persona) {
@@ -92,6 +93,7 @@ function ensureChat(persona, chatId, classId) {
       meta: { search_space_id: classId, class_name: cls?.name ?? "", subject_name: cls?.subject_name ?? "" },
       memory_summary: "",
       turns: [],
+      sketches: new Map(),
       zeroTurns: false,
       missing: false,
       noDelete: false,
@@ -154,7 +156,7 @@ function preStreamError(ctx, body, words) {
   }
   const question = String(body.question ?? "").trim();
   const attachments = Array.isArray(body.attachments) ? body.attachments : [];
-  if (!question && attachments.length === 0) {
+  if (!question && attachments.length === 0 && !body.work) {
     sendDetail(res, 400, "Provide a question or image attachments");
     return true;
   }
@@ -170,6 +172,41 @@ function preStreamError(ctx, body, words) {
   return false;
 }
 
+/**
+ * The part of a `work` turn before retrieval. Nothing is stored unless the work could be read. Returns the chat, or
+ * null when the turn ended here.
+ */
+async function readWorkTurn({ who, body, words, sse, w, chatId, classId }) {
+  sse.frame("status", { stage: "understanding", message: "Reading your work..." });
+  await w(1400);
+  if (words.has("unreadable")) {
+    sse.frame("error", { code: "sketch_unreadable", message: WORK_ERRORS.sketch_unreadable });
+    sse.end();
+    return null;
+  }
+  const reading = readingOf(body.work);
+  const saved = !words.has("unsaved");
+  const chat = ensureChat(who.persona, chatId, classId);
+  const { work, sketchPng } = storedWork(body.work, reading);
+  appendUserTurn(chat, body, "[sketched question]", saved ? { work } : {});
+  if (saved && sketchPng) chat.sketches.set(chat.turns.at(-1).turn_id, sketchPng);
+  if (words.has("dropped")) {
+    await sleep(50); // even at speed 0, let the frame above arrive before the cut
+    sse.drop();
+    return null;
+  }
+  if (!words.has("noreading")) sse.frame("interpretation", { ...reading, saved });
+  return chat;
+}
+
+function appendUserTurn(chat, body, placeholder, extra = {}) {
+  const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+  appendTurn(chat, "user", String(body.question ?? "").trim() || placeholder, {
+    attachments: attachments.map((a) => ({ name: String(a.name ?? "image"), mime: String(a.mime ?? "image/png") })),
+    ...extra,
+  });
+}
+
 async function askStream(ctx) {
   const { req, res, who } = ctx;
   const body = await readJson(req);
@@ -179,19 +216,23 @@ async function askStream(ctx) {
   const classId = Number(body.search_space_id);
   const chatId = String(body.chat_id || `chat-${Date.now()}`);
   const attachments = Array.isArray(body.attachments) ? body.attachments : [];
-  const chat = ensureChat(who.persona, chatId, classId);
-  const answer = pickAnswer(words, text, classId, chat);
-  appendTurn(chat, "user", String(body.question ?? "").trim() || "[image-only question]", {
-    attachments: attachments.map((a) => ({ name: String(a.name ?? "image"), mime: String(a.mime ?? "image/png") })),
-  });
+  const answer = pickAnswer(words, text, classId, chatsFor(who.persona).get(chatId));
 
   const slow = words.has("slow") ? 3 : 1;
   const sse = openSse(req, res);
   const w = (ms) => sse.wait(ms * slow);
 
-  if (attachments.length) {
-    sse.frame("status", { stage: "vision", message: "Reading image attachments..." });
-    await w(1400);
+  let chat;
+  if (body.work) {
+    chat = await readWorkTurn({ who, body, words, sse, w, chatId, classId });
+    if (!chat) return;
+  } else {
+    chat = ensureChat(who.persona, chatId, classId);
+    appendUserTurn(chat, body, "[image-only question]");
+    if (attachments.length) {
+      sse.frame("status", { stage: "vision", message: "Reading image attachments..." });
+      await w(1400);
+    }
   }
   sse.frame("status", { stage: "retrieving", message: "Searching course materials..." });
   await w(1500);
@@ -218,9 +259,11 @@ async function askStream(ctx) {
         sse.drop();
         return;
       }
-      const message = "[error] (mock) upstream model connection reset while streaming";
-      sse.frame("error", { message });
-      appendTurn(chat, "assistant", message);
+      const failure = body.work
+        ? { code: "pipeline_failed", message: WORK_ERRORS.pipeline_failed }
+        : { message: "[error] (mock) upstream model connection reset while streaming" };
+      sse.frame("error", failure);
+      appendTurn(chat, "assistant", failure.message);
       sse.end();
       return;
     }
