@@ -10,7 +10,7 @@ owns:
   - lib/inputs/timeline/mergeSpeech.ts
   - lib/inputs/timeline/toWork.ts
 related: [inputs/contract]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -25,8 +25,8 @@ Puts drawing and speech on one clock and reduces them to the `work` of a turn. P
 - `append(events, event)`, `visibleShapes(events)` — the log and its fold.
 - `continueSketch(events)` — first log of a turn that goes on from a sent sketch.
 - `shapeBounds`, `boundsOf`, `renderCrop`, `Box` — geometry in board units.
-- `toWork(events, segments, modelRender)` — `{ ok, work }`, or a refusal
-  (`too_many_shapes`) the student must be told about.
+- `toWork(events, segments, modelRender)` — the `work` as it is sent, or null with too many
+  shapes to send, which the student must be told.
 
 ## Data flow
 The first of board or microphone to open starts the clock at 0. Every board gesture

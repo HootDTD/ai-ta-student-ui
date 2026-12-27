@@ -17,7 +17,7 @@ owns:
   - lib/inputs/failures.ts
   - lib/inputs/spokenDuration.ts
 related: [hoot/chat-home-page, hoot/input-composer, hoot/qa-proxies, inputs/contract, inputs/draft, shared-ui/ui-primitives]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 

@@ -4,8 +4,6 @@ import { type Box, renderCrop, shapeBounds } from "./bounds";
 import { foldLog, visibleShapes } from "./log";
 import { mergeToLimit } from "./mergeSpeech";
 
-type ToWorkResult = { ok: true; work: Work } | { ok: false; reason: "too_many_shapes" };
-
 const MISSTROKE_MS = 1_000;
 
 const wireTime = (t: number) => Math.min(t, limits.timeMs);
@@ -43,13 +41,14 @@ const toSpeech = (segments: SpeechItem[]): SpeechItem[] =>
     t1: wireTime(segment.t1),
   }));
 
+/** The work as it is sent, or null when it has more shapes than a turn may carry. */
 export const toWork = (
   events: BoardEvent[],
   segments: SpeechItem[],
   modelRender: SketchImage | null,
-): ToWorkResult => {
+): Work | null => {
   const crop = modelRender === null ? null : renderCrop(visibleShapes(events));
   const ink = crop === null ? [] : toInk(events, crop);
-  if (ink.length > limits.inkItems) return { ok: false, reason: "too_many_shapes" };
-  return { ok: true, work: { sketch: modelRender, speech: toSpeech(segments), ink, confirmed_reading: null } };
+  if (ink.length > limits.inkItems) return null;
+  return { sketch: modelRender, speech: toSpeech(segments), ink, confirmed_reading: null };
 };

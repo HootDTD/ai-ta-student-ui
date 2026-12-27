@@ -31,7 +31,6 @@ export const askEventSchema = z.discriminatedUnion("event", [
   z.object({ event: z.literal("error"), data: errorSchema }),
 ]);
 
-export type AskEvent = z.infer<typeof askEventSchema>;
 export type AskErrorCode = NonNullable<z.infer<typeof errorSchema>["code"]>;
 export type Reading = z.infer<typeof readingSchema>;
 export type Interpretation = z.infer<typeof interpretationSchema>;

@@ -30,7 +30,7 @@ describe("Continue sketch (C-8)", () => {
 
     expect(lastTime(events, [])).toBe(0);
     expect(toWork(events, [], { data_url: "data:image/png;base64,iVBORw0KGgo=", width: 100, height: 100 })).toMatchObject({
-      ok: true, work: { ink: [{ id: "stroke", t0: 0, t1: 0, carried: true }] },
+      ink: [{ id: "stroke", t0: 0, t1: 0, carried: true }],
     });
   });
 

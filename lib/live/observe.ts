@@ -36,8 +36,8 @@ export const createObserver = ({ courseId, draw }: ObserverOptions) => {
   /** Any trouble, a reply that breaks the contract included, reads "failed". */
   const ask = async ({ events, speech }: LiveWork, situation: Situation & { seq: number }, signal: AbortSignal): Promise<Reply> => {
     try {
-      const drawn = toWork(events, speech, await draw(events));
-      return drawn.ok ? await send({ search_space_id: courseId(), ...situation, work: drawn.work }, signal) : "failed";
+      const toSend = toWork(events, speech, await draw(events));
+      return toSend ? await send({ search_space_id: courseId(), ...situation, work: toSend }, signal) : "failed";
     } catch (error) {
       if (error instanceof Error) return "failed";
       throw error;

@@ -81,4 +81,3 @@ export type SpeechItem = z.infer<typeof speechItemSchema>;
 export type InkItem = z.infer<typeof inkItemSchema>;
 export type Work = z.infer<typeof workSchema>;
 export type ConfirmedReading = NonNullable<Work["confirmed_reading"]>;
-export type AskRequest = z.infer<typeof askRequestSchema>;

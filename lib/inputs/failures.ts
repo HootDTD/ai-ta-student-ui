@@ -5,7 +5,7 @@ export type WorkFailure = AskErrorCode | "not_sent" | "too_many_shapes";
 export type FailureNotice = { text: string; canResend: boolean };
 
 /** What the failed request carried: a sketch (with or without speech), speech alone, or a corrected reading. */
-export type WorkKind = "sketch" | "speech" | "correction";
+type WorkKind = "sketch" | "speech" | "correction";
 
 const TEXTS: Record<WorkKind, { notSent: string; unanswered: string; unreadable: string; kept: string }> = {
   sketch: {

@@ -13,7 +13,7 @@ owns:
   - lib/inputs/contract/sketch.ts
   - lib/inputs/contract/speech.ts
 related: [inputs/timeline, hoot/qa-proxies]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -46,8 +46,6 @@ is a 400), `event.*` one event's data, `steps.*.sse` whole responses. The test f
 on a fixture nobody reads. The mock backend serves from them too.
 
 ## Invariants & gotchas
-- An issue whose path is `event` means an unknown event name, to be ignored; any
-  other issue is a malformed event.
 - `error.code` is only sent on work turns. There `message` is one fixed string per
   code beginning `[error] `, which the chat home keys on.
 - Schemas list only the fields the inputs read; a citation keeps its other keys.

@@ -11,5 +11,3 @@ export const chatWorkSchema = z.object({
   sketch: z.object({ width: z.int().positive(), height: z.int().positive() }).nullable(),
   reading: readingSchema,
 });
-
-export type ChatWork = z.infer<typeof chatWorkSchema>;

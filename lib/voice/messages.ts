@@ -1,7 +1,7 @@
 import type { Signal } from "./recording";
 import type { PauseReason, VoiceState } from "./voiceState";
 
-export type FailedState = Extract<VoiceState, { name: "failed" }>;
+type FailedState = Extract<VoiceState, { name: "failed" }>;
 type Browser = Pick<Navigator, "userAgent" | "maxTouchPoints">;
 type FailureMessage = { text: string; retry: "Try again" | "Resume" | null };
 

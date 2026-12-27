@@ -8,8 +8,8 @@ const render = { data_url: "data:image/png;base64,iVBORw0KGgo=", width: 1_000, h
 
 const workOf = (events: BoardEvent[], segments: SpeechItem[] = []) => {
   const result = toWork(events, segments, events.length === 0 ? null : render);
-  if (!result.ok) throw new Error(result.reason);
-  return result.work;
+  if (result === null) throw new Error("Too many shapes");
+  return result;
 };
 
 const inkIds = (events: BoardEvent[]) => workOf(events).ink.map(({ id }) => id);
@@ -93,14 +93,11 @@ describe("ink", () => {
     const events = Array.from({ length: limits.inkItems }, (_, n) => add(n, rect(`k${n}`)));
 
     expect(workOf(events).ink).toHaveLength(2_000);
-    expect(toWork(append(events, add(2_000, rect("extra"))), [], render)).toEqual({
-      ok: false,
-      reason: "too_many_shapes",
-    });
+    expect(toWork(append(events, add(2_000, rect("extra"))), [], render)).toBeNull();
   });
 
   it("sends no ink without a render", () => {
-    expect(toWork([add(0, rect("a"))], [], null)).toMatchObject({ ok: true, work: { sketch: null, ink: [] } });
+    expect(toWork([add(0, rect("a"))], [], null)).toMatchObject({ sketch: null, ink: [] });
   });
 });
 
