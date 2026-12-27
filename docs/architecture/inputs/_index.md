@@ -13,7 +13,9 @@ Two extra ways to ask Hoot: draw, speak, or both on one clock, sent together as
 one turn. Both are on the chat home (`hoot/input-composer`) and are sent, read and shown
 with the turn (`hoot/work-turn`). While the student works, Hoot can follow along (`live.md`). Codes such as
 `TL-3` in these leaves and in test names are the criterion ids of the design spec
-named in the input-modes port plan (`docs/_archive/plans/`).
+named in the input-modes port plan (`docs/_archive/plans/`). Browser tests are in `tests/e2e/`, as
+[build-config](../shell/build-config.md) describes; a new state of an input goes into `tests/e2e/surfaces/`,
+which axe and the review pictures share.
 
 | Doc | One-liner | Owns |
 |---|---|---|
