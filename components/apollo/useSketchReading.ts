@@ -46,7 +46,8 @@ export function useSketchReading(
     if (locked || held.current === null) return;
     const result = held.current;
     held.current = null;
-    latest.current.finish(result);
+    // Not from inside the effect: the composer puts text in with flushSync, which React refuses there.
+    queueMicrotask(() => latest.current.finish(result));
   }, [locked]);
 
   const read = async (drawn: Sketch) => {

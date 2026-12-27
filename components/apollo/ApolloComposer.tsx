@@ -70,7 +70,8 @@ export const ApolloComposer = forwardRef<ApolloComposerHandle, ApolloComposerPro
   const { board, boardEvents, attached, shown } = sketch;
   const { offered, voice, controls, spoken } = speech;
   const { reading, forget } = sketchRead;
-  const heard = voice.state.name !== "idle" && voice.state.name !== "failed";
+  // Not `limit_reached` or `failed`: nothing more is coming from those, and they last until Talk is pressed again.
+  const heard = isMicrophoneWanted(voice.state) || voice.state.name === "finalising";
 
   const latest = useRef({ onSend, busy: !!busy, reading, unfinished: false });
   useLayoutEffect(() => {
