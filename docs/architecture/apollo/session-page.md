@@ -5,7 +5,7 @@ owns:
   - app/apollo/page.tsx
   - app/apollo/ApolloPageClient.tsx
 related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/session-layout, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
-last_verified: 2026-12-25
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -91,6 +91,8 @@ unreachable), and the stage name leads the running head.
 - `ApolloChat` is keyed by `attemptNonce`, bumped on those same three paths, so
   a fresh attempt **remounts** the chat (`initialMessages` seeds `useState`
   once and never resyncs).
+- Passes `state.search_space_id` to `ApolloChat` as `courseId`, for Sketch and Talk
+  ([composer-inputs.md](composer-inputs.md)).
 - Passes `busy` to `ApolloChat` as `disabled` only (also raised by "Start
   over"). A **separate** `grading` flag (set only around `finishTeaching`,
   cleared in the same `finally`, reset on the session boundary) is the chat's

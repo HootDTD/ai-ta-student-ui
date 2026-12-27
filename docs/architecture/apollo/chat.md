@@ -3,15 +3,17 @@ doc: apollo/chat
 description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asides and the Done guard
 owns:
   - components/apollo/ApolloChat.tsx
-related: [apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-24
+related: [apollo/composer-inputs, apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
+last_verified: 2026-12-27
 stub: false
 ---
 
 # ApolloChat
 
 Apollo teaching conversation. Renders with the shared chat kit
-(`Transcript`/`Turn`/`Composer`, see `shared-ui/chat-kit`); the dock parts
+(`Transcript`/`Turn`, see `shared-ui/chat-kit`, and `ApolloComposer`, the shared
+`Composer` plus Sketch and Talk, see [composer-inputs.md](composer-inputs.md));
+`courseId` (the session's `search_space_id`) is passed on to it. The dock parts
 (turn wait, coverage meter, finish line) are in [chat-dock.md](chat-dock.md).
 
 ## Interface

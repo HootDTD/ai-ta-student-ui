@@ -36,6 +36,8 @@ export function useVoiceControls({ state, start, stop }: VoiceController, offere
   };
 
   useEffect(() => {
+    // Without speech the key is the student's own: on a Mac, Option+M types µ.
+    if (!available) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== "KeyM") return;
       event.preventDefault();

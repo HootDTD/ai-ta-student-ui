@@ -13,8 +13,8 @@ owns:
   - lib/apollo/tutorHelp.ts
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
-related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface]
-last_verified: 2026-12-26
+related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface, apollo/composer-inputs]
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -73,7 +73,8 @@ counts as.
 
 ## Help in Guided and Coached
 - A hint button (`hintControl`) and "I need more help" (`dropControl`) sit in
-  `Composer`'s `extraActions`, disabled whenever the composer is, and also while
+  the composer's `extraActions` (after Sketch and Talk; the composer is
+  `ApolloComposer`, see [composer-inputs.md](composer-inputs.md)), disabled whenever the composer is, and also while
   `practice.pending` is set (a saved answer with no reply: the backend drops it
   if a hint or more help goes first). Then `helpHeld` puts "Help is off until
   your last answer gets a reply." above the composer as both buttons'

@@ -29,7 +29,8 @@ stub: false
 - `useVoice(options)` → `VoiceController` — the one session, for the composer and the board alike.
   `shown` is the state as displayed; `progress` and `level` change too often for React state.
 - `useVoiceControls(voice, offered)` → `VoiceControls` — what a press of the mic does, Alt+M, and the
-  acceptance of the notice. Call it once: it owns the shortcut.
+  acceptance of the notice. Call it once: it owns the shortcut. The shortcut is only taken while speech is
+  offered and supported; otherwise the key is the student's (on a Mac, Option+M types µ).
 - `VoiceButton` — Talk, and the only Stop, in the composer's row or on the board (`place`). Its red square
   means a live microphone and nothing else; permission, starting and finishing show `.voice-busy`.
 - `VoiceHeader` — bar and two-line caption, for the `Composer`'s `header`.

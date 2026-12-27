@@ -24,6 +24,17 @@ export function readingOf({ confirmed_reading: confirmed }) {
   };
 }
 
+/** What POST /work/read answers: mathematics as a student would type it, one line the reader was unsure of. */
+export const TYPED_READING = {
+  summary: "You wrote two lines and drew a pipe that narrows.",
+  lines: [
+    { text: "A1 v1 = A2 v2", confidence: "high" },
+    { text: "v2 = 4 v1", confidence: "low" },
+  ],
+  diagram: ["a pipe that narrows from left to right, in ink"],
+  conflicts: [],
+};
+
 /** A sent `work` as the backend keeps it: `work` goes out with the chat, `sketchPng` only from its own endpoint. */
 export function storedWork({ speech, ink, sketch }, reading) {
   return {

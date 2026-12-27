@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import MathMarkdown from "@/components/MathMarkdown";
-import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import type { ComposerHandle } from "@/components/chat/Composer";
+import { ApolloComposer } from "./ApolloComposer";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
 import { ApolloApiError, finishTeaching } from "@/lib/apollo/api";
@@ -270,8 +271,9 @@ export default function ApolloExamView({
             <ApolloGradingProgress stages={EXAM_GRADING_STAGES} />
           ) : (
             <div className="apollo-dock__compose">
-              <Composer
+              <ApolloComposer
                 ref={composerRef}
+                courseId={state.search_space_id}
                 enterSends
                 draftStore={draftStore}
                 onSend={(text) => void send(text)}

@@ -627,6 +627,7 @@ export default function ApolloPageClient() {
                 <ApolloChat
                   key={attemptNonce}
                   sessionId={sessionId}
+                  courseId={state.search_space_id}
                   askHootAvailable={state.ask_hoot_available ?? false}
                   initialMessages={state.messages.map((m) => ({
                     role: m.role,

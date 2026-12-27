@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import MathMarkdown from "@/components/MathMarkdown";
-import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import type { ComposerHandle } from "@/components/chat/Composer";
+import { ApolloComposer } from "./ApolloComposer";
 import { SourceNotes } from "@/components/chat/SourceNotes";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
@@ -399,8 +400,9 @@ export default function ApolloTutorChat({
                   returnFocusRef={moreHelpRef}
                 />
               )}
-              <Composer
+              <ApolloComposer
                 ref={composerRef}
+                courseId={state.search_space_id}
                 enterSends
                 draftStore={draftStore}
                 onSend={(text) => {

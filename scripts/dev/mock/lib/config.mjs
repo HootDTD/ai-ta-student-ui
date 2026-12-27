@@ -9,6 +9,7 @@
 const TURN_PROFILES = ["normal", "slow", "fast"];
 const AUTH_MODES = ["lenient", "strict"];
 const SPEECH_MODES = ["on", "off", "503", "429"];
+const READING_MODES = ["on", "unreadable", "empty", "429", "502"];
 export const EMPTY_KINDS = ["classes", "chats", "concepts", "problems", "progress"];
 
 function envValue(name) {
@@ -40,6 +41,8 @@ function defaults() {
     hoot: null,
     /** Transcription: on; off = not configured; 503 or 429 = offered, but every token request fails that way. */
     speech: "on",
+    /** POST /work/read: on; unreadable = 422; empty = a reading with nothing in it; 429 or 502 = that refusal. */
+    reading: "on",
     /** Apollo stages the courses serve, e.g. [1,2,3,4,5]; empty = stages off. */
     stages: [],
     /** Every session serves one long problem statement (about 1,000 characters, with a table). */
@@ -167,6 +170,10 @@ export function applySetting(key, rawValue) {
     case "speech":
       if (!SPEECH_MODES.includes(lower)) return `speech must be one of ${SPEECH_MODES.join(", ")}`;
       config.speech = lower;
+      return null;
+    case "reading":
+      if (!READING_MODES.includes(lower)) return `reading must be one of ${READING_MODES.join(", ")}`;
+      config.reading = lower;
       return null;
     case "tokenTtlSec": {
       const n = Number(value);

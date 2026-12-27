@@ -12,7 +12,8 @@ import { SourceNotes } from "@/components/chat/SourceNotes";
 import { Owl } from "@/components/owl/Owl";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
-import { Composer, type ComposerHandle } from "@/components/chat/Composer";
+import type { ComposerHandle } from "@/components/chat/Composer";
+import { ApolloComposer } from "./ApolloComposer";
 import { Notice } from "@/components/ui/Notice";
 import { DUR, EASE } from "@/lib/motion";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -82,6 +83,9 @@ export function apolloTurnMessages(resp: ChatResponse, wasAskMode: boolean): Cha
 
 interface Props {
   sessionId: number;
+  // The session's course: who may have a sketch read or speech turned into text.
+  // Null hides Sketch and Talk.
+  courseId: number | null;
   initialMessages: ChatMessage[];
   // Server-authoritative Ask Hoot visibility: mirrors the backend aside gate
   // (INTERACTION4 + concept allowlist). Off-allowlist concepts must not show
@@ -186,6 +190,7 @@ function useGraceElapsed(active: boolean): boolean {
 
 export default function ApolloChat({
   sessionId,
+  courseId,
   initialMessages,
   askHootAvailable = false,
   onCoverageSnapshot,
@@ -622,8 +627,9 @@ export default function ApolloChat({
                 exit={{ opacity: 0 }}
                 transition={{ duration: DUR.swap }}
               >
-                <Composer
+                <ApolloComposer
                   ref={composerRef}
+                  courseId={courseId}
                   enterSends
                   draftStore={draftStore}
                   onSend={(text) => void handleSend(text)}

@@ -13,4 +13,4 @@ export const toSpeech = ({ text, phrases, segments }: SpokenText): SpeechItem[] 
 
 /** Everything that was spoken, in the order of the text. */
 export const spokenWords = ({ text, phrases }: SpokenText): string =>
-  phrases.toSorted((a, b) => a.start - b.start).map(({ start, end }) => text.slice(start, end)).join(" ");
+  [...phrases].sort((a, b) => a.start - b.start).map(({ start, end }) => text.slice(start, end)).join(" ");
