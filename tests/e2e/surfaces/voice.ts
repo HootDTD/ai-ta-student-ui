@@ -1,10 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { button, question, seedDraft } from "../support/composer";
-import { resetMock, setMock } from "../support/mock";
-import { drawWithMouse, openSketch } from "../support/whiteboard";
+import { setMock } from "../support/mock";
 import { FORTY_SHAPES } from "../support/shapes";
-import { boardMic, failMicrophone, fakeMicrophone, hear, mic, openHome, stallWorklet } from "../support/voice";
-import { LAYOUTS, settled, THEMES } from "./layouts";
+import { boardMic, failMicrophone, hear, mic, openHome, stallWorklet } from "../support/voice";
+import { drawWithMouse, openSketch } from "../support/whiteboard";
+import type { Surface } from "./surface";
 
 const WORDS = "so water enters at the wide end of the pipe and it speeds up here because the pipe narrows";
 const LONG = "the block slides down the ramp because gravity pulls it along the slope while friction holds it back ".repeat(17).trim();
@@ -72,45 +72,21 @@ async function show(page: Page, { heard, transcripts, held, seeded, stalled, bef
   await page.waitForTimeout(700);
 }
 
-test.use({ launchOptions: fakeMicrophone("tone-bursts.wav") });
-test.beforeEach(resetMock);
-
-for (const { size, use } of LAYOUTS) {
-  for (const theme of THEMES) {
-    test.describe(`${size} ${theme}`, () => {
-      test.use({ ...use, colorScheme: theme });
-      const path = (name: string) => `test-results/review/voice/${name}-${size}-${theme}.png`;
-
-      test("voice notice", async ({ page }) => {
-        await openHome(page);
-        await mic(page).click();
-        await settled(page, path("notice"));
-      });
-      test("voice board-idle", async ({ page }) => {
-        await openHome(page);
-        await openSketch(page);
-        await settled(page, path("board-idle"));
-      });
-      for (const state of STATES) {
-        test(`voice ${state.name}`, async ({ page }) => {
-          await show(page, state, false);
-          await page.screenshot({ path: path(state.name), animations: "disabled", caret: "hide" });
-        });
-        if (state.board) test(`voice board-${state.name}`, async ({ page }) => {
-          await show(page, state, true);
-          await page.screenshot({ path: path(`board-${state.name}`), animations: "disabled", caret: "hide" });
-        });
-      }
-      test("voice sent", async ({ page }) => {
-        await hear(page, [["speech", 1], ["room", 1]]);
-        await openHome(page, [WORDS]);
-        await mic(page).click();
-        await button(page, "Use voice").click();
-        await expect(question(page)).toHaveValue(WORDS);
-        await button(page, "Send").click();
-        await expect(page.locator(".turn[data-speaker=hoot] .prose")).toBeVisible();
-        await settled(page, path("sent"));
-      });
-    });
-  }
-}
+export const VOICE: Surface[] = [
+  { name: "notice", show: async (page) => { await openHome(page); await mic(page).click(); } },
+  { name: "board-idle", show: async (page) => { await openHome(page); await openSketch(page); } },
+  ...STATES.map((state): Surface => ({ name: state.name, moves: true, show: (page) => show(page, state, false) })),
+  ...STATES.filter(({ board }) => board).map((state): Surface => ({ name: `board-${state.name}`, moves: true, show: (page) => show(page, state, true) })),
+  {
+    name: "sent",
+    show: async (page) => {
+      await hear(page, [["speech", 1], ["room", 1]]);
+      await openHome(page, [WORDS]);
+      await mic(page).click();
+      await button(page, "Use voice").click();
+      await expect(question(page)).toHaveValue(WORDS);
+      await button(page, "Send").click();
+      await expect(page.locator(".turn[data-speaker=hoot] .prose")).toBeVisible();
+    },
+  },
+];
