@@ -54,7 +54,8 @@ Default `Page()` — self-contained; no exported symbols.
 4. **Layout** — `HootShell` (rail / top bar / scroller / dock),
    `HootHistoryRail`, follow-mode scrolling (re-pins when within 80px of the
    bottom; `JumpToLatest` otherwise; a scroller made shorter by a growing dock keeps its end in
-   view; opening a line for correction stops following), empty state `Owl pose="wave"` with
+   view; opening a line for correction stops following; it relies on two rules of `shell.css` and `hoot.css`,
+   see [chat-shell.md](chat-shell.md); test: `follow`), empty state `Owl pose="wave"` with
    "Sketch it" and, where speech is available, "Talk it through". An open chat has a
    visually hidden `h1`, "Chat about {course}". Only the
    latest Hoot turn carries the owl. `view` (`'chat' | 'courses' | 'chats'`)

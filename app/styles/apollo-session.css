@@ -39,7 +39,7 @@
 .apollo-chat .transcript { padding-block: var(--sp-4) var(--sp-5); }
 .row__sublabel { display: block; font: 400 13px/1.4 var(--mono); color: var(--muted); letter-spacing: .03em; }
 .apollo-turn__reply, .apollo-turn-wait { min-width: 0; }
-.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: var(--turn-pad) 0 var(--turn-pad) var(--av-col); background: none; }
+.apollo-chat .row.turn { grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: var(--turn-pad) 0 var(--turn-pad) var(--av-col); background: none; }
 .apollo-chat .row.turn .row__label { position: static; display: block; padding-top: 0; }
 /* The side and the owl say who is speaking; the name stays for screen readers. A Hoot aside keeps its label. */
 .apollo-chat .row.turn:not([data-speaker=hoot-aside]) .row__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

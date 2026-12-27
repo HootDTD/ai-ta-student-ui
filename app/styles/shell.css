@@ -27,6 +27,7 @@
 #running-head { flex:1; min-width:0; text-align:center; }
 #running-head .roll > span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .rail { width:var(--rail); background:var(--bg-soft); overflow:auto; }
+.row.turn { position:relative; }   /* a leaving wait line is taken out of flow in here, not measured against the scroller */
 .row.turn[data-speaker=student] { background:var(--bg-soft); --code-bg:var(--bg); }
 .row.turn[data-speaker=hoot-aside] .row__body { border-left:1px solid var(--border); padding-left:20px; }
 .sources { margin-top:20px; }

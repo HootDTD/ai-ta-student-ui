@@ -66,6 +66,8 @@ state, SSE handling and handlers.
 - `.hoot .scroller` is positioned: `MathMarkdown` ends an answer that has footnotes with a visually
   hidden, absolutely positioned heading, which would otherwise lengthen the document and let the
   whole shell scroll off the screen.
+- `.hoot .transcript` clips downwards: rows slide into place by a transform, and its overflow would lengthen
+  the scroller for a moment, move the end that follow mode pins to and stop the following.
 - `HootThinking` is visual only; the page's `Transcript` `status` carries the
   announcement.
 - Fold state of "Your courses" / "Recents" persists under

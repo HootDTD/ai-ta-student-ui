@@ -50,6 +50,7 @@
 /* Transcript */
 .transcript { padding-block: 32px 24px; }
 .transcript:empty { padding: 0; }
+.hoot .transcript { overflow-y: clip; }   /* a row still sliding into place must not lengthen what the page scrolls to */
 .turn__images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .turn__image { position: relative; width: 96px; height: 96px; border: 1px solid var(--border); background: var(--bg); }
 .turn__img { object-fit: cover; }
