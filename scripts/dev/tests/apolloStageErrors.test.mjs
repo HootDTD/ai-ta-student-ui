@@ -45,17 +45,23 @@ test("every stage error code has its own title and detail", () => {
   assert.equal(isStageErrorCode("toString"), false);
 });
 
+test("an already practiced problem is never called ungradable or swapped for another", () => {
+  const copy = `${stageErrorTitle("problem_already_practiced")} ${stageErrorDetail("problem_already_practiced", {})}`;
+  assert.doesNotMatch(copy, /grade|different|another|pick/i);
+  assert.match(copy, /try again/i);
+});
+
 test("tutor_unavailable copy fits a kept message and no message", () => {
   assert.match(stageErrorDetail("tutor_unavailable", KEPT), /message is saved/i);
   assert.match(stageErrorDetail("tutor_unavailable", NOTHING_SENT), /nothing was sent/i);
   assert.doesNotMatch(stageErrorDetail("tutor_unavailable", NOTHING_SENT), /saved/i);
 });
 
-test("copy never says band or level", () => {
+test("copy never says band or stage", () => {
   for (const code of ALL) {
     for (const extra of [KEPT, NOTHING_SENT]) {
       const copy = `${stageErrorTitle(code)} ${stageErrorDetail(code, extra)}`;
-      assert.doesNotMatch(copy, /\b(band|level)s?\b|—/i, code);
+      assert.doesNotMatch(copy, /\b(band|stage)s?\b|—/i, code);
     }
   }
 });

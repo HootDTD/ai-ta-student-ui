@@ -1,0 +1,39 @@
+/* The problem list of a course with stages (ApolloProblemLevels). Components layer. */
+
+.apollo-levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.apollo-levels__row { min-width: 0; padding: var(--sp-3) var(--sp-4); background: var(--bg-soft); border: 1px solid transparent; }
+.apollo-levels__row[data-open] { border-color: var(--line-strong); }   /* the one that is open */
+.apollo-levels__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.apollo-levels__main { flex: 999 1 300px; min-width: 0; display: grid; gap: 4px; }
+.apollo-levels__statement { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
+.apollo-levels__statement > .apollo-browse__text { min-width: 0; }
+.apollo-levels__status { margin: 0; color: var(--text); }
+.apollo-levels__status[data-fresh] { color: var(--muted); }
+.apollo-levels__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+
+.apollo-levels__lines { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+.apollo-levels__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-block: var(--sp-2); border-top: 1px solid var(--border); }
+.apollo-levels__name { flex: 0 0 104px; font: 600 14px/1.45 var(--sans); color: var(--text); }
+.apollo-levels__about { flex: 1 1 240px; min-width: 0; }
+.apollo-levels__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-3) var(--sp-5); margin-left: auto; }
+.apollo-levels__state { color: var(--text); }
+.apollo-levels__line > .confirm, .apollo-levels__line > .apollo-browse__feedback { flex-basis: 100%; }
+.apollo-levels__line > .apollo-browse__feedback { padding-bottom: var(--sp-2); }
+/* Every level is offered alike: framed, so the row's solid button stays the suggestion. */
+.apollo-levels__do { min-height: var(--hit); min-width: 112px; background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+.apollo-levels__do:hover, .apollo-levels__do:active { background: var(--bg-panel); }
+
+.apollo-levels__note { margin: 0; }
+.apollo-levels__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.apollo-levels__empty > p { flex-basis: 100%; }
+
+/* Text links are shorter than a touch target; widen the hit area without moving the underline. */
+:is(.apollo-levels__actions, .apollo-levels__controls, .apollo-levels__note, .apollo-levels__empty, .apollo-levels .confirm) .link { position: relative; }
+:is(.apollo-levels__actions, .apollo-levels__controls, .apollo-levels__note, .apollo-levels__empty, .apollo-levels .confirm) .link::after { content: ""; position: absolute; inset: -12px 0; }
+
+@media (max-width: 679.98px) {
+  .apollo-levels__row { padding-inline: var(--sp-3); }
+  /* The statement and its status take the row; the buttons drop to a line of their own. */
+  .apollo-levels__main, .apollo-levels__about { flex-basis: 100%; }
+  .apollo-levels__actions > .btn { min-height: var(--hit); }
+}

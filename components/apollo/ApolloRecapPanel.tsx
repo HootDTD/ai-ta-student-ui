@@ -104,7 +104,7 @@ const ApolloRecapPanel = forwardRef<HTMLElement, Props>(function ApolloRecapPane
           {progress && ` · ${progress.title_after}`}
         </p>
         {recap.repeat && (
-          <p className="t-small">You had finished this problem at this stage before, so it earned less.</p>
+          <p className="t-small">You had finished this problem at this level before, so it earned less.</p>
         )}
         {progress && (
           <>

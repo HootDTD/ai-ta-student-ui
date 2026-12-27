@@ -463,7 +463,6 @@ export default function ApolloPageClient() {
   const problemsHref = pickerHref({
     classId,
     conceptId: state.concept_id,
-    stage: state.stage,
     difficulty: state.problem?.difficulty,
   });
 

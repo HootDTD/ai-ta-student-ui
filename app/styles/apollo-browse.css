@@ -16,7 +16,7 @@
 /* Card pages (Courses; a course's concepts): heading block, then ui/Cards */
 .apollo-browse__cards { display: grid; align-content: start; gap: var(--sp-7); min-width: 0; }
 .apollo-browse__cards > .t-display { margin: 0; padding-top: var(--sp-7); }
-/* A concept's page. Calm on purpose: one title line, one row of stage names, a list of tonal rows. No rules or
+/* A concept's page. Calm on purpose: one title line, a list of tonal rows. No rules or
    boxes; depth comes from the band tint. Nothing below 13px. */
 .apollo-browse__back { justify-self: start; margin-bottom: var(--sp-4); border-bottom-color: transparent; color: var(--muted); }
 .apollo-browse__back:hover { color: var(--text); border-bottom-color: var(--text); }
@@ -27,13 +27,13 @@
 .apollo-browse__concept .t-small { font-size: 13px; line-height: 1.45; }
 .apollo-browse__concept .t-lead { font-size: 15px; line-height: 1.5; }
 
-/* Title | "Surprise me" | difficulty on one line; the tab panel (stages, then the list) spans below. */
+/* Title | "Surprise me" | difficulty on one line; the tab panel (the list) spans below. */
 .apollo-browse__picker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-5); }
 .apollo-browse__picker > .apollo-browse__title { grid-row: 1; grid-column: 1; }
 .apollo-browse__surprise { grid-row: 1; grid-column: 2; min-height: 44px; }
 .apollo-browse__surprise:disabled { opacity: .45; cursor: default; }
-/* The difficulty is a filter, so it is quiet: no frame and no block. The chosen one is shown the same single way as
-   the chosen stage (apollo-ladder.css): ink and bold, the rest muted. The mono face keeps every weight one width. */
+/* The difficulty is a filter, so it is quiet: no frame and no block. The chosen one is ink and bold, the rest muted.
+   The mono face keeps every weight one width. */
 .apollo-browse__picker > .seg { grid-row: 1; grid-column: 3; border: 0; gap: var(--sp-5); }
 .apollo-browse__picker > .seg .seg__item { position: relative; min-width: 0; min-height: 32px; padding: 8px 0; border: 0; background: none; text-transform: uppercase; color: var(--muted); transition: color var(--dur-swap) var(--ease); }
 .apollo-browse__picker > .seg .seg__item::after { content: ""; position: absolute; inset: -6px -10px; }   /* a 44px target around the word */

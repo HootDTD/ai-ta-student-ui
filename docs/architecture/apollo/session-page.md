@@ -5,7 +5,7 @@ owns:
   - app/apollo/page.tsx
   - app/apollo/ApolloPageClient.tsx
 related: [apollo/api-client, apollo/ladder, apollo/chat, apollo/chat-dock, apollo/top-bar, apollo/problem-panel, apollo/session-layout, apollo/report-panel, apollo/coverage-celebrations, apollo/error-surface, shared-ui/ui-primitives, shell/feature-flags]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -45,7 +45,8 @@ shows a sleeping owl, "Session ended", and a button to `/apollo` under
 `APOLLO_ONLY` ("Browse problems") or `/` ("Return to Hoot").
 
 "Problems" in the top bar and every "Back to problems" go to this concept's list
-(`pickerHref` with the session's concept, stage and difficulty).
+(`pickerHref` with the session's concept and difficulty; no level, so each
+problem keeps Hoot's suggestion).
 
 `closeProblem` calls the panel's `close()` handle: views get it as
 `onConversationAction` and call it first thing when the student sends or

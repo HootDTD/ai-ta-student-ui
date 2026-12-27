@@ -12,7 +12,6 @@ const NAMES = { 1: "Walkthrough", 2: "Guided", 3: "Coached", 4: "Teach Apollo", 
 const EMPTY_REASONS = {
   no_problems: "There are no problems here yet.",
   no_script: "Practice isn't ready for these problems yet.",
-  all_practiced: "You've already practiced all of these.",
 };
 
 const CLOSED_REASONS = {
@@ -29,14 +28,9 @@ export function unfinished(sess) {
   return sess.stage === 5 ? sess.exam.state !== "graded" : !sess.practice.finished;
 }
 
-export function practisedProblems(persona) {
-  return new Set(sessions().filter((s) => s.persona === persona && s.practice?.opened).map((s) => s.problemId));
-}
-
-/** The last problem of each concept has no step script, so practice stages skip it. */
-export function isOffered(persona, stage, slug, problemId) {
-  if (stage >= 4) return !practisedProblems(persona).has(problemId);
-  return problemsForConcept(slug).at(-1).id !== problemId;
+/** Every problem at the graded levels, attempted or not. The last problem of each concept has no step script. */
+export function isOffered(stage, slug, problemId) {
+  return stage >= 4 || problemsForConcept(slug).at(-1).id !== problemId;
 }
 
 function recommend(finished) {
@@ -94,9 +88,12 @@ export function stagePicker({ persona, classId, slug, difficulty, problems }) {
     } else if (p.attempted) add(started, p.id, 4);
   }
   const ids = new Set(problems.map((p) => p.id));
+  // The latest finished session per problem and level; Teach Apollo's is left out, as it has no report to reopen.
+  const finishedSessions = {};
   for (const s of sessions()) {
     if (s.persona !== persona || s.classId !== classId || s.stage === 4 || !ids.has(s.problemId)) continue;
     add(unfinished(s) ? started : done, s.problemId, s.stage);
+    if (!unfinished(s)) (finishedSessions[s.problemId] ??= {})[s.stage] = s.id;
     if (s.stage === 5 && !unfinished(s)) {
       const { rubric, feedback } = examSnapshot(s).report;
       grades[5][s.problemId] = { ...rubric.overall, feedback: feedback?.headline ?? null };
@@ -108,10 +105,10 @@ export function stagePicker({ persona, classId, slug, difficulty, problems }) {
   const offered = {};
   const empty = {};
   for (const stage of config.stages) {
-    offered[stage] = shown.filter((p) => isOffered(persona, stage, slug, p.id)).map((p) => p.id);
+    offered[stage] = shown.filter((p) => isOffered(stage, slug, p.id)).map((p) => p.id);
     if (offered[stage].length) continue;
-    const reason_code = !shown.length ? "no_problems" : stage <= 3 ? "no_script" : "all_practiced";
-    const others = problems.filter((p) => p.difficulty !== difficulty && isOffered(persona, stage, slug, p.id));
+    const reason_code = shown.length ? "no_script" : "no_problems";
+    const others = problems.filter((p) => p.difficulty !== difficulty && isOffered(stage, slug, p.id));
     empty[stage] = {
       reason_code,
       reason: EMPTY_REASONS[reason_code],
@@ -134,6 +131,7 @@ export function stagePicker({ persona, classId, slug, difficulty, problems }) {
         .filter(([, stages]) => stages.length),
     ),
     grades,
+    sessions: onlyShown(finishedSessions),
     empty,
     ...(open ? { resume: open } : {}),
   };
