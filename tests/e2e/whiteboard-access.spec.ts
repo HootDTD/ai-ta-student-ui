@@ -62,12 +62,17 @@ test.describe("accessibility", () => {
     for (let press = 0; press < 10; press += 1) {
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus:not(dialog *)")).toHaveCount(0);
-      const focused = page.locator("dialog button:focus");
-      if ((await focused.count()) === 0) continue;
-      seen.add((await focused.getAttribute("aria-label")) ?? (await focused.textContent())!.toLowerCase());
-      const rings = await focused.evaluate((control) =>
-        [control, ...control.children].filter((element) => getComputedStyle(element).outline === "2px solid rgb(26, 22, 18)").length);
-      expect(rings).toBe(1);
+      // One read for the name and the ring, so that both are of the control that has focus at that moment.
+      const focused = await page.evaluate(() => {
+        const control = document.querySelector("dialog button:focus");
+        if (control === null) return null;
+        const outlines = [control, ...control.children].map((element) => getComputedStyle(element).outline);
+        return { name: control.getAttribute("aria-label") ?? control.textContent!.toLowerCase(), outlines };
+      });
+      if (focused === null) continue;
+      seen.add(focused.name);
+      const rings = focused.outlines.filter((outline) => outline === "2px solid rgb(26, 22, 18)");
+      expect(rings, `${focused.name} has ${focused.outlines.join(" | ")}`).toHaveLength(1);
     }
     expect([...seen].sort()).toEqual(["100%, zoom to fit", "More", "Pen", "Talk", "cancel", "done", "hoot: not following"]);
     await button(page, "Cancel").press("Enter");
