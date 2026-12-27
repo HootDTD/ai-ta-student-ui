@@ -5,6 +5,7 @@ import { type Command, type PointerKind, type PointerStep, decide, idlePolicy } 
 import { type Reading, predictedReadings, recordedReadings } from "@/lib/whiteboard/pointerReadings";
 import { toBoard } from "@/lib/whiteboard/tools/hand";
 import type { Sample } from "@/lib/whiteboard/tools/tool";
+import { hasOpenPopover } from "./hasOpenPopover";
 
 const PHASES = { pointerdown: "down", pointermove: "move", pointerup: "up", pointercancel: "cancel" } as const;
 
@@ -70,11 +71,13 @@ export function usePointerInput(canvasRef: RefObject<HTMLCanvasElement | null>, 
       if (relatedTarget instanceof HTMLTextAreaElement) return;
       canvas.toggleAttribute("data-ringless", !canvas.matches(":focus-visible"));
     }, { signal });
-    canvas.addEventListener("pointerdown", () => {
+    canvas.addEventListener("pointerdown", (event) => {
+      const closesPopover = hasOpenPopover(canvas);
       canvas.focus({ preventScroll: true });
       canvas.toggleAttribute("data-ringless", true);
+      if (!closesPopover) receive("down", event);
     }, { signal });
-    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel"] as const) {
+    for (const type of ["pointermove", "pointerup", "pointercancel"] as const) {
       canvas.addEventListener(type, (event) => receive(PHASES[type], event), { signal });
     }
     canvas.focus({ preventScroll: true });

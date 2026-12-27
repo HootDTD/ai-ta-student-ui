@@ -1,7 +1,7 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-26",
+  "generated_at": "2026-12-27",
   "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
@@ -186,6 +186,7 @@
     "components/whiteboard/BoardUndoRedo.tsx": "inputs/whiteboard-chrome",
     "components/whiteboard/BoardZoomChip.tsx": "inputs/whiteboard-chrome",
     "components/whiteboard/focusCanvas.ts": "inputs/whiteboard-input",
+    "components/whiteboard/hasOpenPopover.ts": "inputs/whiteboard-input",
     "components/whiteboard/index.ts": "inputs/whiteboard-chrome",
     "components/whiteboard/shortcutKeys.ts": "inputs/whiteboard-input",
     "components/whiteboard/useBoard.ts": "inputs/whiteboard-engine",
@@ -844,6 +845,7 @@
         "lib/whiteboard/pointerPolicy.ts",
         "lib/whiteboard/pointerReadings.ts",
         "components/whiteboard/focusCanvas.ts",
+        "components/whiteboard/hasOpenPopover.ts",
         "components/whiteboard/shortcutKeys.ts",
         "components/whiteboard/useFloating.ts",
         "components/whiteboard/usePointerInput.ts",

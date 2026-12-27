@@ -29,7 +29,7 @@ owns:
   - lib/whiteboard/barPlacement.ts
   - app/styles/whiteboard.css
 related: [inputs/whiteboard-engine, inputs/whiteboard-input, inputs/whiteboard-render, inputs/dom-helpers, hoot/input-composer, shared-ui/ui-primitives]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -68,6 +68,7 @@ solid ink block. Popovers and menu rows use `.popover` and `.menu__item`. Fades 
 - Board buttons use `aria-disabled`, never `disabled`: Undo loses its use while it has focus.
 - A disabled icon is faint, not its face, which carries the focus ring.
 - Hover styles sit under `(hover: hover)`, because a finger's hover sticks after the tap.
+- The hint on an empty board is hidden while the transcript over it is open.
 - `.board__clear` is the empty space between the floating controls. Its band is where the
   view fits a drawing and where the selection bar may go.
 - With a finger notices and `speech` (Talk and the voice bar) sit under the top bar, away from the palm;

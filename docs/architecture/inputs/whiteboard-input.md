@@ -6,13 +6,14 @@ owns:
   - lib/whiteboard/pointerPolicy.ts
   - lib/whiteboard/pointerReadings.ts
   - components/whiteboard/focusCanvas.ts
+  - components/whiteboard/hasOpenPopover.ts
   - components/whiteboard/shortcutKeys.ts
   - components/whiteboard/useFloating.ts
   - components/whiteboard/usePointerInput.ts
   - components/whiteboard/useShortcuts.ts
   - components/whiteboard/useToolbarKeys.ts
 related: [inputs/whiteboard-engine, inputs/whiteboard-tools, inputs/whiteboard-chrome]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -37,6 +38,7 @@ stub: false
   a palm.
 - Without coalesced events (Safari before 18.2, insecure origins), or when the list belongs
   to another pointer, the event itself is the sample. Predicted points are never stored.
+- A press on the paper that closes a popover (Voice options) draws nothing.
 - The release adds no point: a lifted pen reports no pressure and would thin the end.
 - Touch is also blocked with non-passive listeners (`useCanvas`), because `touch-action`
   alone does not stop Pencil gestures in Safari.

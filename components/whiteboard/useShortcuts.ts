@@ -4,6 +4,7 @@ import type { BoardEngine } from "@/lib/whiteboard/board";
 import type { Position } from "@/lib/whiteboard/geometry";
 import { selectedShapes } from "@/lib/whiteboard/tools/select";
 import { PLACING_TOOLS, type ToolId } from "@/lib/whiteboard/tools/tool";
+import { hasOpenPopover } from "./hasOpenPopover";
 
 const TOOL_KEYS = new Map<string, ToolId>([
   ["v", "select"],
@@ -105,7 +106,7 @@ const listen = (canvas: HTMLElement, engine: BoardEngine, onDone: () => void) =>
   const { signal } = listeners;
 
   const runPlain = (event: KeyboardEvent): boolean => {
-    if (canvas.closest("dialog")?.querySelector("[popover]:not([inert])")) return false;
+    if (hasOpenPopover(canvas)) return false;
     if (isWithin(event, "button") && (event.key === " " || event.key === "Enter")) return false;
     if (event.key === " ") {
       hand.hold();
