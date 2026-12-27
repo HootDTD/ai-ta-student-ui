@@ -57,7 +57,9 @@ answers the question: the cited answer comes only from Send.
 - Background requests are invisible: the word stays "Following". "Thinking" shows only after Ask Hoot.
 - The picture goes along every time, because the server keeps nothing between requests.
 - A hint is announced through the card's status region, and not while the microphone listens.
-- Ask Hoot does not move when a hint comes. Otherwise a second tap would land on its X.
+- A second press where Ask Hoot was pressed never lands on the X of the hint that came. On a board Ask Hoot
+  stays put and the X is elsewhere. In the composer a hint lifts the row, so the X stands left of Ask Hoot and
+  words come under the pointer.
 - On a board the card keeps three lines free (two on a low screen), so a remark does not resize the paper.
 - A remark is a button only while its text is cut off, which is measured.
 - The chip reserves the width of "Following", so the owl does not move at each reply.
