@@ -16,53 +16,63 @@
 /* Card pages (Courses; a course's concepts): heading block, then ui/Cards */
 .apollo-browse__cards { display: grid; align-content: start; gap: var(--sp-7); min-width: 0; }
 .apollo-browse__cards > .t-display { margin: 0; padding-top: var(--sp-7); }
-.apollo-browse__back { justify-self: start; margin-bottom: var(--sp-3); }
-/* A concept's page is denser than the card pages: nothing below 13px. */
-.apollo-browse__concept .apollo-browse__title { margin: 0 0 var(--sp-4); font-size: 28px; line-height: 1.15; }
-.apollo-browse__concept :is(.t-label, .chip, .link--chrome, .seg__item) { font-size: 13px; }
+/* A concept's page. Calm on purpose: one title line, one row of stage names, a list of tonal rows. No rules or
+   boxes; depth comes from the band tint. Nothing below 13px. */
+.apollo-browse__back { justify-self: start; margin-bottom: var(--sp-4); border-bottom-color: transparent; color: var(--muted); }
+.apollo-browse__back:hover { color: var(--text); border-bottom-color: var(--text); }
+.apollo-browse__concept { max-width: 880px; }
+.apollo-browse__concept .apollo-browse__title { margin: 0; font-size: 32px; line-height: 1.15; }
+.apollo-browse__concept :is(.t-label, .chip, .link--chrome, .seg__item, .btn) { font-size: 13px; }
 .apollo-browse__concept .link:not(.link--chrome) { font-size: 14px; }
 .apollo-browse__concept .t-small { font-size: 13px; line-height: 1.45; }
 .apollo-browse__concept .t-lead { font-size: 15px; line-height: 1.5; }
 
-/* Seg + "Surprise me" on one line; the tab panel (the list) spans below. */
-.apollo-browse__picker { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--sp-6); }
-.apollo-browse__picker > .seg { grid-row: 1; grid-column: 1; }
-.apollo-browse__picker > .seg .seg__item { text-transform: uppercase; }
-.apollo-browse__surprise { grid-row: 1; grid-column: 2; justify-self: start; min-height: 44px; }
+/* Title | "Surprise me" | difficulty on one line; the tab panel (stages, then the list) spans below. */
+.apollo-browse__picker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-5); }
+.apollo-browse__picker > .apollo-browse__title { grid-row: 1; grid-column: 1; }
+.apollo-browse__surprise { grid-row: 1; grid-column: 2; min-height: 44px; }
 .apollo-browse__surprise:disabled { opacity: .45; cursor: default; }
-.apollo-browse__picker > .seg__panel { grid-row: 2; grid-column: 1 / -1; margin-top: var(--sp-5); outline-offset: 4px; }
-/* A wide column: the stages stay at the left while the problems scroll beside them. */
-@container page (min-width: 900px) {
-  .apollo-browse__picker > .seg__panel { display: grid; grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); column-gap: 40px; align-items: start; }
-  .apollo-browse__picker > .seg__panel > .apollo-ladder__resume { grid-column: 1 / -1; margin-bottom: var(--sp-4); }
-  .apollo-browse__picker > .seg__panel > .apollo-ladder { grid-column: 1; margin: 0; position: sticky; top: 16px; }
-  .apollo-browse__picker > .seg__panel > .apollo-browse__view { grid-column: 2; }
-  .apollo-browse__picker > .seg__panel:not(:has(> .apollo-ladder)) > .apollo-browse__view { grid-column: 1 / -1; }
-}
+/* The difficulty is a filter, so it is quiet: no frame and no block. The chosen one is shown the same single way as
+   the chosen stage (apollo-ladder.css): ink and bold, the rest muted. The mono face keeps every weight one width. */
+.apollo-browse__picker > .seg { grid-row: 1; grid-column: 3; border: 0; gap: var(--sp-5); }
+.apollo-browse__picker > .seg .seg__item { position: relative; min-width: 0; min-height: 32px; padding: 8px 0; border: 0; background: none; text-transform: uppercase; color: var(--muted); transition: color var(--dur-swap) var(--ease); }
+.apollo-browse__picker > .seg .seg__item::after { content: ""; position: absolute; inset: -6px -10px; }   /* a 44px target around the word */
+.apollo-browse__picker > .seg .seg__item:hover { color: var(--text); }
+.apollo-browse__picker > .seg .seg__item[aria-selected=true] { color: var(--text); font-weight: 700; }
+.apollo-browse__picker > .seg__panel { grid-row: 2; grid-column: 1 / -1; margin-top: var(--sp-6); outline-offset: 4px; display: grid; align-content: start; gap: var(--sp-6); min-width: 0; }
 
-.apollo-browse__prompt { margin: 0 0 -12px; font-weight: 400; }
-
-/* Problem rows: one line each; the whole line starts the session, the result sits at its right end */
-.apollo-browse__list { list-style: none; margin: 0; padding: 0; }
-.apollo-browse__entry { border-top: 1px solid var(--border); }
-.apollo-browse__entry:last-child { border-bottom: 1px solid var(--border); }
-.apollo-browse__line { position: relative; display: flex; align-items: center; gap: var(--sp-5); min-height: 48px; padding-block: 10px; }
-.apollo-browse__open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
-.apollo-browse__open::after { content: ""; position: absolute; inset: 0; }   /* the whole line is the target */
+/* Problem rows: tonal blocks, like the course and concept cards. The whole row starts the session; the result
+   and the "+" for a long statement sit at its right end. */
+.apollo-browse__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.apollo-browse__entry { padding-inline: var(--sp-4); background: var(--bg-soft); transition: background-color var(--dur-swap) var(--ease); }
+.apollo-browse__entry:has(.apollo-browse__open:enabled:hover) { background: var(--bg-panel); }
+.apollo-browse__line { position: relative; display: flex; align-items: center; gap: var(--sp-4); min-height: 52px; padding-block: 12px; }
+.apollo-browse__open { flex: 0 1 auto; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
+.apollo-browse__open::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--sp-4)); }   /* the whole row is the target */
+.apollo-browse__open:focus-visible { outline: none; }
+.apollo-browse__entry:has(.apollo-browse__open:focus-visible) { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; }
 .apollo-browse__open:disabled { cursor: default; }
 .apollo-browse__open[aria-busy="true"] { cursor: progress; }
 .apollo-browse__text { font: 400 15px/1.5 var(--sans); color: var(--text); }
 .apollo-browse__text .plain { font: inherit; }
 .apollo-browse__text[data-clamped="true"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .apollo-browse__line > .chip, .apollo-browse__line > .t-label { flex: none; }
-.apollo-browse__chip { position: relative; z-index: 1; }   /* above the line target: opens the feedback instead */
+/* The result, then the arrow, sit at the right end whatever the statement's length. */
+.apollo-browse__line > .apollo-browse__open + :not(.apollo-browse__more), .apollo-browse__line > .apollo-browse__more + * { margin-left: auto; }
+.apollo-browse__chip, .apollo-browse__more { position: relative; z-index: 1; }   /* above the row target: these open something instead */
+button.apollo-browse__chip { border-bottom-color: transparent; }   /* its chevron already says it opens */
 .apollo-browse__chev { color: var(--muted); }
-.apollo-browse__arrow { flex: none; font: 400 13px/1 var(--mono); color: var(--muted); transition: color var(--dur-swap) var(--ease); }
-.apollo-browse__line:hover .apollo-browse__arrow, .apollo-browse__line:focus-within .apollo-browse__arrow { color: var(--text); }
-.apollo-browse__more { margin: -4px 0 12px; min-height: 32px; }
+/* The "+" belongs to the statement it opens, so it follows the text. */
+.apollo-browse__more { flex: none; margin-left: -8px; }
+.apollo-browse__more:hover { background: none; }
+.apollo-browse__more[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
+/* The arrow says "this starts": only under a pointer or the keyboard, so the list at rest is just the problems. */
+.apollo-browse__arrow { flex: none; font: 400 15px/1 var(--mono); color: var(--text); opacity: 0; transition: opacity var(--dur-swap) var(--ease); }
+.apollo-browse__entry:has(.apollo-browse__open:enabled:hover) .apollo-browse__arrow, .apollo-browse__entry:has(.apollo-browse__open:focus-visible) .apollo-browse__arrow { opacity: 1; }
+@media (hover: none) { .apollo-browse__arrow { display: none; } }
 
 /* Feedback: the band appears only as the chip's square and this 2px rule. */
-.apollo-browse__feedback { margin: 2px 0 16px; display: grid; gap: 6px; animation: fadein var(--dur-swap) var(--ease); }
+.apollo-browse__feedback { margin: 0; padding-bottom: 16px; display: grid; gap: 6px; animation: fadein var(--dur-swap) var(--ease); }
 .apollo-browse__feedback-body { border-left: 2px solid var(--border); padding-left: var(--sp-5); }
 .apollo-browse__feedback-body .prose { font-size: 15px; line-height: 1.5; }
 .apollo-browse__feedback[data-grade="a"] .apollo-browse__feedback-body { border-left-color: var(--grade-a-solid); }
@@ -72,11 +82,19 @@
 .apollo-browse__feedback[data-grade="f"] .apollo-browse__feedback-body { border-left-color: var(--grade-f-solid); }
 
 @media (max-width: 679.98px) {
-  .apollo-browse__picker { grid-template-columns: 1fr; row-gap: var(--sp-3); }
-  .apollo-browse__picker > .seg { grid-column: 1; }
-  .apollo-browse__picker > .seg .seg__item { flex: 1; }
-  .apollo-browse__surprise { grid-row: 2; grid-column: 1; }
-  .apollo-browse__picker > .seg__panel { grid-row: 3; margin-top: var(--sp-4); }
+  .apollo-browse__picker { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--sp-3); }
+  .apollo-browse__picker > .apollo-browse__title { grid-column: 1 / -1; }
+  .apollo-browse__picker > .seg { grid-row: 2; grid-column: 1; justify-self: start; }
+  .apollo-browse__picker > .seg .seg__item { flex: none; padding-inline: 0; }   /* their own widths, not thirds */
+  .apollo-browse__surprise { grid-row: 2; grid-column: 2; }
+  .apollo-browse__picker > .seg__panel { grid-row: 3; margin-top: var(--sp-3); gap: var(--sp-5); }
   .apollo-browse__page { padding-top: var(--sp-4); }
-  .apollo-browse__concept .apollo-browse__title { font-size: 24px; }
+  .apollo-browse__concept .apollo-browse__title { font-size: 26px; }
+  .apollo-browse__entry { padding-inline: var(--sp-3); }
+  .apollo-browse__open::after { inset: 0 calc(-1 * var(--sp-3)); }
+  /* The statement keeps the row's width; the result drops to a line of its own under it. */
+  .apollo-browse__line { flex-wrap: wrap; row-gap: 4px; column-gap: var(--sp-3); }
+  .apollo-browse__open { flex: 1 1 calc(100% - 44px); }
+  .apollo-browse__line > .apollo-browse__open + :not(.apollo-browse__more), .apollo-browse__line > .apollo-browse__more + * { margin-left: 0; }
+  .apollo-browse__arrow { display: none; }
 }

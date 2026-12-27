@@ -9,7 +9,7 @@ owns:
   - components/apollo/ApolloLadderView.tsx
   - app/styles/apollo-ladder.css
 related: [apollo/api-client, apollo/browse, apollo/error-surface, apollo/session-page, apollo/tutor-chat, apollo/exam-view]
-last_verified: 2026-12-25
+last_verified: 2026-12-26
 stub: false
 ---
 
@@ -51,15 +51,17 @@ place that picks a view by stage. Stages 1 to 3 render `ApolloTutorChat`, stage
 Teach Apollo chat and report. [session-page.md](session-page.md) supplies the
 props.
 
-**`ApolloLadderPicker({picker, stage, onChange, disabled?})`**: a fieldset of
-native radios, one per `picker.available`, with name, one-line description,
-"Recommended" and "Finished" marks, and `recommended.reason` under the group.
-`recommended.harder` is advice carried by that reason; nothing changes the
-difficulty. [browse.md](browse.md) holds the selection and the list rules.
-
-`apollo-ladder.css` holds the picker, the "Continue" row and the empty stage.
-In the two-column picker (page 900px or wider) "Recommended" and "Finished" share
-the name's line, so the five rows and a "Continue" row fit a 720px window.
+**`ApolloLadderPicker({picker, stage, onChange, disabled?})`**: the stage as
+a slider the student sets, not a category of problems or a record of progress.
+A native `input[type=range]` over the indexes of `picker.available`
+(`aria-valuetext` the stage's name, `aria-describedby` the description),
+labelled "Choose your level": a thick groove, a notch per stage, a large knob
+(a thin line with dots read as a progress tracker). The input's own thumb is
+invisible; the knob is a span at `--pos` that follows the pointer through a
+drag and glides to the chosen stage. It is the only sign of the choice: no
+finished or recommended marks (`finished`, `recommended.reason`, `harder` are
+unused); it just starts on the recommendation. Under the notches: `aria-hidden`
+name buttons, then the stage's description. One stage: no slider. See [browse.md](browse.md).
 
 **`stageErrors.ts`** (no imports): `STAGE_ERROR_CODES` (the backend's stage
 `error_code` strings), `StageErrorCode` (those plus the client-only
