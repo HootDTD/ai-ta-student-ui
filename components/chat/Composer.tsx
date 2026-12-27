@@ -169,7 +169,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       />
       <div className="composer__actions">
         {symbols && <button type="button" className="composer__toggle" aria-expanded={paletteOpen}
-          aria-label={paletteOpen ? "Hide special characters" : "Show special characters"} onClick={() => setPaletteOpen((o) => !o)}>
+          aria-label="Symbols: special characters" onClick={() => setPaletteOpen((o) => !o)}>
           <Sigma size={16} aria-hidden="true" /><span className="composer__toggle-label">Symbols</span>
         </button>}
         {open && <button type="button" className="composer__toggle" aria-label="Add image" onClick={open}>
@@ -189,6 +189,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   if (!onAddFiles) return frame({}, false);
   return <Dropzone onDrop={(files) => onAddFiles(files)} noClick noKeyboard>
     {({ getRootProps, getInputProps, isDragActive, open }) =>
-      frame(getRootProps(), isDragActive, open, <input {...getInputProps()} accept="image/*" />)}
+      frame(getRootProps(), isDragActive, open, <input {...getInputProps()} accept="image/*" aria-hidden="true" />)}
   </Dropzone>;
 });

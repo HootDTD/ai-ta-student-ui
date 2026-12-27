@@ -9,7 +9,7 @@ owns:
   - components/hoot/HootThinking.tsx
   - app/styles/hoot.css
 related: [hoot/chat-home-page, shared-ui/chat-kit, shared-ui/ui-primitives, shared-ui/wait-line]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -22,7 +22,7 @@ state, SSE handling and handlers.
 - **`HootShell({ topBar, rail, railOpen, onCloseRail, scrollerRef, onScroll?,
   children, overlay?, dock? })`** — `.shell.hoot` grid: a rail slot whose
   `ui/Sheet side="left"` (title "Courses and chats") is an in-layout column at
-  ≥1200px and a left sheet below; `.main` = `topBar`, `.scroller` (ref + scroll
+  ≥1200px and a left sheet below; `<main class="main">` = `topBar`, `.scroller` (ref + scroll
   handler for follow mode) wrapping `.folio`, and a `.dock` whose
   `.folio.dock__inner` holds `overlay` then `dock`. No `dock` (Courses / Chats
   view) ⇒ no `.dock` at all.

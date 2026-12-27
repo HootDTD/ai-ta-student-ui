@@ -10,7 +10,7 @@ owns:
   - components/chat/SourceNotes.tsx
   - app/styles/composer.css
 related: [hoot/chat-home-page, hoot/input-composer, hoot/chat-shell, apollo/chat, shared-ui/math-markdown, shared-ui/citation-chip, shared-ui/special-chars-palette]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -28,7 +28,8 @@ these pieces; each page keeps its own state, transports and handlers.
 - **`Turn({ speaker, label, sublabel?, owl?, busy?, inScope?, children })`**
   (forwardRef) — `motion.div.row.turn[data-speaker]`, speaker ∈
   `student|hoot|apollo|hoot-aside`; rises in, fades out,
-  `layout="position"`. Under `prefers-reduced-motion` rows neither fade nor rise,
+  `layout="position"`. Under `prefers-reduced-motion` rows neither fade, rise nor use `layout`
+  (it draws each row one frame at its old place while an answer streams in),
   and `Transcript` swaps conversations at once (`MotionConfig` alone keeps both). Student rows get `.band`; `busy` sets `aria-busy` on the
   body; `inScope={false}` sets `data-in-scope=false` (dashed aside rule). The
   label text is wrapped in `span.row__name` so a page can hide the name
@@ -53,7 +54,8 @@ these pieces; each page keeps its own state, transports and handlers.
   action row where it has room (`.composer__keys`, session CSS).
   The attachment tray (`.composer__tray`) is always mounted and folds by grid rows like the palette. Its photo help shows with photos or a drag, not for `trayLead` alone.
   With `onAddFiles` the frame is a `react-dropzone` target (`noClick`) and an
-  Image toggle appears. The parent calls `clear()` once it accepts the send, and
+  Image toggle appears; the dropzone's own file field is hidden from screen readers, because that
+  toggle is the same control. A toggle's name begins with the word it shows, for speech control. The parent calls `clear()` once it accepts the send, and
   `restore(text)` puts the draft back if a send fails after that. Hoot's dictation uses `caret()` (where
   typing would go on) and `replace()`, which renders at once, moves the caret with the text and keeps
   its end in view if it was.

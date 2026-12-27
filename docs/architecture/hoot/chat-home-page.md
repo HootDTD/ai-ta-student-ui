@@ -4,7 +4,7 @@ description: Hoot chat home page (auth gate, class picker, streaming Q&A, histor
 owns:
   - app/page.tsx
 related: [hoot/chat-shell, hoot/input-composer, hoot/work-turn, inputs/draft, inputs/voice-transcriber, hoot/qa-proxies, hoot/report-viewer-page, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/entry-chrome, shell/app-chrome, shell/sse-reader, shell/feature-flags, apollo/api-client]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -54,7 +54,8 @@ Default `Page()` — self-contained; no exported symbols.
    `HootHistoryRail`, follow-mode scrolling (re-pins when within 80px of the
    bottom; `JumpToLatest` otherwise; a scroller made shorter by a growing dock keeps its end in
    view; opening a line for correction stops following), empty state `Owl pose="wave"` with
-   "Sketch it" and, where speech is available, "Talk it through". Only the
+   "Sketch it" and, where speech is available, "Talk it through". An open chat has a
+   visually hidden `h1`, "Chat about {course}". Only the
    latest Hoot turn carries the owl. `view` (`'chat' | 'courses' | 'chats'`)
    swaps the main column: `HootCourses` / `HootChats` replace the transcript
    and no `dock` is passed. The scroller is shared: a non-chat view opens at

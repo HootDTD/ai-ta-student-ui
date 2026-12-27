@@ -265,7 +265,7 @@ test.describe("layout", () => {
         expect(row.at(-1)!.x + row.at(-1)!.width).toBeLessThanOrEqual((await boxOf(composer(page))).x + (await boxOf(composer(page))).width);
       };
       await inOrder(["Pause", "Voice options"]);
-      await inOrder(["Show special characters", "Add image", "Sketch: open whiteboard", "Stop recording", "Send"]);
+      await inOrder(["Symbols: special characters", "Add image", "Sketch: open whiteboard", "Stop recording", "Send"]);
       const [status, meter] = [await boxOf(composer(page).locator(".voice-bar__state")), await boxOf(composer(page).locator("canvas"))];
       expect(status.x + status.width).toBeLessThanOrEqual(meter.x);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);

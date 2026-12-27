@@ -1211,6 +1211,7 @@ export default function Page() {
           </div>
         </div>
       )}
+      {view === 'chat' && messages.length > 0 && <h1 className="sr-only">Chat about {selectedClassObj?.name ?? 'your course'}</h1>}
       {view === 'chat' && <Transcript conversationKey={chatId || 'new'} status={liveStatus}>
         {messages.map((m, idx) => {
           const isLast = idx === messages.length - 1;
