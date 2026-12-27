@@ -2,8 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { button, expectShapes } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { between, draw, openPen, openTouch, type Point } from "./support/pointer";
-import { boxOf, centerOf, drawWithFinger, mouseHand, openBoard, openBoardInNewTab, strip, TABLET } from "./support/whiteboard";
+import { boardMic, fakeMicrophone, openHome, transcript } from "./support/voice";
+import { boxOf, centerOf, drawWithFinger, mouseHand, openBoard, openBoardInNewTab, openSketch, strip, TABLET } from "./support/whiteboard";
 
+test.use({ launchOptions: fakeMicrophone("tone-bursts.wav") });
 test.beforeEach(resetMock);
 
 const hitAt = (page: Page, [x, y]: Point) =>
@@ -28,6 +30,24 @@ test.describe("pencil mode (W-22)", () => {
     await expectShapes(tab, 1);
     await expect(chip).toBeHidden();
   });
+
+  for (const [width, height] of [[1024, 1366], [820, 1180], [390, 844]]) {
+    test(`the notice comes below the speech controls and moves none of them, ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      await openSketch(page);
+      const pen = await openPen(page);
+      await boardMic(page).tap();
+      await button(page, "Use voice").tap();
+      await expect(transcript(page)).toContainText("Start talking.");
+      const before = [await boxOf(transcript(page)), await boxOf(boardMic(page))];
+      await draw(pen, between([100, 500], [300, 500], 5));
+      const chip = page.getByText("Drawing with pencil only");
+      await expect(chip).toBeVisible();
+      expect([await boxOf(transcript(page)), await boxOf(boardMic(page))]).toEqual(before);
+      expect((await boxOf(chip)).y).toBeGreaterThan(before[1].y + before[1].height);
+    });
+  }
 
   test("the notice keeps its first line off the edge when it wraps", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });

@@ -80,10 +80,13 @@ solid ink block. Popovers and menu rows use `.popover` and `.menu__item`. Fades 
 - The hint on an empty board is hidden while the transcript over it is open.
 - `.board__clear` is the empty space between the floating controls. Its band is where the
   view fits a drawing and where the selection bar may go.
-- With a finger notices and `speech` (Talk and the voice bar) sit under the top bar, away from the palm;
-  with a mouse 8 px above the strip.
+- With a finger `speech` (Talk and the voice bar) and then the notices sit under the top bar, away from the
+  palm, so a notice moves no control; with a mouse the notices, then `speech` 8 px above the strip.
 - A text that ran past the edge while it was written stays in view (`revealWritten`); otherwise
   the pan made for writing is undone.
+- A panel of the strip has an edge of paper: both it and Talk end 8 px above the strip, and Talk's outline, which
+  is outside its box, would show below the panel.
+- Under 480 px of height the sketch tile is one 44 px row, with Edit beside the picture.
 - Under a sketch tile the gap belongs to the tray: the text field's own padding scrolls away.
 - `.board` is `overflow: clip`. Browsers scroll a hidden overflow to follow a caret and would
   carry the controls away.

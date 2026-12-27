@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { button, expectShapes, readLog } from "./support/composer";
 import { resetMock } from "./support/mock";
 import { between, draw, openPen, openTouch, type Point } from "./support/pointer";
-import { board, drawWithFinger, drawWithMouse, editor, group, kindsOf, mouseHand, openBoard, TABLET } from "./support/whiteboard";
+import { boardMic } from "./support/voice";
+import { colourAt } from "./support/work";
+import { board, boxOf, drawWithFinger, drawWithMouse, editor, group, kindsOf, mouseHand, openBoard, TABLET } from "./support/whiteboard";
 
 test.beforeEach(resetMock);
 
@@ -153,6 +155,17 @@ test.describe("keys while a popover is open", () => {
     expect(await expectShapes(page, 1)).toMatchObject([{ color: "ink" }]);
     await expect(group(page, "Colour").first()).toBeVisible();
   });
+});
+
+test("the colours cover Talk together with its outline", async ({ page }) => {
+  await openBoard(page);
+  const talk = await boxOf(boardMic(page));
+  const below = [talk.x + talk.width / 2, talk.y + talk.height] as const;
+  const paper = await colourAt(page.locator("body"), [below[0], below[1] + 4]);
+  expect(await colourAt(page.locator("body"), below)).not.toEqual(paper);
+  await button(page, "Colour").click();
+  await expect(group(page, "Colour").first()).toHaveCSS("opacity", "1");
+  expect(await colourAt(page.locator("body"), below)).toEqual(paper);
 });
 
 test.describe("two fingers", () => {
