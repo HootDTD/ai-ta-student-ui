@@ -37,7 +37,9 @@ test("a sketch is read into the box, and the level gets it as the typed answer",
   await openGuided(page);
   const turns: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/practice/turn")) turns.push(request.postData() ?? "");
+    const body = request.postData() ?? "";
+    // The level's own opening turn goes to the same address.
+    if (request.url().includes("/practice/turn") && body.includes('"answer"')) turns.push(body);
   });
 
   await sketchAndFinish(page);

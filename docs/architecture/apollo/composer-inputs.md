@@ -9,7 +9,7 @@ owns:
   - lib/inputs/reading/readingText.ts
   - app/api/work/read/route.ts
 related: [apollo/chat, apollo/tutor-chat, apollo/exam-view, hoot/input-composer, inputs/draft, inputs/voice-ui, shared-ui/chat-kit]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -21,7 +21,8 @@ sends the typed message the level always got. No Apollo route, check or stored
 turn knows about a sketch or speech, and the drawing is not kept.
 
 ## Interface
-- **`ApolloComposer`** (`forwardRef<ComposerHandle>`) — drop-in for `Composer` in
+- **`ApolloComposer`** (`forwardRef<ApolloComposerHandle>`: `ComposerHandle` plus
+  `unfinished()`) — drop-in for `Composer` in
   `ApolloChat`, `ApolloTutorChat` and `ApolloExamView`. Takes `Composer`'s props
   plus `courseId` (the session's `search_space_id`; `null` hides Sketch and Talk)
   and a required `draftStore`, the parent's mirror of the text. It owns a
@@ -34,7 +35,11 @@ turn knows about a sketch or speech, and the drawing is not kept.
   tile) calls `useSketchReading.read`: `POST /api/work/read` with the sketch and
   its ink, no speech. On success `readingToText` is appended to the text
   (`appendToDraft`), the board is emptied and a notice says to check the text,
-  naming how many lines the reader was unsure of. Send is disabled while it reads.
+  naming how many lines the reader was unsure of. Nothing is sent while it reads:
+  not by the button, Enter or Cmd/Ctrl+Enter.
+- **`unfinished()`** — true while a sketch is being read or waits unread in the
+  tray, or speech is still being heard. The Exam asks it before grading, because
+  grading unmounts the composer.
 - `requestSketchReading(courseId, work, signal)` → the reading, or
   `unreadable` (422 `sketch_unreadable`), `busy` (429), `failed`, `cancelled`.
 - `readingToText` — one line per written line, then `Drawing: …`. The backend is
@@ -43,8 +48,18 @@ turn knows about a sketch or speech, and the drawing is not kept.
 - `app/api/work/read/route.ts` — bearer-forwarding proxy to `POST /work/read`.
 
 ## Invariants & gotchas
-- A read is abandoned when the board is reopened, the sketch is removed or the
-  composer unmounts; an abandoned read changes nothing.
+- A read is abandoned when the board opens (by any path), the sketch is removed
+  or the composer unmounts; an abandoned read changes nothing. A read that throws
+  ends as `failed`.
+- **While a message is being sent** (`inputDisabled`) the box is the parent's to
+  clear or restore, so nothing new goes into it: Sketch, the tile and Talk are
+  off, a microphone that comes on is stopped, and a reading that arrives is held
+  and put in the box when the send is over.
+- Send with the microphone on waits for the last words, then sends through the
+  parent's newest `onSend`. A second press during that wait does nothing.
+- Not covered: in Teach Apollo an unread sketch in the tray is lost when the
+  session is finished, and words that arrive after the composer unmounts are not
+  in the parent's mirror.
 - A sketch that was not read stays in the tray with its notice. Only `failed` and
   `busy` offer "Try again"; an unreadable or empty one must be changed first.
 - The notices never show the server's text.

@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence } from "framer-motion";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { Composer, type ComposerHandle, type ComposerProps } from "@/components/chat/Composer";
 import { SketchButton } from "@/components/hoot/SketchButton";
 import { SketchNotices } from "@/components/hoot/SketchNotices";
@@ -12,6 +12,7 @@ import { VoiceButton } from "@/components/voice/VoiceButton";
 import { VoiceConsent } from "@/components/voice/VoiceConsent";
 import { VoiceHeader } from "@/components/voice/VoiceHeader";
 import { VoiceNotice } from "@/components/voice/VoiceNotice";
+import { isMicrophoneWanted } from "@/components/voice/useVoiceControls";
 import { createWorkDraft } from "@/lib/inputs/draft/workDraft";
 import { useSpeechAvailable } from "@/lib/voice/useSpeechAvailable";
 import { ApolloSketchTile } from "./ApolloSketchTile";
@@ -24,10 +25,17 @@ export type ApolloComposerProps = Omit<ComposerProps, "draftStore" | "sendable" 
   draftStore: { current: string };
 };
 
+export type ApolloComposerHandle = ComposerHandle & {
+  /** A sketch or speech that is not text in the box yet: being read, waiting to be read, or still being heard. */
+  unfinished: () => boolean;
+};
+
 /** Apollo's composer: the shared one plus the whiteboard and dictation. Both end as text in the box, so what a
  *  level receives, checks and stores is the typed message it always was. */
-export const ApolloComposer = forwardRef<ComposerHandle, ApolloComposerProps>(function ApolloComposer(
-  { courseId, draftStore, onSend, header, extraActions, busy, ...composer }, ref) {
+export const ApolloComposer = forwardRef<ApolloComposerHandle, ApolloComposerProps>(function ApolloComposer(
+  { courseId, draftStore, onSend, header, extraActions, busy, inputDisabled, ...composer }, ref) {
+  // While a message is being sent the box is the parent's to clear or restore: nothing new goes into it.
+  const locked = !!inputDisabled;
   const composerRef = useRef<ComposerHandle | null>(null);
   const sketchRef = useRef<SketchHandle>(null);
   const speechRef = useRef<SpeechHandle>(null);
@@ -52,29 +60,56 @@ export const ApolloComposer = forwardRef<ComposerHandle, ApolloComposerProps>(fu
     focus: () => composerRef.current?.focus(),
     caret: () => composerRef.current?.caret() ?? null,
     replace: (next, moveCaret) => composerRef.current?.replace(next, moveCaret),
+    unfinished: () => latest.current.unfinished,
   }), []);
 
   const speechAvailable = useSpeechAvailable(courseId !== null);
   const sketch = useSketch(sketchRef, work, composerRef);
   const speech = useSpeech(speechRef, work, composerRef, courseId, speechAvailable);
-  const sketchRead = useSketchReading(work, composerRef, courseId, () => sketchRef.current?.focusComposer());
+  const sketchRead = useSketchReading(work, composerRef, courseId, locked, () => sketchRef.current?.focusComposer());
   const { board, boardEvents, attached, shown } = sketch;
   const { offered, voice, controls, spoken } = speech;
+  const { reading, forget } = sketchRead;
+  const heard = voice.state.name !== "idle" && voice.state.name !== "failed";
+
+  const latest = useRef({ onSend, busy: !!busy, reading, unfinished: false });
+  useLayoutEffect(() => {
+    latest.current = { onSend, busy: !!busy, reading, unfinished: reading || shown !== null || heard || speech.expectsWords };
+  });
+  const finishing = useRef(false);
 
   const send = async (typed: string) => {
+    // Cmd+Enter reaches here while SEND is disabled: a message never leaves without the sketch that is being read,
+    // and a second press never sends the same words twice.
+    if (reading || finishing.current) return;
     sketchRead.dismiss();
     if (voice.state.name === "idle") return onSend(typed);
+    if (busy) return;
     // The last spoken words are still on their way into the box.
-    if (busy || !(await speech.finish())) return;
-    onSend(work.text.current);
+    finishing.current = true;
+    const complete = await speech.finish().finally(() => {
+      finishing.current = false;
+    });
+    if (!complete || latest.current.busy || latest.current.reading) return;
+    latest.current.onSend(work.text.current);
   };
   const openBoard = (opener: HTMLElement) => {
-    sketchRead.forget();
-    void sketch.open(opener);
+    if (!locked) void sketch.open(opener);
   };
+  // However the board came to be open, a read of the earlier drawing no longer lands.
+  const boardOpen = board !== null;
+  useEffect(() => {
+    if (boardOpen) forget();
+  }, [boardOpen, forget]);
+  // A microphone that is switched on during a send would dictate into a box that is about to be cleared.
+  const micWanted = isMicrophoneWanted(voice.state);
+  const stopMic = voice.stop;
+  useEffect(() => {
+    if (locked && micWanted) void stopMic();
+  }, [locked, micWanted, stopMic]);
   const readShown = () => {
     const drawn = work.read().sketch ?? sketch.picture.sketch;
-    if (drawn === null) return;
+    if (drawn === null || locked) return;
     if (!attached) work.setBoard({ sketch: drawn });
     void sketchRead.read(drawn);
   };
@@ -103,7 +138,8 @@ export const ApolloComposer = forwardRef<ComposerHandle, ApolloComposerProps>(fu
           ref={composerRef}
           draftStore={text}
           onSend={(typed) => void send(typed)}
-          busy={busy || sketchRead.reading}
+          busy={busy || reading}
+          inputDisabled={inputDisabled}
           sendable={speech.expectsWords}
           header={
             <>
@@ -114,20 +150,21 @@ export const ApolloComposer = forwardRef<ComposerHandle, ApolloComposerProps>(fu
           trayLead={courseId !== null && shown && (
             <ApolloSketchTile
               sketch={shown}
-              reading={sketchRead.reading}
+              reading={reading}
+              disabled={locked}
               tileRef={sketch.tileRef}
               onOpen={openBoard}
               onRead={readShown}
               onRemove={() => {
-                sketchRead.forget();
+                forget();
                 sketch.remove();
               }}
             />
           )}
           extraActions={
             <>
-              {courseId !== null && <SketchButton buttonRef={sketch.buttonRef} loading={sketch.loading} open={async (opener) => openBoard(opener)} />}
-              {controls.available && <VoiceButton voice={voice} controls={controls} place="composer" />}
+              {courseId !== null && <SketchButton buttonRef={sketch.buttonRef} loading={sketch.loading} disabled={locked} open={async (opener) => openBoard(opener)} />}
+              {controls.available && <VoiceButton voice={voice} controls={controls} place="composer" disabled={locked} />}
               {extraActions}
             </>
           }

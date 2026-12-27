@@ -4,7 +4,7 @@ description: ApolloChat teaching conversation, turn transport seam, Ask Hoot asi
 owns:
   - components/apollo/ApolloChat.tsx
 related: [apollo/composer-inputs, apollo/chat-dock, apollo/api-client, apollo/echo-guard, apollo/error-surface, apollo/grading-progress, apollo/session-page, shell/feature-flags, shell/sse-reader, shared-ui/chat-kit, shared-ui/math-markdown, shared-ui/owl]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 

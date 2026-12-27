@@ -12,8 +12,7 @@ import { SourceNotes } from "@/components/chat/SourceNotes";
 import { Owl } from "@/components/owl/Owl";
 import { Transcript } from "@/components/chat/Transcript";
 import { Turn } from "@/components/chat/Turn";
-import type { ComposerHandle } from "@/components/chat/Composer";
-import { ApolloComposer } from "./ApolloComposer";
+import { ApolloComposer, type ApolloComposerHandle } from "./ApolloComposer";
 import { Notice } from "@/components/ui/Notice";
 import { DUR, EASE } from "@/lib/motion";
 import ApolloErrorSurface from "./ApolloErrorSurface";
@@ -224,7 +223,7 @@ export default function ApolloChat({
   // Streamed (or blocking) turn progress; null between turns.
   const [turn, setTurn] = useState<TurnProgress | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const composerRef = useRef<ComposerHandle | null>(null);
+  const composerRef = useRef<ApolloComposerHandle | null>(null);
   // The composer unmounts while the grading row is up. Its draft is mirrored here so a failed
   // grade hands the student back what they had typed (the draft used to live in this component).
   const draftStore = useRef("");

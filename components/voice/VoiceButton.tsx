@@ -8,6 +8,8 @@ type VoiceButtonProps = {
   controls: VoiceControls;
   /** In the composer's row of controls, or on the board. */
   place: "composer" | "board";
+  /** The mic cannot be switched on just now. It keeps its focus. */
+  disabled?: boolean;
 };
 
 /** Red only while the microphone is live. A permission prompt that is answered at once shows no wait. */
@@ -21,7 +23,7 @@ function VoiceIcon({ state, shown }: Pick<VoiceController, "state" | "shown">) {
 }
 
 /** Talk, and the only Stop. */
-export function VoiceButton({ voice: { state, shown }, controls: { micRef, press }, place }: VoiceButtonProps) {
+export function VoiceButton({ voice: { state, shown }, controls: { micRef, press }, place, disabled }: VoiceButtonProps) {
   const wanted = isMicrophoneWanted(state);
   const label = wanted ? "Stop recording" : "Talk";
   const isBoard = place === "board";
@@ -32,10 +34,10 @@ export function VoiceButton({ voice: { state, shown }, controls: { micRef, press
       className={isBoard ? "board-talk board-panel t-ui" : "composer__toggle"}
       data-recording={isRecording(state) || undefined}
       aria-label={label}
-      aria-disabled={state.name === "finalising"}
+      aria-disabled={disabled || state.name === "finalising"}
       aria-keyshortcuts="Alt+M"
       title={`${label} (Alt+M)`}
-      onClick={press}
+      onClick={disabled ? undefined : press}
     >
       <VoiceIcon state={state} shown={shown} />
       <span className={isBoard ? "board-talk__label" : "composer__toggle-label"}>{wanted ? "Stop" : "Talk"}</span>

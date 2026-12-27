@@ -8,7 +8,7 @@ owns:
   - lib/apollo/examApi.ts
   - lib/apollo/pickerLink.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/report-panel, apollo/grading-progress, apollo/composer-inputs]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -44,7 +44,8 @@ is the one the next snapshot gives the same row. The Exam's Done is
 ## Data flow
 - A message is added and the draft cleared only after the server answered.
 - Submit is off until one message is stored and while one is being sent. With
-  unsent text in the box it says so and does nothing else.
+  unsent text in the box it says so and does nothing else. The same for a sketch
+  or speech that is not text yet (`composerRef.unfinished()`), checked first.
 - Any failed `POST /done` except `grading_in_progress` re-reads the snapshot
   once; the snapshot then decides between writing, waiting and report.
 - A send refused with `session_frozen`, `session_closed` or `problem_withdrawn`
