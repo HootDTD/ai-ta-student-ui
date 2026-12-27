@@ -3,7 +3,7 @@ import { button, question, seedDraft } from "../support/composer";
 import { resetMock, setMock } from "../support/mock";
 import { drawWithMouse, openSketch } from "../support/whiteboard";
 import { FORTY_SHAPES } from "../support/shapes";
-import { boardMic, failMicrophone, fakeMicrophone, hear, mic, openHome } from "../support/voice";
+import { boardMic, failMicrophone, fakeMicrophone, hear, mic, openHome, stallWorklet } from "../support/voice";
 import { LAYOUTS, settled, THEMES } from "./layouts";
 
 const WORDS = "so water enters at the wide end of the pipe and it speeds up here because the pipe narrows";
@@ -16,6 +16,8 @@ type State = {
   /** The words stay in the caption. */
   held?: boolean;
   seeded?: boolean;
+  /** The audio code never loads. */
+  stalled?: boolean;
   before?: (page: Page) => Promise<void>;
   after?: (page: Page) => Promise<void>;
   /** Shown on the board as well. */
@@ -29,6 +31,7 @@ const HIDE = (page: Page) => page.evaluate(() => {
 
 const STATES: State[] = [
   { name: "requesting", board: true, before: (page) => page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined); }) },
+  { name: "starting", board: true, stalled: true },
   { name: "listening", board: true, heard: [["speech", 4]] },
   { name: "caption", board: true, heard: [["speech", 11], ["room", 1]], transcripts: [WORDS], held: true },
   { name: "with-sketch", board: true, heard: [["speech", 1], ["room", 1], ["speech", 1], ["room", 1]], transcripts: [WORDS, "so the pressure must fall"], seeded: true },
@@ -38,9 +41,11 @@ const STATES: State[] = [
   { name: "inactivity-warning", heard: [["room", 91]] },
   { name: "last-minute", board: true, heard: [["speech", 541]] },
   { name: "paused", board: true, heard: [["speech", 4]], after: (page) => button(page, "Pause").last().click() },
+  { name: "resumed", board: true, heard: [["speech", 4]], after: async (page) => { await button(page, "Pause").last().click(); await button(page, "Resume").last().click(); } },
+  { name: "paused-long-transcript", heard: [["speech", 11], ["room", 1]], transcripts: [LONG], after: async (page) => { await expect(question(page)).toHaveValue(LONG); await button(page, "Pause").last().click(); } },
   { name: "paused-hidden", heard: [["speech", 4]], after: HIDE },
   { name: "paused-inactive", board: true, heard: [["room", 121]] },
-  { name: "options", heard: [["speech", 4]], after: (page) => button(page, "Voice options").last().click() },
+  { name: "options", board: true, heard: [["speech", 4]], after: (page) => button(page, "Voice options").last().click() },
   { name: "finishing", board: true, heard: [["speech", 4], ["room", 1]], transcripts: [WORDS], held: true, after: async (page) => { await button(page, "Stop recording").last().click(); await page.waitForTimeout(700); } },
   { name: "limit-reached", heard: [["speech", 601]], transcripts: [WORDS] },
   { name: "words-missing", heard: [["speech", 4], ["room", 1]], transcripts: [WORDS], held: true, after: async (page) => { await button(page, "Stop recording").last().click(); await expect(page.getByText("The last few words may be missing.")).toBeVisible({ timeout: 8_000 }); } },
@@ -49,8 +54,9 @@ const STATES: State[] = [
   { name: "unavailable", board: true, before: () => setMock("speech=503") },
 ];
 
-async function show(page: Page, { heard, transcripts, held, seeded, before, after }: State, onBoard: boolean) {
+async function show(page: Page, { heard, transcripts, held, seeded, stalled, before, after }: State, onBoard: boolean) {
   if (seeded) await seedDraft(page, FORTY_SHAPES, "");
+  if (stalled) await stallWorklet(page);
   if (heard) await hear(page, heard);
   const realtime = await openHome(page, transcripts);
   await before?.(page);

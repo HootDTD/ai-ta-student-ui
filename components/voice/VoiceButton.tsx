@@ -1,4 +1,5 @@
-import { Mic, MicOff, Square } from "lucide-react";
+import { LoaderCircle, Mic, MicOff, Square } from "lucide-react";
+import { isRecording } from "@/lib/voice/voiceState";
 import type { VoiceController } from "./useVoice";
 import { isMicrophoneWanted, type VoiceControls } from "./useVoiceControls";
 
@@ -9,11 +10,19 @@ type VoiceButtonProps = {
   place: "composer" | "board";
 };
 
+/** Red only while the microphone is live. A permission prompt that is answered at once shows no wait. */
+function VoiceIcon({ state, shown }: Pick<VoiceController, "state" | "shown">) {
+  if (isRecording(state)) return <Square size={16} aria-hidden="true" />;
+  if (state.name === "connecting" || state.name === "finalising" || (state.name === "requesting" && shown === state)) {
+    return <LoaderCircle size={16} aria-hidden="true" className="voice-busy" />;
+  }
+  const isBlocked = state.name === "failed" && state.failure === "blocked";
+  return isBlocked ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />;
+}
+
 /** Talk, and the only Stop. */
-export function VoiceButton({ voice: { state }, controls: { micRef, press }, place }: VoiceButtonProps) {
+export function VoiceButton({ voice: { state, shown }, controls: { micRef, press }, place }: VoiceButtonProps) {
   const wanted = isMicrophoneWanted(state);
-  const blocked = state.name === "failed" && state.failure === "blocked";
-  const Icon = wanted ? Square : blocked ? MicOff : Mic;
   const label = wanted ? "Stop recording" : "Talk";
   const isBoard = place === "board";
   return (
@@ -21,14 +30,14 @@ export function VoiceButton({ voice: { state }, controls: { micRef, press }, pla
       ref={micRef}
       type="button"
       className={isBoard ? "board-talk board-panel t-ui" : "composer__toggle"}
-      data-recording={wanted || undefined}
+      data-recording={isRecording(state) || undefined}
       aria-label={label}
       aria-disabled={state.name === "finalising"}
       aria-keyshortcuts="Alt+M"
       title={`${label} (Alt+M)`}
       onClick={press}
     >
-      <Icon size={16} aria-hidden="true" />
+      <VoiceIcon state={state} shown={shown} />
       <span className={isBoard ? "board-talk__label" : "composer__toggle-label"}>{wanted ? "Stop" : "Talk"}</span>
     </button>
   );

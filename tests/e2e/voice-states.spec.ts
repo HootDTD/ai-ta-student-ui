@@ -5,7 +5,7 @@ import { resetMock, setMock } from "./support/mock";
 import { signIn } from "./support/signIn";
 import { alert } from "./support/work";
 import { board, boxOf, canvas, openSketch } from "./support/whiteboard";
-import { boardMic, composer, expectReleased, failMicrophone, fakeMicrophone, hear, listen, mic, microphoneStates, notice, openHome, replaceWorklet, voiceStatus } from "./support/voice";
+import { boardMic, composer, expectReleased, failMicrophone, fakeMicrophone, hear, listen, mic, microphoneStates, notice, openHome, replaceWorklet, stallWorklet, transcript, voiceStatus } from "./support/voice";
 
 test.use({ launchOptions: fakeMicrophone("tone-bursts.wav") });
 test.beforeEach(resetMock);
@@ -149,6 +149,51 @@ test.describe("a microphone that cannot be opened", () => {
   });
 });
 
+test.describe("the mark on the mic (V-2, A-6)", () => {
+  const busy = (page: Page) => mic(page).locator(".voice-busy");
+  const isLive = (page: Page) => mic(page).evaluate((button) => button.hasAttribute("data-recording"));
+
+  test("is a wait, and not the red square, until permission is given", async ({ page }) => {
+    await openHome(page);
+    await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined); });
+    await start(page);
+    await expect(busy(page)).toBeVisible();
+    await expect(voiceStatus(page)).toHaveText("Waiting for microphone permission");
+    expect(await isLive(page)).toBe(false);
+    await expect(mic(page)).toHaveAccessibleName("Stop recording");
+    await mic(page).click();
+    await expect(busy(page)).toHaveCount(0);
+    await expect(mic(page)).toHaveAccessibleName("Talk");
+  });
+
+  test("goes on waiting after permission while the audio code loads, with nothing to pause", async ({ page }) => {
+    await stallWorklet(page);
+    await openHome(page);
+    await start(page);
+    await expect(voiceStatus(page)).toHaveText("Starting");
+    await expect(busy(page)).toBeVisible();
+    expect(await isLive(page)).toBe(false);
+    await expect(button(page, "Pause")).toHaveCount(0);
+    await mic(page).click();
+    await expectReleased(page);
+    await expect(voiceStatus(page)).toBeEmpty();
+  });
+
+  test("is the square while recording, and a wait again while the transcript is finished", async ({ page }) => {
+    const realtime = await openHome(page, ["So this block"]);
+    realtime.holdCompleted();
+    await listen(page);
+    expect(await isLive(page)).toBe(true);
+    await expect(busy(page)).toHaveCount(0);
+    await expect(composer(page).getByText("So this block")).toBeVisible();
+    await mic(page).click();
+    await expect(busy(page)).toBeVisible();
+    expect(await isLive(page)).toBe(false);
+    realtime.releaseNewestFirst();
+    await expect(busy(page)).toHaveCount(0);
+  });
+});
+
 for (const { mode, text } of [
   { mode: "503", text: "Speech is unavailable right now. Typing and the whiteboard still work." },
   { mode: "429", text: "Speech is busy. Try again in a minute." },
@@ -228,6 +273,43 @@ test.describe("layout", () => {
     });
   }
 
+  test("Pause and Resume leave a phone's composer inside the screen (V-8)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openHome(page);
+    await listen(page);
+    const { width } = await boxOf(composer(page));
+    await button(page, "Pause").click();
+    await expect(voiceStatus(page)).toHaveText("Paused");
+    await button(page, "Resume").click();
+    await expect(voiceStatus(page)).toHaveText("Listening");
+    await expect(button(page, "Pause")).toBeVisible();
+    expect((await boxOf(composer(page))).width).toBe(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  for (const width of [1440, 390]) {
+    test(`Voice options opens inside the composer at ${width} px (V-22)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await openHome(page);
+      await listen(page);
+      await button(page, "Voice options").click();
+      const [panel, trigger] = [await boxOf(page.getByRole("group", { name: "Voice options" })), await boxOf(button(page, "Voice options"))];
+      expect(panel.x + panel.width).toBeCloseTo(trigger.x + trigger.width, 0);
+    });
+  }
+
+  test("an open transcript hides the hint on an empty board (V-10)", async ({ page }) => {
+    await openHome(page);
+    await listen(page);
+    await openSketch(page);
+    const hint = board(page).getByText("Sketch your problem");
+    await expect(hint).toBeVisible();
+    await transcript(page).click();
+    await expect(hint).toBeHidden();
+    await transcript(page).click();
+    await expect(hint).toBeVisible();
+  });
+
   for (const stretch of [["speech", 541], ["room", 121]] satisfies Stretches) {
     test(`on a phone the board's bar and mic stay on the screen after ${stretch.join(" ")} s (V-8)`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -241,6 +323,9 @@ test.describe("layout", () => {
       expect(talk.x + talk.width).toBe(paper.width - 12);
       expect(bar.x).toBe(12);
       expect(bar.height).toBeLessThanOrEqual(60);
+      const text = await boxOf(board(page).locator(".voice-bar__state"));
+      expect(text.y - bar.y).toBeGreaterThanOrEqual(6);
+      expect(text.height).toBeLessThan(40);
       const inside = await board(page).locator(".voice-bar").evaluate(({ scrollWidth, clientWidth }) => scrollWidth <= clientWidth);
       expect(inside).toBe(true);
     });

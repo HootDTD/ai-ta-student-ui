@@ -6,7 +6,7 @@
 .voice-bar { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 5px 0 16px; }
 .voice-bar__state { display: flex; align-items: center; gap: 10px; line-height: 1.25; }
 .voice-bar__dot { flex: none; width: 8px; height: 8px; background: var(--danger-solid); }
-.voice-bar__meter { flex: 1 1 27px; min-width: 0; max-width: 189px; height: 20px; object-fit: cover; object-position: right; color: var(--muted); }
+.voice-bar__meter { flex: 1 1 27px; width: 0; max-width: 189px; height: 20px; object-fit: cover; object-position: right; color: var(--muted); }
 .voice-bar__meter:not([data-live]) { opacity: .45; }
 .voice-bar__timer { margin-left: auto; }
 .voice-bar__actions { display: flex; flex: none; }
@@ -14,14 +14,15 @@
 .voice-bar__cancel { margin-left: auto; margin-right: 11px; }
 @media (prefers-reduced-motion: reduce) { .voice-bar__meter { flex-grow: 0; } }
 @media (max-width: 679.98px) { .voice-bar__meter[data-gives-way] { display: none; } }   /* to a long reason for a pause */
+.voice-busy { color: var(--muted); animation: voice-busy 1s var(--linear) infinite; }
+@keyframes voice-busy { to { transform: rotate(1turn); } }
 
 /* Two lines are reserved from the start, in the voice of the text field below them. */
-.voice-caption { display: flex; flex-direction: column; justify-content: flex-end; height: 2lh; margin: 0 16px 8px; overflow: hidden; font: 400 17px/1.55 var(--sans); color: var(--muted); }
+.voice-caption { display: flex; flex-direction: column; justify-content: flex-end; height: 2lh; margin: 0 16px; overflow: hidden; font: 400 17px/1.55 var(--sans); color: var(--muted); }
 .voice-caption p { margin: 0; overflow-wrap: anywhere; }
 .composer:has(.voice-caption) .composer__input::placeholder { color: transparent; }
-/* The gap belongs to the caption, because the text field's own padding scrolls away. */
-.composer:has(.voice-caption) .composer__input { min-height: calc(2lh + 20px); padding-top: 6px; }
-@media (max-width: 679.98px) { .composer:has(.voice-caption) .composer__input { min-height: calc(1lh + 20px); } }
+/* Text fades out under the bar or the caption, above an unscrolled first line. A sketch in between has a gap of its own. */
+.composer:has(.voice-bar):not(:has(.sketch-tile)) .composer__input { mask-image: linear-gradient(transparent 5px, #000 20px); }
 .voice-words__in { animation: fadein var(--dur-swap) var(--ease) backwards; }
 .voice-words__late { animation-delay: 500ms; }   /* or it would flash between phrases spoken in a row */
 .voice-notice__actions { display: flex; gap: 24px; }
@@ -40,6 +41,11 @@
 .board-speech[data-open] { width: 576px; max-width: 100%; }
 .board-speech__row { display: flex; justify-content: center; gap: 8px; width: 100%; }
 .board-speech__bar { flex: 1; min-width: 0; }
+.board-speech__bar .voice-bar { padding-block: 6px; }
+@media (max-width: 479.98px) {
+  .board-speech__bar .voice-bar__meter[data-gives-way] + .voice-bar__timer { display: none; }
+  .board-speech__bar .voice-bar__meter[data-gives-way] ~ .voice-bar__actions { margin-left: auto; }
+}
 .board-talk { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 88px; min-height: 48px; padding-inline: 16px; }
 @media (max-width: 479.98px) { .board-speech[data-open] .board-talk { min-width: 48px; padding-inline: 0; } .board-speech[data-open] .board-talk__label { display: none; } }
 .board-talk:hover { background: var(--bg-soft); }

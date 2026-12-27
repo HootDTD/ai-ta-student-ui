@@ -14,7 +14,7 @@ owns:
   - components/ui/Tally.tsx
   - app/styles/primitives.css
 related: [shell/layout-and-design-system, shell/app-chrome, apollo/chat-dock, apollo/report-panel]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -27,7 +27,7 @@ they animate. Styling lives in `app/styles/primitives.css` (components layer).
 | Export | Props | Behavior |
 |---|---|---|
 | `Menu` (+ `MenuItem`) | `label`, `trigger`, `items`, `triggerClassName?` (`t-nav`), `disabled?` | `role="menu"` of `menuitem` buttons with roving tabindex; arrows, Home/End, Escape and outside click close and return focus. Below 680px it renders as a bottom sheet and shows `mobileOnly` items. `MenuItem`: `id`, `label`, `onSelect`, `icon?`, `current?` (`aria-current`), `groupStart?`, `mobileOnly?`. |
-| `Popover` | `label`, `trigger`, `children`, `triggerClassName?` | Opens on focus/click as a `popover="manual"` group; Escape returns focus; flips/clamps to the viewport on scroll/resize. **No importer today** (kept for the citation popover follow-up). |
+| `Popover` | `label`, `trigger`, `children`, `triggerClassName?`, `align?` (`start`/`end`) | Opens on focus/click as a `popover="manual"` group; Escape returns focus; flips/clamps to the viewport on scroll/resize; its clicks do not reach ancestors. Used by the voice bar's options. |
 | `Sheet` | `open`, `onClose`, `title`, `side?` (`left`/`right`/`bottom`), `children` | Below 1200px: a native modal `<dialog>` (background inert, focus contained and restored; cancel calls `onClose`). At ≥1200px and side ≠ bottom: an in-layout `<aside class="rail">` (`rail rail--side` for right) inside a `.rail-clip` column whose width animates 0 ↔ auto (`DUR.rail`, `EASE.out`, content clipped and anchored to its outer edge) so open/close is one movement; no animation on first mount; closed renders nothing. |
 | `Disclosure` | `summary`, `children`, `defaultOpen?`, `open?`, `onOpenChange?`, `landmark?` | Button summary (`aria-expanded`, `+` mark) and a `role="region"` panel that is `inert` while closed; `landmark={false}` makes it a group, for one that repeats down a page. |
 | `SegmentedControl<T>` | `label`, `options`, `value`, `onChange`, `children` | `tablist` of `tab`s; arrows activate, Home/End jump; one `tabpanel` holds `children`. |

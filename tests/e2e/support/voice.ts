@@ -86,6 +86,10 @@ export const replaceWorklet = (page: Page, url: string) =>
     AudioWorklet.prototype.addModule = function () { return addModule.call(this, replacement); };
   }, url);
 
+/** The audio code never finishes loading, as on a very slow network. */
+export const stallWorklet = (page: Page) =>
+  page.addInitScript(() => { AudioWorklet.prototype.addModule = () => new Promise(() => undefined); });
+
 /** Makes the microphone report these levels at once, so ten minutes pass in a moment. */
 export const hear = (page: Page, stretches: [level: keyof typeof HEARD, seconds: number][]) =>
   replaceWorklet(page, `data:text/javascript,${encodeURIComponent(`

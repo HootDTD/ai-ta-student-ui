@@ -8,10 +8,13 @@ export interface PopoverProps {
   trigger: React.ReactNode;
   children: React.ReactNode;
   triggerClassName?: string;
+  /** The edge of the trigger the panel lines up with. */
+  align?: "start" | "end";
 }
 
-/** Focus/click preview. Keep the trigger and its content in natural tab order. */
-export function Popover({ label, trigger, children, triggerClassName }: PopoverProps) {
+/** Focus/click preview. Keep the trigger and its content in natural tab order. A click in it stays in it: an ancestor
+ *  that moved focus on a click would close it. */
+export function Popover({ label, trigger, children, triggerClassName, align = "start" }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -26,7 +29,8 @@ export function Popover({ label, trigger, children, triggerClassName }: PopoverP
     function position() {
       const rect = anchor.getBoundingClientRect();
       const { offsetWidth: w, offsetHeight: h } = popup;
-      popup.style.left = Math.max(8, Math.min(rect.left, innerWidth - w - 8)) + "px";
+      const x = align === "end" ? rect.right - w : rect.left;
+      popup.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px";
       const y = rect.bottom + 4 + h <= innerHeight - 8 ? rect.bottom + 4 : rect.top - h - 4;
       popup.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + "px";
     }
@@ -42,8 +46,8 @@ export function Popover({ label, trigger, children, triggerClassName }: PopoverP
       window.removeEventListener("scroll", position, true);
       document.removeEventListener("pointerdown", outside);
     };
-  }, [open]);
-  return <span ref={root} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+  }, [open, align]);
+  return <span ref={root} onClick={e => e.stopPropagation()} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
     onKeyDown={e => { if (e.key === "Escape" && open) { e.stopPropagation(); restoring.current = true; button.current?.focus(); restoring.current = false; setOpen(false); } }}>
     <button type="button" ref={button} className={triggerClassName} aria-label={label} aria-expanded={open}
       aria-controls={open ? id : undefined} onFocus={() => { if (!restoring.current) setOpen(true); }} onClick={() => setOpen(true)}>{trigger}</button>

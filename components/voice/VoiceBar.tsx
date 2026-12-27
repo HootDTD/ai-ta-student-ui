@@ -2,14 +2,12 @@ import { Ellipsis, Pause, Play } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { Popover } from "@/components/ui/Popover";
 import { formatDuration, statusText } from "@/lib/voice/messages";
-import type { VoiceState } from "@/lib/voice/voiceState";
+import { isRecording } from "@/lib/voice/voiceState";
 import { useLevelMeter } from "./useLevelMeter";
 import type { VoiceController } from "./useVoice";
 import type { VoiceControls } from "./useVoiceControls";
 
 type VoiceProps = { voice: VoiceController; controls: VoiceControls };
-
-const isLive = ({ name }: VoiceState): boolean => name === "listening" || name === "reconnecting";
 
 export const hasVoiceBar = ({ shown }: VoiceController): boolean => statusText(shown) !== "";
 
@@ -19,7 +17,7 @@ export function VoiceStatus({ voice }: { voice: VoiceController }) {
 }
 
 function MeterAndTimer({ voice: { state, level, progress } }: { voice: VoiceController }) {
-  const live = isLive(state);
+  const live = isRecording(state);
   const meterRef = useLevelMeter(level, live);
   const readSeconds = () => progress.read().seconds;
   const seconds = useSyncExternalStore(progress.subscribe, readSeconds, readSeconds);
@@ -32,9 +30,9 @@ function MeterAndTimer({ voice: { state, level, progress } }: { voice: VoiceCont
   );
 }
 
-function PauseButton({ voice: { state, shown, pause }, controls }: VoiceProps) {
-  if (shown !== state || state.name === "finalising") return <span className="voice-bar__room" />;
+function PauseButton({ voice: { state, pause }, controls }: VoiceProps) {
   const isPaused = state.name === "paused";
+  if (!isPaused && !isRecording(state)) return <span className="voice-bar__room" />;
   const Icon = isPaused ? Play : Pause;
   return (
     <button type="button" className="icon-btn" aria-label={isPaused ? "Resume" : "Pause"} onClick={isPaused ? controls.press : pause}>
@@ -59,13 +57,13 @@ export function VoiceBar({ voice, controls }: VoiceProps) {
   return (
     <div className="voice-bar t-ui">
       <span className="voice-bar__state">
-        {isLive(shown) && <span className="voice-bar__dot" />}
+        {isRecording(shown) && <span className="voice-bar__dot" />}
         {text}
       </span>
       <MeterAndTimer voice={voice} />
       <span className="voice-bar__actions">
         <PauseButton voice={voice} controls={controls} />
-        <Popover label="Voice options" triggerClassName="icon-btn" trigger={<Ellipsis aria-hidden="true" />}>
+        <Popover label="Voice options" align="end" triggerClassName="icon-btn" trigger={<Ellipsis aria-hidden="true" />}>
           <button type="button" className="link link--ui" onClick={controls.turnOff}>Turn off voice</button>
         </Popover>
       </span>
