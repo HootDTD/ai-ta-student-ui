@@ -36,7 +36,7 @@ stub: false
 - `VoiceNotice` — errors above the composer, with Try again, Resume, or Send and Edit.
 - `BoardSpeech` — errors, the last two lines of text (a press opens them to 40% of the height), the
   bar and Talk, for `Board`'s `speech`.
-- `VoiceConsent` — the notice before the first permission prompt, version `voice-2`.
+- `VoiceConsent` — the notice before the first permission prompt, version `voice-2`, in `BoardConsent`.
 
 ## Look
 Flat, on the design system's tokens. Live is a square in `--danger-solid` plus the word "Listening".
@@ -45,7 +45,7 @@ The meter draws the real level, never a loop; with reduced motion it is five ste
 ## Invariants & gotchas
 - **A new notice text needs a new version** in `notice.ts`, the contract and the backend; everyone is
   asked again. Acceptance is per browser (`hoot_voice_notice`), and is not a consent record.
-- `VoiceStatus` is the only live region and stays mounted. The caption and the hints (quiet, long
+- `VoiceStatus` is the only live region of speech and stays mounted. The caption and the hints (quiet, long
   silence, still there?) are outside every live region, or a screen reader would talk into the microphone.
 - A hint takes the caption's place between phrases, so nothing moves when it comes and goes.
 - A wait shows only when it lasts (200 ms for permission, 400 ms for starting and finishing); until

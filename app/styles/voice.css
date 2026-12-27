@@ -27,14 +27,6 @@
 .voice-words__late { animation-delay: 500ms; }   /* or it would flash between phrases spoken in a row */
 .voice-notice__actions { display: flex; gap: 24px; }
 
-.voice-consent { display: grid; gap: 16px; padding-top: 24px; }
-.voice-consent > * { margin: 0; }
-.voice-consent__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.voice-consent__actions > .btn { flex: 1 0 140px; padding-inline: 12px; }
-.voice-consent .voice-consent__decline { background: none; color: var(--text); outline: 1px solid var(--text); outline-offset: -1px; }
-.voice-consent .voice-consent__decline:hover { background: var(--bg-soft); }
-.voice-consent .voice-consent__decline:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
 /* On the board */
 .board__speech { max-width: 100%; }
 .board-speech { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
