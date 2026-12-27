@@ -27,7 +27,7 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: "chromium", testIgnore: "review/**", use: chrome },
+    { name: "chromium", testIgnore: ["review/**", "fullstack/**"], use: chrome },
     // Screenshots of every state for a person to judge, in test-results/review/. It asserts nothing about looks.
     { name: "review", testMatch: "review/*.spec.ts", use: chrome },
   ],

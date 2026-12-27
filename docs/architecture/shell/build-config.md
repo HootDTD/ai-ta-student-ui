@@ -9,9 +9,10 @@ owns:
   - postcss.config.mjs
   - vitest.config.mts
   - playwright.config.ts
+  - playwright.fullstack.config.ts
   - .github/workflows/ci.yml
 related: [shell/layout-and-design-system, shell/feature-flags]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -46,12 +47,17 @@ stub: false
 - **`playwright.config.ts`** — browser tests in `tests/e2e/`, Chromium only.
   `npm run e2e` starts the mock backend (8787, no artificial delay), builds the app
   against it and serves it on 3001; stop a dev server first. The `review` project (not in CI) writes
-  screenshots of the input surfaces to `test-results/review/` and asserts nothing about looks.
+  screenshots of the input surfaces to `test-results/review/` and asserts nothing about looks. Those
+  surfaces are listed once, in `tests/e2e/surfaces/`; `a11y.spec.ts` runs axe on the same list, in the light theme
+  at 1440 px and the dark theme on a phone. `tests/e2e/journeys/` takes whole turns on six screens.
+- **`playwright.fullstack.config.ts`** — `npm run e2e:fullstack` runs `tests/e2e/fullstack/` against the real backend
+  with scripted models, from `../ai-ta-backend` and its `.venv`. Not in CI: it needs that checkout and its local
+  database, started as `docs/architecture/inputs/_index.md` there says.
 
 ## Data flow
 `.github/workflows/ci.yml` runs `build` (npm ci → lint → build, which type-checks
 tests too), `unit` (vitest) and `e2e` (Playwright; uploads `test-results/` on
-failure), aggregated into the required **`ci-passed`** check. Triggers on push/PR to
+failure; three shards, one check), aggregated into the required **`ci-passed`** check. Triggers on push/PR to
 branches `[main, staging, ApolloV3]`. The **`docs`** job (Python 3.11 + PyYAML)
 runs `scripts/docs/check_owns_coverage.py --check-size` and, on PRs whose base
 is not `main`, the `--check-last-verified` gate. `ci-passed` has

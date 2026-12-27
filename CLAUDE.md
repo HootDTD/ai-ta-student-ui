@@ -43,6 +43,7 @@ the dependency-free mock backend instead: `scripts/dev/mock/README.md`.
 ```bash
 npm run typecheck && npm test    # types; unit tests beside the code in lib/
 npm run e2e                      # Playwright (Chromium): builds the app, runs it on the mock backend
+npm run e2e:fullstack            # the same browser on the real backend with scripted models (needs its local database)
 npm run review                   # screenshots of the input surfaces into test-results/review/
 node --test scripts/dev/tests/*.test.mjs   # renderer and Apollo helper tests (not in CI)
 python3 scripts/docs/check_owns_coverage.py --check-size   # docs lint (CI job `docs`)

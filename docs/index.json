@@ -334,6 +334,7 @@
     "next.config.ts": "shell/build-config",
     "package.json": "shell/build-config",
     "playwright.config.ts": "shell/build-config",
+    "playwright.fullstack.config.ts": "shell/build-config",
     "postcss.config.mjs": "shell/build-config",
     "public/worklets/pcm-capture.js": "inputs/voice-capture",
     "tsconfig.json": "shell/build-config",
@@ -1084,6 +1085,7 @@
         "postcss.config.mjs",
         "vitest.config.mts",
         "playwright.config.ts",
+        "playwright.fullstack.config.ts",
         ".github/workflows/ci.yml"
       ]
     },
