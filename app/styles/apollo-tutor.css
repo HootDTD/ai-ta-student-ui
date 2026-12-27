@@ -28,4 +28,4 @@
 .apollo-tutor .composer__send { margin-left: auto; }
 .apollo-tutor .composer__actions .link:disabled { opacity: .45; cursor: default; }
 /* "You asked for a hint." sits above the bubble; the owl stays on the bubble's first line. */
-.apollo-tutor .row.turn:has(.row__sublabel) .turn__owl.owl { top: calc(26px + 1.4 * 13px - var(--av) / 2); }
+.apollo-tutor .row.turn:has(.row__sublabel) .turn__owl.owl { top: calc(var(--first-line) + 1.4 * 13px - var(--av) / 2); }

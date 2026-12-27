@@ -298,7 +298,9 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         </p>
       )}
       {rows !== null && !empty && rows.length > 0 && (
-        <h2 ref={promptRef} tabIndex={-1} className="t-label apollo-browse__prompt">
+        // Nothing to read on screen: the rows speak for themselves. Kept for screen readers and as the place a
+        // linked open moves focus to.
+        <h2 ref={promptRef} tabIndex={-1} className="sr-only">
           Pick a problem to {ladder ? `start ${STAGE_NAMES[ladder.stage]}` : "teach"}
         </h2>
       )}
@@ -327,7 +329,8 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
             return (
               <li key={p.id} className="apollo-browse__entry">
                 {/* One line: the problem is the button (stretched over the whole line, so the row starts the
-                    session); the result sits at the right end, above that target when it opens feedback. */}
+                    session); the result and the "+" that opens a long statement sit at the right end, above
+                    that target. */}
                 <div className="apollo-browse__line">
                   <button
                     type="button"
@@ -347,6 +350,19 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                       <MathMarkdown kind="authored">{p.problem_text}</MathMarkdown>
                     </div>
                   </button>
+                  {isLong && (
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--sm apollo-browse__more"
+                      aria-expanded={isExpanded}
+                      aria-controls={textId}
+                      aria-label={isExpanded ? "Show less" : "Show full problem"}
+                      title={isExpanded ? "Show less" : "Show full problem"}
+                      onClick={() => toggleProblem(p.id)}
+                    >
+                      <span className="disclosure__mark" aria-hidden="true">+</span>
+                    </button>
+                  )}
                   {band && colorKey ? (
                     feedback ? (
                       <button
@@ -386,7 +402,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                   {starting ? (
                     <span className="t-label apollo-browse__starting">Starting…</span>
                   ) : (
-                    <span className="apollo-browse__arrow" aria-hidden="true">Start →</span>
+                    <span className="apollo-browse__arrow" aria-hidden="true">→</span>
                   )}
                 </div>
                 {confirmId === p.id && (
@@ -397,17 +413,6 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     onConfirm={() => { setConfirmId(null); void start(p.id); }}
                     onCancel={() => setConfirmId(null)}
                   />
-                )}
-                {isLong && (
-                  <button
-                    type="button"
-                    className="link link--ui apollo-browse__more"
-                    aria-expanded={isExpanded}
-                    aria-controls={textId}
-                    onClick={() => toggleProblem(p.id)}
-                  >
-                    {isExpanded ? "Show less" : "Show full problem"}
-                  </button>
                 )}
                 {colorKey && feedback && feedbackOpen && (
                   <div
@@ -518,12 +523,13 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                 <button type="button" className="link link--chrome apollo-browse__back" onClick={openConcepts}>
                   ← {course ? course.name : "Concepts"}
                 </button>
-                {concept && (
-                  <h1 className="t-display apollo-browse__title">
-                    <MathMarkdown kind="authored">{concept.display_name}</MathMarkdown>
-                  </h1>
-                )}
+                {/* One grid: the title and the difficulty share the first line, the panel spans below. */}
                 <div className="apollo-browse__picker" ref={pickerRef}>
+                  {concept && (
+                    <h1 className="t-display apollo-browse__title">
+                      <MathMarkdown kind="authored">{concept.display_name}</MathMarkdown>
+                    </h1>
+                  )}
                   <SegmentedControl
                     label="Difficulty"
                     options={DIFFICULTY_OPTIONS}
@@ -533,7 +539,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     {resume && (
                       <button
                         type="button"
-                        className="apollo-ladder__resume"
+                        className="btn btn--sm apollo-ladder__resume"
                         disabled={busy}
                         onClick={() => onStarted(resume.session_id)}
                       >
@@ -541,6 +547,9 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                         <span aria-hidden="true">→</span>
                       </button>
                     )}
+                    {list}
+                    {/* Under the problems, not over them: the stage is how a problem is worked, not which
+                        problems there are. */}
                     {ladder && (
                       <ApolloLadderPicker
                         picker={ladder.picker}
@@ -549,7 +558,6 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                         disabled={busy}
                       />
                     )}
-                    {list}
                   </SegmentedControl>
                   {/* A course with stages on starts only from a picked problem, also while its list loads. */}
                   {!listedHere?.staged && (

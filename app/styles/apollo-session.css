@@ -31,36 +31,39 @@
    (the owl stands by the latest one, which carries the tail); the student's sit on the right in the band colour;
    a Hoot aside is an outlined bubble under its label. The opening line is the same bubble, so nothing restyles
    when the first reply lands. Scoped to .apollo-chat: Hoot's own transcript keeps the label-column rows. */
-.apollo-session .apollo-chat { --av: 32px; --av-gap: 10px; --av-col: calc(var(--av) * 1.06 + var(--av-gap)); }
+/* The conversation's type is one step under the pane's 15px so more of it fits. --chat-font and --chat-lh are the
+   only two numbers to change: the bubble, the owl and the tail are placed from them (--first-line is the centre of
+   a bubble's first line, measured from the top of its row). */
+.apollo-session .apollo-chat { --av: 32px; --av-gap: 10px; --av-col: calc(var(--av) * 1.06 + var(--av-gap)); --chat-font: 14px; --chat-lh: 1.5; --turn-pad: 4px; --bubble-pad: 8px; --first-line: calc(var(--turn-pad) + var(--bubble-pad) + var(--chat-font) * var(--chat-lh) / 2); }
 @media (max-width: 679.98px) { .apollo-session .apollo-chat { --av: 24px; --av-gap: 8px; } }
 .apollo-chat .transcript { padding-block: var(--sp-4) var(--sp-5); }
 .row__sublabel { display: block; font: 400 13px/1.4 var(--mono); color: var(--muted); letter-spacing: .03em; }
 .apollo-turn__reply, .apollo-turn-wait { min-width: 0; }
-.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: 5px 0 5px var(--av-col); background: none; }
+.apollo-chat .row.turn { position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-inline: 0; padding: var(--turn-pad) 0 var(--turn-pad) var(--av-col); background: none; }
 .apollo-chat .row.turn .row__label { position: static; display: block; padding-top: 0; }
 /* The side and the owl say who is speaking; the name stays for screen readers. A Hoot aside keeps its label. */
 .apollo-chat .row.turn:not([data-speaker=hoot-aside]) .row__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .apollo-chat .row.turn[data-speaker=hoot-aside] .row__label { margin-bottom: 4px; }
 .apollo-chat .row.turn .turn__owl.owl, .apollo-chat .apollo-chat__welcome .owl { --owl-size: var(--av); }
-.apollo-chat .row.turn .turn__owl.owl { position: absolute; left: 0; right: auto; top: calc(26px - var(--av) / 2); margin: 0; }   /* centred on the bubble's first line */
+.apollo-chat .row.turn .turn__owl.owl { position: absolute; left: 0; right: auto; top: calc(var(--first-line) - var(--av) / 2); margin: 0; }   /* centred on the bubble's first line */
 /* The bubble fills the column so tables and display maths can use it; lines of prose stop at --measure. */
-.apollo-chat .row.turn .row__body, .apollo-bubble { --bubble-bg: var(--bg-panel); position: relative; justify-self: start; width: fit-content; min-width: 0; max-width: 100%; padding: 10px 16px; background: var(--bubble-bg); border-radius: 14px; font: 400 15px/1.55 var(--sans); color: var(--text); }
+.apollo-chat .row.turn .row__body, .apollo-bubble { --bubble-bg: var(--bg-panel); position: relative; justify-self: start; width: fit-content; min-width: 0; max-width: 100%; padding: var(--bubble-pad) 14px; background: var(--bubble-bg); border-radius: 14px; font: 400 var(--chat-font)/var(--chat-lh) var(--sans); color: var(--text); }
 .apollo-chat .row__body .prose { max-width: none; }
 .apollo-chat .row__body :is(p, blockquote, h1, h2, h3, h4, h5, h6, .sources, li > p, .plain),
 .apollo-chat .row__body :is(ul, ol):not(:has(.katex-display, .prose-table, pre)) { max-width: var(--measure); }
 .apollo-chat .row.turn[data-speaker=student] .row__body { --bubble-bg: var(--bg-soft); --code-bg: var(--bg); justify-self: end; max-width: min(672px, 88%); }
-.apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { --bubble-bg: var(--bg); background: none; border: 1px solid var(--border); padding: 9px 15px; }
+.apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { --bubble-bg: var(--bg); background: none; border: 1px solid var(--border); padding: calc(var(--bubble-pad) - 1px) 13px; }
 @media (max-width: 679.98px) {
-  .apollo-chat .row.turn .row__body, .apollo-bubble { padding: 10px 14px; }
-  .apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { padding: 9px 13px; }
+  .apollo-chat .row.turn .row__body, .apollo-bubble { padding: var(--bubble-pad) 12px; }
+  .apollo-chat .row.turn[data-speaker=hoot-aside] .row__body { padding: calc(var(--bubble-pad) - 1px) 11px; }
   .apollo-chat .row.turn[data-speaker=student] .row__body { max-width: 92%; }
 }
 .apollo-chat .row.turn[data-speaker=hoot-aside][data-in-scope=false] .row__body { border-style: dashed; }
 /* The tail: a small rounded corner pointing back at the owl. */
-.apollo-chat .row.turn[data-speaker=apollo]:has(.turn__owl) .row__body::before, .apollo-bubble::before { content: ""; position: absolute; left: -5px; top: 15px; width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: rotate(45deg); }
+.apollo-chat .row.turn[data-speaker=apollo]:has(.turn__owl) .row__body::before, .apollo-bubble::before { content: ""; position: absolute; left: -5px; top: calc(var(--bubble-pad) + var(--chat-font) * var(--chat-lh) / 2 - 7px); width: 14px; height: 14px; background: inherit; border-radius: 3px; transform: rotate(45deg); }
 /* Before the first turn: the owl and its opening line, laid out exactly like an Apollo turn. */
 .apollo-chat__welcome { position: relative; padding: 21px 0 0 var(--av-col); display: grid; }
-.apollo-chat__welcome .owl { position: absolute; left: 0; top: calc(43px - var(--av) / 2); }
+.apollo-chat__welcome .owl { position: absolute; left: 0; top: calc(21px + var(--bubble-pad) + var(--chat-font) * var(--chat-lh) / 2 - var(--av) / 2); }
 .apollo-bubble { margin: 0; }
 
 /* 4.6.3 Dock. */
