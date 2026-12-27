@@ -139,4 +139,10 @@
 /* Under a sketch the gap belongs to the tray, because the text field's own padding scrolls away */
 .composer__attachments:has(.sketch-tile) { padding-bottom: 8px; }
 .composer:has(.sketch-tile) .composer__input { min-height: calc(2lh + 20px); padding-top: 6px; }
-@media (max-width: 679.98px) { .composer:has(.sketch-tile) .composer__input { min-height: calc(1lh + 20px); } }
+@media (max-width: 679.98px), (max-height: 479px) { .composer:has(.sketch-tile) .composer__input { min-height: calc(1lh + 20px); } }
+@media (max-height: 479px) {
+  .sketch-tile__open { flex-direction: row; width: 120px; height: 44px; }
+  .sketch-tile__edit { width: 60px; line-height: 42px; }
+  .sketch-tile__open:has(+ .composer__remove) .sketch-tile__edit { padding-right: 14px; }   /* clear of Remove on its corner */
+  .sketch-tile__draft { display: flex; align-items: center; gap: 16px; }
+}

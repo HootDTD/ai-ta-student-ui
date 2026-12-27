@@ -51,7 +51,8 @@ the last words, false when some are missing.
    follows, and after a failure, and gives way to the board's own card while the board is open.
 
 ## Invariants & gotchas
-- Hoot's row is above the voice bar, because the caption belongs right above the text it ends up in.
+- Hoot's row is above the voice bar, because the caption belongs right above the text it ends up in. In a low
+  window they stand side by side ([voice-ui.md](../inputs/voice-ui.md)).
 - When that row leaves with the focus in it, focus goes back to the composer.
 - Input-method, undo and key events are caught on a wrapper around `Composer`, so Apollo's composers
   know nothing of dictation.

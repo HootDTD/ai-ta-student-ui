@@ -75,12 +75,12 @@ export function HootComposer({ composerRef, sketchRef, speechRef, work, courseId
           onSend={() => void send()}
           sendable={attached || speech.expectsWords}
           header={
-            <>
+            <div className="composer-inputs">
               <div ref={liveRowRef}>
                 <Fold open={isLiveRowOpen}><LiveCard {...card} layout="row" chip={chip} /></Fold>
               </div>
               {offered && <VoiceHeader voice={voice} controls={controls} spoken={spoken} />}
-            </>
+            </div>
           }
           trayLead={shown && <SketchTile {...sketch} sketch={shown} />}
           extraActions={

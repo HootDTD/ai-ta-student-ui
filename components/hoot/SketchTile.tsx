@@ -19,7 +19,7 @@ export function SketchTile({ sketch, attached, edited, tileRef, open, attach, re
       </div>
       {edited && <p className="t-small">Edits not attached</p>}
       {!attached && (
-        <div>
+        <div className="sketch-tile__draft">
           <p className="t-small">Draft, not attached</p>
           <div className="sketch-tile__actions">
             <button type="button" onClick={attach}><span className="link link--ui link--strong">Attach</span></button>

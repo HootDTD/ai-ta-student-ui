@@ -27,6 +27,15 @@
 .voice-words__late { animation-delay: 500ms; }   /* or it would flash between phrases spoken in a row */
 .voice-notice__actions { display: flex; gap: 24px; }
 
+/* A phone on its side: Hoot and the voice bar share a row, or Send would be below the window. */
+@media (max-height: 479px) {
+  .voice-caption { height: 1lh; }
+  .composer-inputs:has(.live-card):has(.voice-bar) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .composer-inputs:has(.voice-bar) .live-card { padding-block: 0; }
+  .composer-inputs > .voice { display: contents; }
+  .voice > .fold:has(> .voice-caption) { grid-column: 1 / -1; }
+}
+
 /* On the board */
 .board__speech { max-width: 100%; }
 .board-speech { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }

@@ -56,5 +56,7 @@ The meter draws the real level, never a loop; with reduced motion it is five ste
 - The text field's top edge fades under the bar, so scrolled text is not cut through a line.
 - On a phone's board a long reason for a pause takes the place of the meter and the timer.
 - "Turn off voice" is in the bar's options and not beside Talk: a phone's row has no room for it.
+- In a window under 480 px high (a phone on its side) the caption is one line, and Hoot's row and the voice bar
+  share one (`.composer-inputs`), so Stop and Send stay in the window. Test: `composer-together`.
 - The placeholder is hidden while there is a caption: two grey lines would read as one transcript.
 - iPad Safari calls itself a Mac; the advice for a blocked microphone tells them apart by touch points.

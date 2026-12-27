@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, expectShapes, question, readDraft, tile } from "./support/composer";
+import { button, expectShapes, question, readDraft, send, tile } from "./support/composer";
+import { answerLive, chip, follow, hint, hintAt } from "./support/live";
 import { resetMock } from "./support/mock";
 import { board, boxOf, canvas, closeWith, drawWithMouse, openSketch, strip, TABLET } from "./support/whiteboard";
-import { answered, pressSend, reading, studentTurn, thumbnail } from "./support/work";
+import { answered, expectShellInPlace, pressSend, reading, studentTurn, thumbnail } from "./support/work";
+import { drawBox } from "./surfaces/onHome";
 import { axeViolations } from "./support/axe";
-import { boardMic, fakeMicrophone, listen, mic, microphoneStates, openHome, transcript, voiceStatus } from "./support/voice";
+import { boardMic, composer, fakeMicrophone, listen, mic, microphoneStates, openHome, transcript, voiceStatus } from "./support/voice";
 
 test.use({ launchOptions: fakeMicrophone("tone-bursts.wav") });
 test.beforeEach(resetMock);
@@ -102,6 +104,36 @@ test("Continue sketch after speaking sets the spoken draft aside", async ({ page
   await expect(voiceStatus(page)).toBeEmpty();
   await expect(studentTurn(page).filter({ hasText: "Unsent draft" })).toContainText("water enters here");
 });
+
+for (const [width, height] of [[844, 390], [667, 375]]) {
+  test.describe(`on a phone on its side, ${width} px`, () => {
+    test.use({ ...TABLET, viewport: { width, height } });
+    test("Stop and Send stay in the window with a sketch, the microphone and a hint", async ({ page }) => {
+      const expectInWindow = async () => {
+        for (const control of [mic(page), send(page)]) await expect(control).toBeInViewport({ ratio: 1 });
+        await expectShellInPlace(page);
+      };
+      await answerLive(page, hintAt);
+      await openHome(page);
+      await openSketch(page);
+      await drawBox(page);
+      await closeWith(page, "Done");
+      await listen(page);
+      await expect(composer(page).locator(".voice-caption")).toBeVisible();
+      await expectInWindow();
+      await expect(async () => {
+        const [presence, bar] = [await boxOf(chip(page)), await boxOf(composer(page).locator(".voice-bar"))];
+        expect(presence.y).toBe(bar.y);
+        expect(presence.x + presence.width).toBeLessThanOrEqual(bar.x);
+      }).toPass({ timeout: 5_000 });
+      await follow(page);
+      await button(page, "Ask Hoot").click();
+      await expect(hint(page)).toBeVisible();
+      await expectInWindow();
+      expect(await axeViolations(page)).toEqual([]);
+    });
+  });
+}
 
 test.describe("on a tablet", () => {
   test.use(TABLET);
