@@ -62,11 +62,13 @@ test.describe("accessibility", () => {
     for (let press = 0; press < 10; press += 1) {
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus:not(dialog *)")).toHaveCount(0);
-      // One read for the name and the ring, so that both are of the control that has focus at that moment.
       const focused = await page.evaluate(() => {
         const control = document.querySelector("dialog button:focus");
         if (control === null) return null;
-        const outlines = [control, ...control.children].map((element) => getComputedStyle(element).outline);
+        const outlines = [control, ...control.children].map((element) => {
+          const style = getComputedStyle(element);
+          return `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor}`;
+        });
         return { name: control.getAttribute("aria-label") ?? control.textContent!.toLowerCase(), outlines };
       });
       if (focused === null) continue;

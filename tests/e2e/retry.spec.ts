@@ -225,12 +225,10 @@ test("a turn that fails after its student signed out is not given to the next on
   const failed = page.waitForResponse(ASK);
   letItFail();
   await failed;
-  // Send opens once the page has dealt with the failure. `Response.finished()` would not do: it never settles when the request fails after its headers.
   await expect(send(page)).toBeEnabled();
   await expect(studentTurn(page)).toHaveCount(0);
   await expect(tile(page)).toHaveCount(0);
   expect(await readDraft(page)).toBeNull();
-  // Right after a sign-in the chat still fades in and would show a returned turn late, so look again beside this student's own.
   await send(page).click();
   await answered(page);
   await expect(studentTurn(page)).toHaveText([/What is a limit\?/]);
