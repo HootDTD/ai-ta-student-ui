@@ -5,12 +5,14 @@ type BoardTopBarProps = {
   isEmpty: boolean;
   /** Undo and Redo, where the tool strip has no room for them. */
   history: ReactNode;
+  /** Whether Hoot follows, where there is room for it. */
+  presence: ReactNode;
   more: ReactNode;
   onCancel: () => void;
   onDone: () => void;
 };
 
-export function BoardTopBar({ attached, isEmpty, history, more, onCancel, onDone }: BoardTopBarProps) {
+export function BoardTopBar({ attached, isEmpty, history, presence, more, onCancel, onDone }: BoardTopBarProps) {
   return (
     <div className="board-bar">
       <div className="board-bar__start">
@@ -18,6 +20,7 @@ export function BoardTopBar({ attached, isEmpty, history, more, onCancel, onDone
       </div>
       {history}
       <div className="board-bar__end">
+        {presence}
         {more}
         <button type="button" className="btn" aria-disabled={isEmpty} onClick={onDone}>{attached ? "Update" : "Done"}</button>
       </div>

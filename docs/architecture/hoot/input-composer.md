@@ -1,6 +1,6 @@
 ---
 doc: hoot/input-composer
-description: The chat home composer - shared Composer plus the whiteboard, its tile and dictation
+description: The chat home composer - shared Composer plus the whiteboard, its tile, dictation and Live
 owns:
   - components/hoot/HootComposer.tsx
   - components/hoot/SketchButton.tsx
@@ -10,8 +10,8 @@ owns:
   - components/hoot/useSketch.ts
   - components/hoot/useSketchPicture.ts
   - components/hoot/useSpeech.ts
-related: [hoot/chat-home-page, hoot/work-turn, inputs/draft, inputs/whiteboard-chrome, inputs/voice-ui, shared-ui/chat-kit]
-last_verified: 2026-12-26
+related: [hoot/chat-home-page, hoot/work-turn, inputs/draft, inputs/whiteboard-chrome, inputs/voice-ui, inputs/live, shared-ui/chat-kit]
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -19,10 +19,10 @@ stub: false
 
 ## Interface
 **`HootComposer({ composerRef, sketchRef, speechRef, work, courseId, speechAvailable, onSend, ...ComposerProps })`**
-— renders the shared `Composer` with **Sketch** and **Talk** in `extraActions`, the voice bar and
+— renders the shared `Composer` with **Sketch** and **Talk** in `extraActions`, Hoot's row, the voice bar and
 caption in `header`, the tile in `trayLead`, `sendable` while a sketch is attached or words are on
 their way, and `work.text` as `draftStore`; above it the notices, beside it the board and the voice
-notice. `onSend` takes no text: the page reads `work`, which has the last spoken words by then.
+and Live notices. `onSend` takes no text: the page reads `work`, which has the last spoken words by then.
 
 **`SketchHandle`** (`sketchRef`) — `open(opener)` opens the board for the empty state and Continue
 sketch; `focusDraft()` moves focus to a draft the page has put into the composer; `focusComposer()` brings it
@@ -41,15 +41,18 @@ the last words, false when some are missing.
    reload. `useThemedSketch` redraws an attached one when the theme changes.
 5. Send clears the whole draft, a drawing that was not attached included (C-10). A turn that comes
    back brings its reason (`work.returned`), shown here with Send again until its sketch changes.
-
 6. `useSpeech` puts each final phrase into the draft and shows it with `Composer.replace`, which keeps
    the caret and the end of the text in view. One session serves the composer and the board.
 7. Send while listening stops the microphone and waits up to 4 s. Words still missing hold the turn
    back: "The last few words may be missing." with Send and Edit.
 8. When the chat view is left the composer is unmounted: the microphone stops, the draft is flushed, and
    words still on their way reach it for up to 4 s, unless it is sent, replaced or signed out first.
+9. `useLive` follows the same draft. Its row stands in `header` while a voice session is open, while Hoot
+   follows, and after a failure, and gives way to the board's own card while the board is open.
 
 ## Invariants & gotchas
+- Hoot's row is above the voice bar, because the caption belongs right above the text it ends up in.
+- When that row leaves with the focus in it, focus goes back to the composer.
 - Input-method, undo and key events are caught on a wrapper around `Composer`, so Apollo's composers
   know nothing of dictation.
 - Talk needs a course, because the token is checked against its membership.

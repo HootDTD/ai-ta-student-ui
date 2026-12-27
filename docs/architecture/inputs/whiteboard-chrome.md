@@ -5,9 +5,11 @@ owns:
   - components/whiteboard/Board.tsx
   - components/whiteboard/BoardButton.tsx
   - components/whiteboard/BoardCanvas.tsx
+  - components/whiteboard/BoardConsent.tsx
   - components/whiteboard/BoardDialog.tsx
   - components/whiteboard/BoardFloating.tsx
   - components/whiteboard/BoardMoreMenu.tsx
+  - components/whiteboard/BoardOutline.tsx
   - components/whiteboard/BoardPencilChip.tsx
   - components/whiteboard/BoardPopoverButton.tsx
   - components/whiteboard/BoardSelectionBar.tsx
@@ -28,7 +30,7 @@ owns:
   - components/whiteboard/index.ts
   - lib/whiteboard/barPlacement.ts
   - app/styles/whiteboard.css
-related: [inputs/whiteboard-engine, inputs/whiteboard-input, inputs/whiteboard-render, inputs/dom-helpers, hoot/input-composer, shared-ui/ui-primitives]
+related: [inputs/whiteboard-engine, inputs/whiteboard-input, inputs/whiteboard-render, inputs/live, inputs/dom-helpers, hoot/input-composer, shared-ui/ui-primitives]
 last_verified: 2026-12-27
 stub: false
 ---
@@ -38,15 +40,20 @@ stub: false
 ## Interface
 - `index.ts` — `Board`, `renderSketch`, `renderReduced`: one chunk, loaded in the browser on
   first use ([input-composer.md](../hoot/input-composer.md)).
-- **`Board({ clock, initial, attached, speech?, onEvents, onDone, onCancel })`** — mount it inside
+- **`Board({ clock, initial, attached, speech?, live?, onEvents, onDone, onCancel })`** — mount it inside
   `AnimatePresence`. `initial` and `clock` are read once. `onCancel` also covers Back and any
-  close the platform makes; a stroke in progress is reported to `onEvents` first.
+  close the platform makes; a stroke in progress is reported to `onEvents` first. `live` (`BoardLive`) is Hoot's chip and card, the shape to outline, and a
+  callback that tells whether the student is drawing or writing.
 
 ## Parts
 - `BoardDialog` (`onScrimPress?`: a press outside; the sent sketch's viewer uses it) + `useModalDialog` — native modal `<dialog>`: the whole viewport, or a window
   inset 24 px at ≥1024 px with a fine pointer; `layout="card"` for the shortcuts and the voice notice.
+  `BoardConsent` is that card with a text and two answers, before the first use of speech or Live.
   `ui/Sheet` does not fit: it becomes an in-layout rail at 1200 px and closes on Escape.
-- `BoardTopBar` — Cancel, More, Done ("Update" with a sketch attached).
+- `BoardTopBar` — Cancel, Hoot's chip, More, Done ("Update" with a sketch attached).
+- `.board__companion` — Hoot's card: 36% of the width (at least 360 px) right of the paper from 1024 px,
+  above it below that. Under 560 px it also holds the chip, for which the top bar has no room.
+- `BoardOutline` — a dashed frame 8 px outside the shape Hoot means. The view first moves to show it.
 - `BoardToolStrip` — one `role="toolbar"` tab stop. Below 560 px (`useNarrow`) the four
   shapes share one button and Undo and Redo move to the top bar.
 - `BoardToolButton`, `BoardStylePopover`, `BoardMoreMenu` on `BoardPopoverButton` — popovers
@@ -64,6 +71,8 @@ solid ink block. Popovers and menu rows use `.popover` and `.menu__item`. Fades 
 6 px rise only, on `DUR` and `EASE`.
 
 ## Invariants & gotchas
+- Hoot's card is beside the paper and never over it, so it cannot cover ink. The paper then changes its
+  size and the engine keeps the drawing in place, or fits it when a part would be covered.
 - Targets are 44 px, 48 on a coarse pointer; the face inside is smaller. Test: `whiteboard-access`.
 - Board buttons use `aria-disabled`, never `disabled`: Undo loses its use while it has focus.
 - A disabled icon is faint, not its face, which carries the focus ring.

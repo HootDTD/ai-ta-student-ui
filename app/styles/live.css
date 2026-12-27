@@ -1,0 +1,52 @@
+/* Hoot following along: the presence chip and what it says, in the composer and on the board. Components layer. */
+.live-chip { flex: none; display: grid; place-items: center; min-height: 44px; outline: none; }
+.live-chip__face { display: flex; align-items: center; gap: 8px; height: 36px; padding-inline: 8px 12px; color: var(--muted); white-space: nowrap; transition: background-color var(--dur-swap) var(--ease), color var(--dur-swap) var(--ease); }
+.live-chip[data-on] .live-chip__face { background: var(--bg-soft); color: var(--text); }
+@media (hover: hover) { .live-chip:hover .live-chip__face { background: var(--bg-soft); color: var(--text); } }
+.live-chip:focus-visible .live-chip__face { outline: 2px solid var(--focus); outline-offset: 2px; }
+.live-chip .owl { align-self: center; }
+.live-chip__word { text-align: left; }
+.live-chip__word::after { content: attr(data-widest); display: block; height: 0; visibility: hidden; }   /* the owl stays put while the word changes */
+
+.live-card { display: flex; align-items: center; line-height: 22px; }
+.live-card p { margin: 0; }
+.live-card__words { min-width: 0; }
+.live-card__words:empty { display: none; }
+.live-card__quiet, .live-remark[data-kind="acknowledge"] { color: var(--muted); }
+.live-card__ask { flex: none; min-height: 44px; padding-inline: 8px; }
+.live-card__ask[aria-disabled="true"] { cursor: default; }
+.live-card__ask[aria-disabled="true"] .link { color: var(--muted); border-bottom-color: transparent; }
+.live-card__close { flex: none; }
+
+.live-remark { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.live-remark__more { display: flex; align-items: flex-end; gap: 8px; width: 100%; min-height: 44px; text-align: left; }
+.live-remark__more > .live-remark { flex: 1; min-width: 0; align-self: center; }
+.live-remark__more > svg { flex: none; width: 18px; height: 18px; margin-block: 2px; stroke-width: 1.5; color: var(--muted); transition: transform var(--dur-fold) var(--ease); }
+.live-remark__more[aria-expanded="true"] > .live-remark { display: block; }
+.live-remark__more[aria-expanded="true"] > svg { transform: rotate(180deg); }
+
+/* The words under the chip: in the composer, and on a board under 560px. The X stands by the hint, so Ask Hoot stays put when one comes. */
+.live-card--row, .live-card--stack { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; padding: 2px 5px 2px 8px; }
+:is(.live-card--row, .live-card--stack) > .live-chip { justify-self: start; }
+:is(.live-card--row, .live-card--stack) > .live-card__ask { grid-area: 1 / 2 / auto / -1; justify-self: end; margin-right: -2px; }
+:is(.live-card--row, .live-card--stack) > .live-card__words { grid-area: 2 / 1 / auto / -1; padding: 2px 11px 8px 8px; }
+:is(.live-card--row, .live-card--stack):has(.live-card__close) > .live-card__words { grid-column-end: 3; padding-right: 0; }
+:is(.live-card--row, .live-card--stack) > .live-card__close { grid-area: 2 / 3; align-self: start; margin-top: -7px; }
+.live-card--stack > .live-card__words:not(:empty) { min-height: 76px; }   /* three lines from the start, so the paper keeps its size */
+
+/* Above the paper, and beside it from 1024px */
+.live-card--panel { gap: 8px; min-height: 84px; padding: 8px 12px 8px 20px; }
+.live-card--panel > .live-card__words { flex: 1; }
+.live-card--panel > .live-card__ask { order: 1; }
+@media (min-width: 1024px) {
+  .live-card--panel { flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 12px; height: 100%; padding: 20px; overflow-y: auto; }
+  .live-card--panel > .live-card__ask { flex-basis: 100%; margin-left: -8px; text-align: left; }
+  .live-card--panel > .live-card__close { margin: -9px -11px -9px 0; }
+  .live-card--panel .live-remark { display: block; }
+}
+@media (max-height: 479px) {
+  .live-remark { -webkit-line-clamp: 2; }
+  .live-card--stack > .live-card__words:not(:empty) { min-height: 54px; }
+  .live-card--panel { min-height: 52px; padding-block: 4px; }
+}
+@media (pointer: coarse) { .live-chip, .live-card__ask, .live-remark__more { min-height: 48px; } }

@@ -1,4 +1,4 @@
-// Work turns, stored drawings, speech and Live. Live is checked on the mock itself: the app has no proxy for it yet.
+// Work turns, stored drawings, speech and Live.
 
 import { readFileSync } from "node:fs";
 
@@ -60,7 +60,7 @@ export async function verifyInputs({ mock, api, token, ok, json, sse }) {
 
   const observe = async (changes) => {
     const body = { ...contract("live.board-request.json"), impasse: false, ...changes };
-    return (await sse(`${mock}/live/observe`, { method: "POST", headers, body: JSON.stringify(body) })).frames[0];
+    return (await sse(`${api}/live/observe`, { method: "POST", headers, body: JSON.stringify(body) })).frames[0];
   };
   ok((await observe({ asked: true })).data.kind === "hint", "Live hint when asked");
   ok((await observe({ recent_reactions: [] })).data.kind === "acknowledge", "Live acknowledgement");

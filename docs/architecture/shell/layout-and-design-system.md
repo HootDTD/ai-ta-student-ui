@@ -11,7 +11,7 @@ owns:
   - app/styles/shell.css
   - lib/motion.ts
 related: [shell/theme-and-motion, shell/app-chrome, shared-ui/ui-primitives, shared-ui/owl, shared-ui/wait-line, shared-ui/math-markdown, shell/session-refresh]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -52,7 +52,7 @@ Surface/feature stylesheets are owned by their leaves: `primitives.css`
 (shared-ui/wait-line), `prose.css` + `math.css` (shared-ui/math-markdown),
 `composer.css` (shared-ui/chat-kit), `whiteboard.css`
 (inputs/whiteboard-chrome), `inputs.css` (hoot/work-turn), `voice.css`
-(inputs/voice-ui), `auth.css` (shared-ui/entry-chrome),
+(inputs/voice-ui), `live.css` (inputs/live), `auth.css` (shared-ui/entry-chrome),
 `hoot.css` (hoot/chat-shell), `report-viewer.css` (hoot/report-viewer-page),
 `source-viewer.css` (shared-ui/citation-chip),
 `apollo-session.css` (apollo/chat-dock), `apollo-report.css`

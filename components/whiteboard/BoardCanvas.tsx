@@ -1,5 +1,5 @@
 import { AnimatePresence } from "framer-motion";
-import { type PointerEvent, type RefObject, useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { type PointerEvent, type RefObject, useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isOnPaper } from "@/lib/whiteboard/barPlacement";
 import type { BoardEngine } from "@/lib/whiteboard/board";
 import { moveShapes } from "@/lib/whiteboard/geometry";
@@ -7,6 +7,7 @@ import { frameOnScreen } from "@/lib/whiteboard/selectionFrame";
 import { toBoard } from "@/lib/whiteboard/tools/hand";
 import { cursorAt, selectedShapes } from "@/lib/whiteboard/tools/select";
 import type { ToolId } from "@/lib/whiteboard/tools/tool";
+import { BoardOutline } from "./BoardOutline";
 import { BoardSelectionBar } from "./BoardSelectionBar";
 import { BoardShortcuts } from "./BoardShortcuts";
 import { BoardTextEditor } from "./BoardTextEditor";
@@ -33,16 +34,21 @@ type BoardCanvasProps = {
   engine: BoardEngine;
   rootRef: RefObject<HTMLElement | null>;
   clearRef: RefObject<HTMLElement | null>;
+  /** The id of the shape Hoot is talking about. */
+  outlined: string | null;
   onDone: () => void;
 };
 
-export function BoardCanvas({ engine, rootRef, clearRef, onDone }: BoardCanvasProps) {
+export function BoardCanvas({ engine, rootRef, clearRef, outlined, onDone }: BoardCanvasProps) {
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
   const state = useSyncExternalStore(engine.subscribe, engine.read);
   const [selectCursor, setSelectCursor] = useState("default");
   const focusCanvas = useCallback(() => liveRef.current?.focus({ preventScroll: true }), []);
   useCanvas({ rootRef, clearRef, sceneRef, liveRef }, engine, useBoardSide());
+  useLayoutEffect(() => {
+    if (outlined !== null) engine.reveal(outlined);
+  }, [engine, outlined]);
   usePointerInput(liveRef, engine);
   useShortcuts(liveRef, engine, onDone);
 
@@ -70,6 +76,7 @@ export function BoardCanvas({ engine, rootRef, clearRef, onDone }: BoardCanvasPr
         style={{ cursor: cursor() }}
         className="board-canvas board-canvas--live"
       />
+      <BoardOutline shape={state.shapes.find(({ id }) => id === outlined)} view={view} />
       {selected.length > 0 && paper !== null && !strokeActive && isOnPaper(frameOnScreen(selected, view), paper) && (
         <BoardSelectionBar {...{ engine, selected, view, paper, placing, focusCanvas }} />
       )}

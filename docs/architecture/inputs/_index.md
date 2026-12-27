@@ -3,7 +3,7 @@ doc: inputs/_index
 description: Whiteboard, speech and Live inputs router
 owns: []
 related: []
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -11,7 +11,7 @@ stub: false
 
 Two extra ways to ask Hoot: draw, speak, or both on one clock, sent together as
 one turn. Both are on the chat home (`hoot/input-composer`) and are sent, read and shown
-with the turn (`hoot/work-turn`); Live is not wired yet. Codes such as
+with the turn (`hoot/work-turn`). While the student works, Hoot can follow along (`live.md`). Codes such as
 `TL-3` in these leaves and in test names are the criterion ids of the design spec
 named in the input-modes port plan (`docs/_archive/plans/`).
 
@@ -28,9 +28,11 @@ named in the input-modes port plan (`docs/_archive/plans/`).
 | [voice-capture.md](voice-capture.md) | Microphone, phrase boundaries, conditions | `lib/voice/{capture,recording,…}`, `public/worklets/*` |
 | [voice-transcriber.md](voice-transcriber.md) | One spoken session and its provider socket | `lib/voice/{voiceSession,transcriber,…}` |
 | [voice-ui.md](voice-ui.md) | Talk, voice bar, caption, notice, `voice.css` | `components/voice/*` |
+| [live.md](live.md) | Hoot following along: when it asks, what it shows | `lib/live/*`, `components/live/*`, `live.css` |
 | [dom-helpers.md](dom-helpers.md) | Back entry, popover placement, object URLs | `lib/inputs/dom/*` |
 
 ## Cross-cutting invariants
 - Raw audio is never stored and no Hoot endpoint accepts it.
 - There is no feature flag. Speech hides itself when the server reports it
-  unavailable; that is configuration.
+  unavailable; that is configuration. Live has no such check: when the server cannot
+  answer, it stops and says so.

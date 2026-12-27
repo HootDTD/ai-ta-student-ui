@@ -1,14 +1,14 @@
 // Shared Server-Sent-Events frame reader.
 //
-// Both streaming surfaces in this app speak the SAME wire format, because the
+// The streaming surfaces in this app speak the SAME wire format, because the
 // backend frames them with the same helper shape:
 // `event: <name>\ndata: <json>\n\n` (Hoot Q&A: `server.py::_sse_event` behind
 // `/api/ask/stream`; the Apollo teaching turn: `apollo/handlers/chat_stream.py`
-// behind `/api/apollo/sessions/{id}/chat/stream`). This module owns that
-// framing once so the two readers cannot drift. Event vocabulary and payload
+// behind `/api/apollo/sessions/{id}/chat/stream`; Live: `/api/live/observe`). This module owns that
+// framing once so the readers cannot drift. Event vocabulary and payload
 // shapes stay with each caller — this layer only hands back raw frames.
 //
-// Deliberately NOT `EventSource`: both endpoints are POSTs with an
+// Deliberately NOT `EventSource`: the endpoints are POSTs with an
 // `Authorization` header, which the EventSource API cannot send.
 
 export interface SseFrame {

@@ -69,7 +69,9 @@ export function useSketch(ref: Ref<SketchHandle>, work: WorkDraft, composerRef: 
     setBoard({ Board: loaded.Board, opening: openings.current, clock: work.openClock() });
   };
 
-  useImperativeHandle(ref, () => ({ open, focusDraft, focusComposer: () => focusAfter(buttonRef) }));
+  const focusComposer = () => focusAfter(buttonRef);
+
+  useImperativeHandle(ref, () => ({ open, focusDraft, focusComposer }));
 
   return {
     board,
@@ -86,6 +88,7 @@ export function useSketch(ref: Ref<SketchHandle>, work: WorkDraft, composerRef: 
     buttonRef,
     tileRef,
     openBoard,
+    focusComposer,
     open,
     keepEvents: (events: BoardEvent[]) => work.setBoard({ boardEvents: events }),
     finish: (finished: Sketch) => {
