@@ -235,6 +235,19 @@ test("signing out forgets the draft", async ({ page }) => {
   await expect(tile(page)).toHaveCount(0);
 });
 
+test("signing out in Apollo forgets the draft that was left in Hoot", async ({ page }) => {
+  await signIn(page);
+  await sketchAndFinish(page);
+  await page.goto("/apollo");
+  await page.getByRole("button", { name: /menu/i }).click();
+  await page.getByRole("menuitem", { name: /Sign out/ }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(await readDraft(page)).toBeNull();
+  await signIn(page);
+  await expect(sketchButton(page)).toBeVisible();
+  await expect(tile(page)).toHaveCount(0);
+});
+
 test("a whiteboard that cannot be loaded says so and opens on a second try", async ({ page }) => {
   const chunks = "**/_next/static/chunks/**";
   await signIn(page);

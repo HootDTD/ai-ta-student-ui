@@ -255,6 +255,7 @@ export default function Page() {
   const work = useWorkDraft();
   const speechAvailable = useSpeechAvailable(authReady && session !== null && !APOLLO_ONLY);
   const latestAttachments = useLatest(attachments);
+  const latestSession = useLatest(session);
   const [held, setHeld] = useState<Held[]>([]);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
@@ -297,6 +298,7 @@ export default function Page() {
       } else {
         clearStoredSession();
         setSession(null);
+        work.clear(); // signed out on another page, or expired: the next student must not find the draft
       }
       setAuthReady(true);
     })().catch((err: unknown) => {
@@ -309,7 +311,7 @@ export default function Page() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [work]);
 
   // Follow mode: stick to the bottom only while the reader is within 80px of it.
   const pinToEnd = useCallback(() => {
@@ -741,12 +743,14 @@ export default function Page() {
     setWaitStages([]);
     setLoading(true);
 
+    const isSameStudent = () => latestSession.current?.user_id === session?.user_id;
     let sentWork: Work | null = null;
     let reading: Reading | null = null;
     let reached = false;
 
     // Drawing and explaining take effort, so a work turn Hoot did not begin to answer is taken out of the chat and kept (C-6).
     const giveBack = (failure: WorkFailure) => {
+      if (!isSameStudent()) return;
       const notice = failureNotice(failure, confirmed ? 'correction' : sketch ? 'sketch' : 'speech');
       setMessages((prev) => prev.filter((m) => m.id !== userMessage.id && m.id !== assistantPlaceholder.id));
       if (confirmed) setFormError(notice.text);
@@ -850,7 +854,7 @@ export default function Page() {
       setLoading(false);
       setLoadingStatus('');
       setWaitStages([]);
-      void fetchChatList();
+      if (isSameStudent()) void fetchChatList();
     }
   };
 

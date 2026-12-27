@@ -12,7 +12,7 @@ owns:
   - lib/inputs/draft/useWorkDraft.ts
   - lib/inputs/draft/workDraft.ts
 related: [inputs/contract, inputs/timeline, hoot/input-composer, hoot/chat-home-page]
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -53,5 +53,5 @@ stub: false
   written until the draft is cleared.
 - `isBegun()` is true with text, ink, or a board or microphone that was opened: a failed turn must not replace it.
 - `load()` starts a new clock, and first tells `onReplaced`, which drops a recording and its late words. Any change of the board drops `removed` and `returned`.
-- `clear()` is for sign-out and for a turn that was sent. Removing the sketch keeps the text.
+- `clear()` is for a turn that was sent and for a page without a student: the tab may be on a shared computer. Removing the sketch keeps the text.
 - The clock starts with the first opening of the board or the microphone and resumes after a reload at the last event.

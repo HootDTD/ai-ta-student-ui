@@ -44,7 +44,8 @@ Default `Page()` — self-contained; no exported symbols.
    `SourceNotes linkable` renders the single sources list.
    The dock's composer is `HootComposer` ([input-composer.md](input-composer.md)). The page
    owns the work draft (`useWorkDraft`), so text and sketch survive the Courses and Chats
-   views, and clears it on Send and on sign-out. `send` takes a whole `TurnDraft`, because the
+   views, and clears it on Send, on sign-out and when it opens without a session (signed out in Apollo, or
+   expired). A turn that ends after its student signed out gives nothing back to whoever signed in next. `send` takes a whole `TurnDraft`, because the
    composer, a held turn and a correction all send; `onAccepted` clears whichever it came from.
    With a sketch or speech, tokens before the reading are not shown, a second send waits for the first, and
    failures go through `giveBack` and `recover` as [work-turn.md](work-turn.md) describes.

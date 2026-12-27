@@ -3,6 +3,7 @@ import { boardEventSchema, type BoardEvent, phraseRangeSchema, segmentSchema, ty
 import { visibleShapes } from "@/lib/inputs/timeline";
 import { expect } from "@playwright/test";
 import { z } from "zod";
+import { signIn } from "./signIn";
 
 export const PHOTO = "public/owl/fly.png";
 
@@ -40,10 +41,12 @@ export async function expectShapes(page: Page, count: number): Promise<Shape[]> 
   return read();
 }
 
-/** Starts the tab with a draft, as if the student had drawn it before a reload. */
-export const seedDraft = (page: Page, boardEvents: BoardEvent[], text = "") =>
-  page.addInitScript(({ key, draft }) => {
+/** Signs in and leaves a draft in the tab for the next load, as if the student had drawn it before a reload. */
+export async function seedDraft(page: Page, boardEvents: BoardEvent[], text = "") {
+  await signIn(page);
+  await page.addInitScript(({ key, draft }) => {
     if (sessionStorage.getItem("seeded") !== null) return;
     sessionStorage.setItem("seeded", "yes");
     sessionStorage.setItem(key, draft);
   }, { key: STORAGE_KEY, draft: JSON.stringify({ text, phrases: [], segments: [], boardEvents }) });
+}

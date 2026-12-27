@@ -20,6 +20,10 @@ There is no feature flag. Talk hides itself when the server has no speech key.
   is the shared composer, so Apollo's button has the new name too.
 - With reduced motion, transcript rows were drawn one frame at their old place while an answer
   streamed in. Fixed in `Turn`, so for Apollo too.
+- After signing out in Apollo, or when a session had expired, the next student to sign in in that tab found
+  the last one's drawing and words in the composer. A turn that failed after its student had signed out went
+  to the next one as well, and the list of chats was then loaded for the wrong student (that last part is
+  older than the inputs). All three are fixed in the chat home.
 
 ## What ran
 
@@ -27,7 +31,7 @@ There is no feature flag. Talk hides itself when the server has no speech key.
 |---|---|
 | `npm run lint`, `npm run typecheck`, `npm run build` | clean |
 | `npm test` | 498 passed |
-| `npm run e2e`, Chromium | 596 passed, 27 minutes in one run; CI splits it into three |
+| `npm run e2e`, Chromium | 598 passed, 27 minutes in one run; CI splits it into three |
 | `npm run review` | 510 pictures: 85 states, three sizes, both themes |
 | axe on each of those 510 | no violation (run once by hand; CI checks every state in one size per theme) |
 | `npm run e2e:fullstack` | 3 passed |

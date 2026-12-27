@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { BoardEvent } from "@/lib/inputs/contract";
-import { button, question, readLog, seedDraft, send, tile } from "./support/composer";
+import { button, question, readDraft, readLog, seedDraft, send, tile } from "./support/composer";
 import { resetMock, setMock } from "./support/mock";
-import { signIn } from "./support/signIn";
+import { signIn, signInAs } from "./support/signIn";
 import { alert, answered, ASK, attachSketch, expectBackInComposer, hootTurn, KEPT, pressSend, reading, requestOf, sketch, studentTurn, SUMMARY } from "./support/work";
 import { closeWith, drawWithMouse, openSketch } from "./support/whiteboard";
 
@@ -207,6 +207,27 @@ test("signing out forgets what was set aside", async ({ page }) => {
   await signIn(page);
   await expect(studentTurn(page)).toHaveCount(0);
   await expect(question(page)).toHaveValue("");
+});
+
+test("a turn that fails after its student signed out is not given to the next one", async ({ page }) => {
+  await attachSketch(page);
+  const { promise: signedOut, resolve: letItFail } = Promise.withResolvers<void>();
+  await page.route(ASK, async (route) => {
+    await signedOut;
+    await route.fulfill({ status: 503 });
+  });
+  await pressSend(page);
+  await page.getByRole("button", { name: /menu/i }).click();
+  await page.getByRole("menuitem", { name: /Sign out/ }).click();
+  await signInAs(page, "noah@hoot.test");
+  const failed = page.waitForResponse(ASK);
+  letItFail();
+  await (await failed).finished();
+  await question(page).fill("What is a limit?");
+  await expect(send(page)).toBeEnabled();
+  await expect(studentTurn(page)).toHaveCount(0);
+  await expect(tile(page)).toHaveCount(0);
+  expect(await readDraft(page)).toBeNull();
 });
 
 test("a second sketch turn waits until the first is answered", async ({ page }) => {
