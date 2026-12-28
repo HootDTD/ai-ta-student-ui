@@ -30,6 +30,11 @@ stage), onContinue(sessionId)})`**. It also exports `PREVIEW_CHARS`,
 `MoreButton` and `FeedbackPanel`, which the list without stages uses.
 
 ## Rules
+- **One control opens a row:** "All levels" / "Hide levels", quiet text with a
+  chevron that turns (`.apollo-levels__toggle`; never underlined). It shows the
+  level lines and the whole statement: a statement longer than `PREVIEW_CHARS`
+  is cut to two lines only while the row is closed. A row has no separate
+  statement expander.
 - **Listed:** every problem an `available` level offers, in backend order,
   whatever was done; the open one first, even if nothing offers it.
 - **Open** means `picker.resume` matches the problem and this concept.

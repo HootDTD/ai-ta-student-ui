@@ -62,10 +62,11 @@
 .apollo-browse__chip, .apollo-browse__more { position: relative; z-index: 1; }   /* above the row target: these open something instead */
 button.apollo-browse__chip { border-bottom-color: transparent; }   /* its chevron already says it opens */
 .apollo-browse__chev { color: var(--muted); }
-/* The "+" belongs to the statement it opens, so it follows the text. */
+/* The chevron belongs to the statement it opens, so it follows the text. */
 .apollo-browse__more { flex: none; margin-left: -8px; }
 .apollo-browse__more:hover { background: none; }
-.apollo-browse__more[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
+.apollo-browse__more .disclosure__mark { transition: transform var(--dur-fold) var(--ease); }
+.apollo-browse__more[aria-expanded=true] .disclosure__mark { transform: rotate(180deg); }
 /* The arrow says "this starts": only under a pointer or the keyboard, so the list at rest is just the problems. */
 .apollo-browse__arrow { flex: none; font: 400 15px/1 var(--mono); color: var(--text); opacity: 0; transition: opacity var(--dur-swap) var(--ease); }
 .apollo-browse__entry:has(.apollo-browse__open:enabled:hover) .apollo-browse__arrow, .apollo-browse__entry:has(.apollo-browse__open:focus-visible) .apollo-browse__arrow { opacity: 1; }

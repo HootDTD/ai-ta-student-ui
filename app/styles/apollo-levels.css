@@ -24,6 +24,11 @@
 .apollo-levels__do:hover, .apollo-levels__do:active { background: var(--bg-panel); }
 
 .apollo-levels__note { margin: 0; }
+/* Opens the row: the whole statement and every level. Quiet text and a chevron, never an underline. */
+.apollo-levels__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); padding: 0 var(--sp-2); background: none; border: 0; color: var(--muted); font: 500 13px/1 var(--sans); cursor: pointer; }
+.apollo-levels__toggle:hover, .apollo-levels__toggle[aria-expanded="true"] { color: var(--text); }
+.apollo-levels__toggle > svg { flex: none; transition: transform var(--dur-fold) var(--ease); }
+.apollo-levels__toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .apollo-levels__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .apollo-levels__empty > p { flex-basis: 100%; }
 

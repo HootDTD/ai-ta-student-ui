@@ -71,8 +71,7 @@ typing in a text box.
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the
 linked level.
-- Above the list: "Any problem, at any level. The button is the level Hoot
-  suggests next.", then the open-elsewhere line when it applies.
+- Above the list: nothing but the open-elsewhere line, when it applies.
 - The list is `ApolloProblemLevels` over `problemRows`, or the empty notice; see
   [problem-levels.md](problem-levels.md). A "See {difficulty} problems" link
   moves focus to that difficulty's tab.
@@ -110,7 +109,7 @@ concept is `aria-current` in the problems view). Fold state persists under
   and closed as a sheet, so it never animates open on load); selections close
   it only in sheet mode (`sheetIsModal()`).
 - Without stages, problem statements longer than `PREVIEW_CHARS` (180) are clamped to two
-  lines and get a "+" icon button right after the text (`aria-label` and
+  lines and get a chevron icon button (`MoreButton`) right after the text (`aria-label` and
   `title` "Show full problem"/"Show less", `aria-expanded`, `aria-controls`;
   raised above the row's stretched target); the clamp is CSS, never `.slice`.
   Open state resets when concept/difficulty changes.

@@ -326,7 +326,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
             return (
               <li key={p.id} className="apollo-browse__entry">
                 {/* One line: the problem is the button (stretched over the whole line, so the row starts the
-                    session); the result and the "+" that opens a long statement sit at the right end, above
+                    session); the result and the chevron that opens a long statement sit at the right end, above
                     that target. */}
                 <div className="apollo-browse__line">
                   <button
@@ -503,11 +503,6 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     value={difficulty}
                     onChange={setDifficulty}
                   >
-                    {listedHere?.staged && (
-                      <p className="t-small apollo-levels__note">
-                        Any problem, at any level. The button is the level Hoot suggests next.
-                      </p>
-                    )}
                     {list}
                   </SegmentedControl>
                   {/* A course with stages on starts only from a picked problem, also while its list loads. */}

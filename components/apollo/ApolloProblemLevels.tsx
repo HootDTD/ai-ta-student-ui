@@ -5,6 +5,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 
 import MathMarkdown from "@/components/MathMarkdown";
 import { ConfirmInline } from "@/components/ui/ConfirmInline";
@@ -29,7 +30,7 @@ export function MoreButton({ open, controls, onToggle }: { open: boolean; contro
       title={label}
       onClick={onToggle}
     >
-      <span className="disclosure__mark" aria-hidden="true">+</span>
+      <ChevronDown size={16} aria-hidden="true" className="disclosure__mark" />
     </button>
   );
 }
@@ -62,7 +63,6 @@ interface Props {
 export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onStart, onContinue }: Props) {
   const id = useId();
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [longOpen, setLongOpen] = useState<Set<string>>(() => new Set());
   const [feedbackOpen, setFeedbackOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Asked | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
@@ -94,29 +94,16 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
         const textId = `${id}-${code}`;
         const linesId = `${textId}-levels`;
         const isLong = problem.problem_text.length > PREVIEW_CHARS;
-        const full = longOpen.has(code);
         const shown = expanded === code;
         return (
           <li key={code} className="apollo-levels__row" data-open={open || undefined}>
             <div className="apollo-levels__head">
               <div className="apollo-levels__main">
                 <div className="apollo-levels__statement">
-                  <div id={textId} className="apollo-browse__text" data-clamped={isLong && !full ? "true" : undefined}>
+                  {/* A long statement is cut to two lines until the row is opened: one control opens both. */}
+                  <div id={textId} className="apollo-browse__text" data-clamped={isLong && !shown ? "true" : undefined}>
                     <MathMarkdown kind="authored">{problem.problem_text}</MathMarkdown>
                   </div>
-                  {isLong && (
-                    <MoreButton
-                      open={full}
-                      controls={textId}
-                      onToggle={() =>
-                        setLongOpen((current) => {
-                          const next = new Set(current);
-                          if (!next.delete(code)) next.add(code);
-                          return next;
-                        })
-                      }
-                    />
-                  )}
                 </div>
                 <p className="t-small apollo-levels__status" data-fresh={status === "Not started" || undefined}>
                   {status}
@@ -125,7 +112,7 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
               <div className="apollo-levels__actions">
                 <button
                   type="button"
-                  className="link link--ui"
+                  className="apollo-levels__toggle"
                   aria-expanded={shown}
                   aria-controls={linesId}
                   aria-describedby={textId}
@@ -136,6 +123,7 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
                   }}
                 >
                   {shown ? "Hide levels" : "All levels"}
+                  <ChevronDown size={14} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
