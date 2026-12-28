@@ -15,7 +15,7 @@ owns:
   - components/ui/Tally.tsx
   - app/styles/primitives.css
 related: [shell/layout-and-design-system, shell/app-chrome, apollo/chat-dock, apollo/report-panel]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 

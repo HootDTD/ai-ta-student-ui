@@ -268,7 +268,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
       {problems === null && <WaitLine text="Loading problems…" />}
       {away && (
         <p className="t-small apollo-levels__note">
-          You have a problem open in <MathMarkdown kind="inline">{away.where}</MathMarkdown>:{" "}
+          You have a problem open in <MathMarkdown kind="authored">{away.where}</MathMarkdown>:{" "}
           <button type="button" className="link link--ui" disabled={busy} onClick={() => onStarted(away.sessionId)}>
             {away.label}
           </button>
