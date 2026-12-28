@@ -14,8 +14,8 @@ import { bandColorKey, type ProficiencyBand } from "@/lib/apollo/bands";
 import type { ProblemRow } from "@/lib/apollo/problemLevels";
 import { STAGE_DESCRIPTIONS, STAGE_NAMES, type ApolloStage } from "@/lib/apollo/stages";
 
-// Decides whether the "Show full problem" toggle exists. The clamp itself is
-// CSS (2 lines), never a string slice.
+// A statement longer than this is cut to two lines: until its row is opened, or in the list without levels
+// until its "Show full problem" button is pressed. The clamp itself is CSS, never a string slice.
 export const PREVIEW_CHARS = 180;
 
 export function MoreButton({ open, controls, onToggle }: { open: boolean; controls: string; onToggle: () => void }) {
@@ -99,11 +99,9 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
           <li key={code} className="apollo-levels__row" data-open={open || undefined}>
             <div className="apollo-levels__head">
               <div className="apollo-levels__main">
-                <div className="apollo-levels__statement">
-                  {/* A long statement is cut to two lines until the row is opened: one control opens both. */}
-                  <div id={textId} className="apollo-browse__text" data-clamped={isLong && !shown ? "true" : undefined}>
-                    <MathMarkdown kind="authored">{problem.problem_text}</MathMarkdown>
-                  </div>
+                {/* A long statement is cut to two lines until the row is opened: one control opens both. */}
+                <div id={textId} className="apollo-browse__text" data-clamped={isLong && !shown ? "true" : undefined}>
+                  <MathMarkdown kind="authored">{problem.problem_text}</MathMarkdown>
                 </div>
                 <p className="t-small apollo-levels__status" data-fresh={status === "Not started" || undefined}>
                   {status}

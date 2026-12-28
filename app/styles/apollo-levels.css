@@ -5,8 +5,7 @@
 .apollo-levels__row[data-open] { border-color: var(--line-strong); }   /* the one that is open */
 .apollo-levels__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .apollo-levels__main { flex: 999 1 300px; min-width: 0; display: grid; gap: 4px; }
-.apollo-levels__statement { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
-.apollo-levels__statement > .apollo-browse__text { min-width: 0; }
+.apollo-levels__main > * { min-width: 0; }
 .apollo-levels__status { margin: 0; color: var(--text); }
 .apollo-levels__status[data-fresh] { color: var(--muted); }
 .apollo-levels__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
