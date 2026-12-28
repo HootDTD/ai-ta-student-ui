@@ -108,6 +108,64 @@ test("starting with a problem open asks first", async ({ page }) => {
   expect(starts.map((body) => JSON.parse(body))).toMatchObject([{ problem_id: X_E_X, stage: 5 }]);
 });
 
+test("a level under All levels also asks before ending the open session", async ({ page }) => {
+  await signIn(page);
+  await startSession(X_LN_X, 2);
+  await openProblems(page);
+  const starts = startsFrom(page);
+  const levels = await expand(page, 1);
+
+  await levels.getByRole("button", { name: "Start Walkthrough" }).click();
+  const question = levels.getByRole("alertdialog", { name: "Starting a new problem ends the one you have open." });
+  await expect(question).toBeVisible();
+  expect(starts).toEqual([]);
+
+  await question.getByRole("button", { name: "Start new" }).click();
+  await expect(page).toHaveURL(/session=\d+/);
+  expect(starts.map((body) => JSON.parse(body))).toMatchObject([{ problem_id: X_E_X, stage: 1 }]);
+});
+
+test("moving the question to another button keeps focus on the new question", async ({ page }) => {
+  await signIn(page);
+  await startSession(X_LN_X, 2);
+  await openProblems(page);
+
+  await rows(page).nth(1).getByRole("button", { name: "Start Exam", exact: true }).click();
+  await rows(page).nth(2).getByRole("button", { name: "Start Exam", exact: true }).click();
+
+  await expect(page.getByRole("alertdialog")).toHaveCount(1);
+  await expect(rows(page).nth(2).getByRole("button", { name: "Keep it" })).toBeFocused();
+});
+
+test("one row is open at a time, and none after changing difficulty", async ({ page }) => {
+  await signIn(page);
+  await openProblems(page);
+  const open = page.getByRole("button", { name: "Hide levels" });
+
+  await expand(page, 0);
+  await expand(page, 1);
+  await expect(open).toHaveCount(1);
+  await expect(rows(page).nth(0).getByRole("button", { name: "All levels" })).toHaveAttribute("aria-expanded", "false");
+
+  await page.getByRole("tab", { name: "hard" }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await page.getByRole("tab", { name: "intro" }).click();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(open).toHaveCount(0);
+});
+
+test("Back to problems asks for no level", async ({ page }) => {
+  await signIn(page);
+  const sessionId = await startSession(X_E_X, 2);
+  await page.goto(`/apollo?session=${sessionId}&class=101`);
+
+  await page.getByRole("button", { name: "Back to problems" }).click();
+
+  await expect(page.getByRole("heading", { name: "Pick a problem" })).toBeAttached();
+  await expect(page).toHaveURL(/concept=14/);
+  expect(new URL(page.url()).searchParams.has("stage")).toBe(false);
+});
+
 test("finished sessions open again as their recap and Exam report", async ({ page }) => {
   await signIn(page);
   await setMock("finished=1");
@@ -162,26 +220,40 @@ test("a course without levels keeps its plain list", async ({ page }) => {
   await expect(page.getByRole("button", { name: "All levels" })).toHaveCount(0);
 });
 
+/** The text box of a control and the area a tap reaches it by: its `::after`, placed and moved as styled. */
+function tapTarget(control: Element) {
+  const box = control.getBoundingClientRect();
+  const after = getComputedStyle(control, "::after");
+  if (after.content === "none") return { box, top: box.top, bottom: box.bottom };
+  const moved = after.transform === "none" ? 0 : new DOMMatrixReadOnly(after.transform).m42;
+  // An absolute child is placed from inside the border.
+  const top = box.top + parseFloat(getComputedStyle(control).borderTopWidth) + parseFloat(after.top) + moved;
+  return { box, top, bottom: top + parseFloat(after.height) };
+}
+
 test("the list fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await signIn(page);
+  // A finished level, so the row holds a real link as well as buttons.
+  await setMock("finished=1");
+  await startSession(X_E_X, 2);
+  await setMock("finished=0");
   await startSession(X_LN_X, 2);
   await openProblems(page);
   const levels = await expand(page, 1);
-  await expect(levels).toBeVisible();
+  await expect(levels.getByRole("link", { name: "View what you did at Guided" })).toBeVisible();
 
   const overflow = await page
     .locator(".apollo-browse .scroller")
     .evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const button of await rows(page).nth(1).getByRole("button").all()) {
-    // A text link is shorter than the target its ::after widens.
-    const height = await button.evaluate((el) => {
-      const after = getComputedStyle(el, "::after");
-      const grow = after.content === "none" ? 0 : -(parseFloat(after.top) + parseFloat(after.bottom));
-      return el.getBoundingClientRect().height + grow;
-    });
-    expect(height).toBeGreaterThanOrEqual(44);
+  const row = rows(page).nth(1);
+  for (const control of [...(await row.getByRole("button").all()), ...(await row.getByRole("link").all())]) {
+    const { box, top, bottom } = await control.evaluate(tapTarget);
+    const name = await control.textContent();
+    expect(bottom - top, `${name}: height`).toBeGreaterThanOrEqual(44);
+    expect(top, `${name}: starts at or above its text`).toBeLessThanOrEqual(box.top + 0.5);
+    expect(bottom, `${name}: ends at or below its text`).toBeGreaterThanOrEqual(box.bottom - 0.5);
   }
 });
 

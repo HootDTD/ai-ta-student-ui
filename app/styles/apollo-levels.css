@@ -27,9 +27,9 @@
 .apollo-levels__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .apollo-levels__empty > p { flex-basis: 100%; }
 
-/* Text links are shorter than a touch target; widen the hit area without moving the underline. */
-:is(.apollo-levels__actions, .apollo-levels__controls, .apollo-levels__note, .apollo-levels__empty, .apollo-levels .confirm) .link { position: relative; }
-:is(.apollo-levels__actions, .apollo-levels__controls, .apollo-levels__note, .apollo-levels__empty, .apollo-levels .confirm) .link::after { content: ""; position: absolute; inset: -12px 0; }
+/* A button link already has a 44px target (primitives.css); a real link is shorter than one. */
+.apollo-levels__controls a.link { position: relative; }
+.apollo-levels__controls a.link::after { content: ""; position: absolute; inset: -12px 0; }
 
 @media (max-width: 679.98px) {
   .apollo-levels__row { padding-inline: var(--sp-3); }

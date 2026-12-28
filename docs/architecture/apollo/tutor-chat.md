@@ -14,7 +14,7 @@ owns:
   - app/api/apollo/sessions/[id]/practice/turn/route.ts
   - app/api/apollo/sessions/[id]/practice/turn/stream/route.ts
 related: [apollo/ladder, apollo/session-page, apollo/session-proxies, apollo/exam-view, apollo/error-surface, apollo/composer-inputs]
-last_verified: 2026-12-28
+last_verified: 2026-12-27
 stub: false
 ---
 
@@ -56,7 +56,7 @@ reply that replaces it are one row. The composer is disabled until
 - A closed, unfinished session is the page's ended view, not this one.
 **`ApolloRecapPanel({recap, state, startStage, busy, onBackToProblems})`**: stage name (the heading
 takes focus on arrival through `focusHeading`), each step's
-outcome in words, mistakes to watch, XP (with the `Meter` when the recap has
+outcome in words (its copy says "level", never "stage"), mistakes to watch, XP (with the `Meter` when the recap has
 `progress`, and a line when `repeat`), the recommendation's reason.
 
 The primary button, "Start {stage}", starts the level one up from `recap.stage`

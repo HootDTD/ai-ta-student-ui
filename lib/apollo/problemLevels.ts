@@ -82,7 +82,7 @@ export function problemRows<T extends { id: string }>(
       let state: string | null = null;
       if (current) state = "In progress";
       else if (tried) state = ["Already attempted", gradeAt(picker, s, code).word].filter(Boolean).join(" · ");
-      else if (!resume && s === stage) state = "Suggested next";
+      else if (s === stage) state = "Suggested next";
       return { stage: s, state, action: current ? "Continue" : tried ? "Do again" : "Start", view: viewOf(picker, s, code) };
     });
 
