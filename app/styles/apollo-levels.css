@@ -7,7 +7,7 @@
 .apollo-levels__head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-5); }
 .apollo-levels__main { flex: 999 1 300px; min-width: 0; display: grid; gap: 4px; }
 .apollo-levels__main > * { min-width: 0; }
-.apollo-levels__status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); margin: 0; color: var(--text); }
+.apollo-levels__status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); margin: 0; color: var(--text); isolation: isolate; }
 .apollo-levels__fresh { color: var(--muted); }
 .apollo-levels__progress { font-weight: 600; }
 .apollo-levels__attempts { display: contents; list-style: none; margin: 0; padding: 0; }
@@ -19,7 +19,9 @@
 .apollo-levels__chip:hover > svg { color: var(--text); }
 .apollo-levels__chip[aria-expanded="true"] > svg { transform: rotate(180deg); }
 button.apollo-levels__chip { padding-bottom: 0; border-bottom: 0; }
-.apollo-levels__chip::after { content: ""; position: absolute; inset: -14px 0; }
+/* The 44px target reaches past the chip's text. It lies under every chip's text (the status line is its own
+   stacking context), so where chips wrap onto two lines a chip's words are never covered by its neighbour's reach. */
+.apollo-levels__chip::after { content: ""; position: absolute; inset: -16px 0; z-index: -1; }
 .apollo-levels__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 
 .apollo-levels__lines { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
