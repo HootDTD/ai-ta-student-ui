@@ -136,13 +136,13 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
                                   type="button"
                                   className="chip apollo-levels__chip"
                                   data-grade={grade}
+                                  aria-label={`${label}. ${view.label}`}
                                   aria-expanded={reading}
                                   aria-controls={panelId}
                                   aria-describedby={textId}
                                   onClick={() => setFeedbackOpen(reading ? null : `${code}:${stage}`)}
                                 >
                                   {label}
-                                  <span className="sr-only">. {view.label}</span>
                                   <ChevronDown size={12} aria-hidden="true" />
                                 </button>
                               ) : view ? (
@@ -150,10 +150,10 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
                                   className="chip apollo-levels__chip"
                                   data-grade={grade}
                                   href={`/apollo?session=${view.sessionId}&class=${classId}`}
+                                  aria-label={`${label}. ${view.label}`}
                                   aria-describedby={textId}
                                 >
                                   {label}
-                                  <span className="sr-only">. {view.label}</span>
                                   <ArrowUpRight size={12} aria-hidden="true" />
                                 </Link>
                               ) : (

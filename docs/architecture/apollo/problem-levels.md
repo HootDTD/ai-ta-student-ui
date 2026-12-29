@@ -53,8 +53,8 @@ stage), onContinue(sessionId)})`**. It also exports `PREVIEW_CHARS`,
   difficulty. Grades only at levels 4 and 5; never a letter or score. The open
   problem keeps its earlier attempts.
 - **Looking back is on the chip, one click:** `picker.sessions[code][level]`
-  makes the chip a link to that session (sr-only "View what you did" at 1 to 3,
-  "View feedback" at 4 and 5). Without one, Teach Apollo and Exam feedback from
+  makes the chip a link to that session (its `aria-label` adds "View what you
+  did" at 1 to 3, "View feedback" at 4 and 5). Without one, Teach Apollo and Exam feedback from
   `grades` opens under the row's head (`FeedbackPanel`), toggled by the chip.
   Otherwise the chip is plain text. The backend sends no session for level 4,
   which does not reopen as its report.
