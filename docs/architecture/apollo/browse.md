@@ -7,7 +7,7 @@ owns:
   - app/styles/apollo-browse.css
   - lib/focusHeading.ts
 related: [apollo/api-client, apollo/ladder, apollo/problem-levels, apollo/top-bar, apollo/session-page, apollo/exam-view, shell/app-chrome, shared-ui/owl, shared-ui/ui-primitives, shared-ui/wait-line, shared-ui/math-markdown]
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 stub: false
 ---
 
@@ -71,7 +71,13 @@ typing in a text box.
 **Stages** (only when `listProblems` returns a `stages` key; without it the
 page and its requests are as above). `ladder` state holds that payload and the
 linked level.
-- Above the list: nothing but the open-elsewhere line, when it applies.
+- Above the list: `ApolloLadderPicker` ([ladder.md](ladder.md)), shown whenever
+  the list has rows, then the open-elsewhere line when it applies. It stands at
+  `pickLevel(picker, chosen, linked)` and only sets what each row starts.
+  `chosen` is the student's own setting: it outlives concept and difficulty
+  changes and is kept per course in `sessionStorage` (`apollo-level-{classId}`),
+  so returning from a session finds it where it was left. Storage that refuses
+  just means the slider starts from the suggestion.
 - The list is `ApolloProblemLevels` over `problemRows`, or the empty notice; see
   [problem-levels.md](problem-levels.md). A "See {difficulty} problems" link
   moves focus to that difficulty's tab.

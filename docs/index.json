@@ -1,7 +1,7 @@
 {
   "$schema_version": 1,
   "generated_by": "check_owns_coverage.py --emit-index",
-  "generated_at": "2026-12-27",
+  "generated_at": "2026-12-29",
   "repo": "ai-ta-student-ui",
   "docs_root": "docs/architecture",
   "source_to_doc": {
@@ -53,6 +53,7 @@
     "app/source/section/page.tsx": "shared-ui/section-viewer",
     "app/styles/apollo-browse.css": "apollo/browse",
     "app/styles/apollo-exam.css": "apollo/exam-view",
+    "app/styles/apollo-ladder.css": "apollo/ladder",
     "app/styles/apollo-layout.css": "apollo/session-layout",
     "app/styles/apollo-levels.css": "apollo/problem-levels",
     "app/styles/apollo-progress.css": "apollo/progress-page",
@@ -94,6 +95,7 @@
     "components/apollo/ApolloExamView.tsx": "apollo/exam-view",
     "components/apollo/ApolloFinishLine.tsx": "apollo/chat-dock",
     "components/apollo/ApolloGradingProgress.tsx": "apollo/grading-progress",
+    "components/apollo/ApolloLadderPicker.tsx": "apollo/ladder",
     "components/apollo/ApolloLadderView.tsx": "apollo/ladder",
     "components/apollo/ApolloProblemLevels.tsx": "apollo/problem-levels",
     "components/apollo/ApolloProblemPanel.tsx": "apollo/problem-panel",
@@ -460,12 +462,14 @@
     "apollo/ladder": {
       "path": "docs/architecture/apollo/ladder.md",
       "kind": "leaf",
-      "description": "Apollo stages, their wire types, stage error copy, starting a stage session and picking the view by stage",
+      "description": "Apollo stages, their wire types, stage error copy, the level slider, starting a stage session and picking the view by stage",
       "owns": [
         "lib/apollo/stages.ts",
         "lib/apollo/stageErrors.ts",
         "lib/apollo/stageStart.ts",
-        "components/apollo/ApolloLadderView.tsx"
+        "components/apollo/ApolloLadderPicker.tsx",
+        "components/apollo/ApolloLadderView.tsx",
+        "app/styles/apollo-ladder.css"
       ]
     },
     "apollo/practice-proxies": {

@@ -32,7 +32,15 @@ async function openProblems(page: Page, query = "concept=14&difficulty=intro") {
 async function expand(page: Page, index: number) {
   const row = rows(page).nth(index);
   await row.getByRole("button", { name: "All levels" }).click();
-  return row.getByRole("list");
+  return row.getByRole("list", { name: "Levels" });
+}
+
+const slider = (page: Page) => page.getByRole("slider", { name: "Choose your level" });
+
+/** Moves the slider by the keyboard, as a student can: to its first stop (Walkthrough), then `steps` levels up. */
+async function setLevel(page: Page, steps: number) {
+  await slider(page).press("Home");
+  for (let i = 0; i < steps; i += 1) await slider(page).press("ArrowRight");
 }
 
 /** The bodies of the start requests the page sends from now on. */
@@ -56,8 +64,55 @@ test("every problem of the difficulty is listed, the open one first", async ({ p
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).nth(0)).toContainText("In progress: Guided");
   await expect(rows(page).nth(0).getByRole("button", { name: "Continue Guided", exact: true })).toBeVisible();
-  await expect(rows(page).nth(1)).toContainText("Already attempted: Teach Apollo (Advanced)");
-  await expect(rows(page).nth(2)).toContainText("Already attempted: Teach Apollo (Intermediate)");
+  await expect(rows(page).nth(1)).toContainText("Teach Apollo · graded Advanced");
+  await expect(rows(page).nth(2)).toContainText("Teach Apollo · graded Intermediate");
+});
+
+test("the slider sets what every row starts and never hides a problem", async ({ page }) => {
+  await signIn(page);
+  await openProblems(page, "concept=14&difficulty=standard");
+  const starts = startsFrom(page);
+  await expect(rows(page)).toHaveCount(3);
+
+  await setLevel(page, 0);
+
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "Walkthrough");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Start Walkthrough", exact: true })).toHaveCount(2);
+  // The third problem has no steps written, so it offers the nearest level it has and says why.
+  await expect(rows(page).nth(2)).toContainText("No Walkthrough for this problem yet.");
+  await expect(rows(page).nth(2).getByRole("button", { name: "Start Teach Apollo", exact: true })).toBeVisible();
+  await expect(await expand(page, 2)).toHaveCount(1);
+  await expect(rows(page).nth(2)).toContainText("Walkthrough, Guided and Coached aren’t written for this problem yet.");
+
+  await rows(page).nth(0).getByRole("button", { name: "Start Walkthrough", exact: true }).click();
+  await expect(page).toHaveURL(/session=\d+/);
+  expect(starts.map((body) => JSON.parse(body))).toMatchObject([{ stage: 1 }]);
+});
+
+test("the slider stays where the student left it", async ({ page }) => {
+  await signIn(page);
+  await openProblems(page);
+  await setLevel(page, 1);
+  await expect(rows(page).nth(0).getByRole("button", { name: "Start Guided", exact: true })).toBeVisible();
+
+  await page.getByRole("tab", { name: "standard" }).click();
+  await expect(rows(page).nth(0).getByRole("button", { name: "Start Guided", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(slider(page)).toHaveAttribute("aria-valuetext", "Guided");
+});
+
+test("a long statement opens in place without opening the levels", async ({ page }) => {
+  await signIn(page);
+  await openProblems(page, "concept=14&difficulty=standard");
+  const row = rows(page).nth(2);
+  await expect(row.locator(".apollo-browse__text")).toHaveAttribute("data-clamped", "true");
+
+  await row.getByRole("button", { name: "Show full problem" }).click();
+
+  await expect(row.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+  await expect(row.locator(".apollo-browse__text")).not.toHaveAttribute("data-clamped", "true");
+  await expect(row.getByRole("button", { name: "All levels" })).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a finished problem starts at whichever level the student picks", async ({ page }) => {
@@ -65,7 +120,7 @@ test("a finished problem starts at whichever level the student picks", async ({ 
   await openProblems(page);
   const starts = startsFrom(page);
 
-  await expect(rows(page).nth(0)).toContainText("Already attempted: Teach Apollo (Advanced)");
+  await expect(rows(page).nth(0)).toContainText("Teach Apollo · graded Advanced");
   await expect(rows(page).nth(0).getByRole("button", { name: "Start Exam", exact: true })).toBeVisible();
   const levels = await expand(page, 0);
   await expect(levels.getByRole("listitem")).toHaveCount(5);
@@ -174,27 +229,27 @@ test("finished sessions open again as their recap and Exam report", async ({ pag
   await setMock("finished=0");
 
   await openProblems(page);
-  await (await expand(page, 1)).getByRole("link", { name: "View what you did at Guided" }).click();
+  await rows(page).nth(1).getByRole("link", { name: /^Guided\. View what you did/ }).click();
   await expect(page).toHaveURL(onSession(guided));
   await expect(page.getByRole("heading", { name: "Guided finished" })).toBeVisible();
 
   await openProblems(page);
-  await (await expand(page, 1)).getByRole("link", { name: "View feedback at Exam" }).click();
+  await rows(page).nth(1).getByRole("link", { name: /^Exam.*View feedback/ }).click();
   await expect(page).toHaveURL(onSession(exam));
   await expect(page.getByText("Exam grade")).toBeVisible();
 });
 
-test("Teach Apollo feedback opens under its level", async ({ page }) => {
+test("Teach Apollo feedback opens in one click from the row", async ({ page }) => {
   await signIn(page);
   await openProblems(page);
-  const levels = await expand(page, 0);
-  const view = levels.getByRole("button", { name: "View feedback at Teach Apollo" });
+  const row = rows(page).nth(0);
+  const view = row.getByRole("button", { name: /^Teach Apollo · graded Advanced\. View feedback/ });
 
   await view.click();
 
   await expect(view).toHaveAttribute("aria-expanded", "true");
-  await expect(levels.getByText("Your feedback")).toBeVisible();
-  await expect(levels.getByText("for the right reason")).toBeVisible();
+  await expect(row.getByText("Your feedback")).toBeVisible();
+  await expect(row.getByText("for the right reason")).toBeVisible();
 });
 
 test("a problem open in another difficulty or concept is one link away", async ({ page }) => {
@@ -218,6 +273,7 @@ test("a course without levels keeps its plain list", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Surprise me" })).toBeEnabled();
   await expect(page.getByRole("button", { name: /^Start teaching:/ })).toHaveCount(3);
   await expect(page.getByRole("button", { name: "All levels" })).toHaveCount(0);
+  await expect(page.getByRole("slider")).toHaveCount(0);
 });
 
 /** The text box of a control and the area a tap reaches it by: its `::after`, placed and moved as styled. */
@@ -240,8 +296,8 @@ test("the list fits a phone", async ({ page }) => {
   await setMock("finished=0");
   await startSession(X_LN_X, 2);
   await openProblems(page);
-  const levels = await expand(page, 1);
-  await expect(levels.getByRole("link", { name: "View what you did at Guided" })).toBeVisible();
+  await expand(page, 1);
+  await expect(rows(page).nth(1).getByRole("link", { name: /^Guided\. View what you did/ })).toBeVisible();
 
   const overflow = await page
     .locator(".apollo-browse .scroller")

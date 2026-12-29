@@ -20,11 +20,12 @@ import {
   startSession,
 } from "@/lib/apollo/api";
 import type { ApolloStage, StagePicker } from "@/lib/apollo/stages";
-import { emptyNotice, openElsewhere, problemRows } from "@/lib/apollo/problemLevels";
+import { emptyNotice, openElsewhere, pickLevel, problemRows } from "@/lib/apollo/problemLevels";
 import type { PickerTarget } from "@/lib/apollo/pickerLink";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
 import { focusHeading } from "@/lib/focusHeading";
 import ApolloErrorSurface from "./ApolloErrorSurface";
+import ApolloLadderPicker from "./ApolloLadderPicker";
 import ApolloProblemLevels, { FeedbackPanel, MoreButton, PREVIEW_CHARS } from "./ApolloProblemLevels";
 import ApolloSidebar from "./ApolloSidebar";
 import MathMarkdown from "@/components/MathMarkdown";
@@ -62,6 +63,14 @@ interface Props {
   target?: PickerTarget | null;
 }
 
+/** sessionStorage can be refused (private modes, blocked storage): the slider then just starts from the suggestion. */
+function readSession(key: string) {
+  try { return window.sessionStorage.getItem(key); } catch { return null; }
+}
+function writeSession(key: string, value: string) {
+  try { window.sessionStorage.setItem(key, value); } catch { /* not kept */ }
+}
+
 export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
   // Cleared by the first problem list, so the link applies once.
@@ -85,6 +94,18 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const [problems, setProblems] = useState<ApolloProblemSummary[] | null>(null);
   // Null for a course with stages off. `linked` is the level a link asked for, kept while its concept is selected.
   const [ladder, setLadder] = useState<{ picker: StagePicker; linked?: ApolloStage } | null>(null);
+  // The level the student set the slider to. It outlives the concept and the difficulty: their choice, not the list's.
+  const [chosen, setChosen] = useState<ApolloStage | null>(null);
+  // Kept for the tab, per course, so coming back from a session finds the slider where it was left.
+  useEffect(() => {
+    if (classId === null) return;
+    const kept = Number(readSession(`apollo-level-${classId}`));
+    setChosen(kept >= 1 && kept <= 5 ? (kept as ApolloStage) : null);
+  }, [classId]);
+  const chooseLevel = useCallback((stage: ApolloStage) => {
+    setChosen(stage);
+    if (classId !== null) writeSession(`apollo-level-${classId}`, String(stage));
+  }, [classId]);
   const [reloads, setReloads] = useState(0);
   const pickerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -206,8 +227,9 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   );
   const listedHere = latestList?.course === classId ? latestList : null;
   const picker = ladder?.picker;
+  const level = picker ? pickLevel(picker, chosen, ladder.linked) : null;
   const levelRows =
-    problems && picker && conceptId !== null ? problemRows(problems, picker, { conceptId, linked: ladder.linked }) : null;
+    problems && picker && level && conceptId !== null ? problemRows(problems, picker, { conceptId, level }) : null;
   const away =
     levelRows && picker && conceptId !== null
       ? openElsewhere(levelRows, picker, { concepts: concepts ?? [], conceptId, difficulty })
@@ -503,6 +525,10 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     value={difficulty}
                     onChange={setDifficulty}
                   >
+                    {/* The slider sets the level each row's button starts. It never hides a problem. */}
+                    {picker && level && (levelRows?.length ?? 0) > 0 && (
+                      <ApolloLadderPicker picker={picker} stage={level} onChange={chooseLevel} disabled={busy} />
+                    )}
                     {list}
                   </SegmentedControl>
                   {/* A course with stages on starts only from a picked problem, also while its list loads. */}

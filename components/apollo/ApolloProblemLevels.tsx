@@ -5,7 +5,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 
 import MathMarkdown from "@/components/MathMarkdown";
 import { ConfirmInline } from "@/components/ui/ConfirmInline";
@@ -63,6 +63,7 @@ interface Props {
 export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onStart, onContinue }: Props) {
   const id = useId();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [full, setFull] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Asked | null>(null);
   const [pressed, setPressed] = useState<string | null>(null);
@@ -89,23 +90,83 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
 
   return (
     <ol className="apollo-levels" aria-label="Problems">
-      {rows.map(({ problem, open, status, primary, levels }) => {
+      {rows.map(({ problem, open, progress, attempts, primary, note, levels, missing }) => {
         const code = problem.id;
         const textId = `${id}-${code}`;
         const linesId = `${textId}-levels`;
+        const panelId = `${textId}-feedback`;
         const isLong = problem.problem_text.length > PREVIEW_CHARS;
         const shown = expanded === code;
+        const whole = shown || full === code;
+        const read = attempts.find((a) => a.view?.kind === "feedback" && feedbackOpen === `${code}:${a.stage}`);
         return (
           <li key={code} className="apollo-levels__row" data-open={open || undefined}>
             <div className="apollo-levels__head">
               <div className="apollo-levels__main">
-                {/* A long statement is cut to two lines until the row is opened: one control opens both. */}
-                <div id={textId} className="apollo-browse__text" data-clamped={isLong && !shown ? "true" : undefined}>
+                {/* A long statement is cut to two lines until it is asked for, or the row is opened. */}
+                <div id={textId} className="apollo-browse__text" data-clamped={isLong && !whole ? "true" : undefined}>
                   <MathMarkdown kind="authored">{problem.problem_text}</MathMarkdown>
                 </div>
-                <p className="t-small apollo-levels__status" data-fresh={status === "Not started" || undefined}>
-                  {status}
-                </p>
+                {isLong && !shown && (
+                  <button
+                    type="button"
+                    className="apollo-levels__toggle apollo-levels__more"
+                    aria-expanded={whole}
+                    aria-controls={textId}
+                    onClick={() => setFull(whole ? null : code)}
+                  >
+                    {whole ? "Show less" : "Show full problem"}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                )}
+                <div className="t-small apollo-levels__status">
+                  {progress && <span className="apollo-levels__progress">{progress}</span>}
+                  {!progress && !attempts.length && <span className="apollo-levels__fresh">Not started</span>}
+                  {attempts.length > 0 && (
+                    <>
+                      <span className="apollo-levels__fresh">Already attempted:</span>
+                      <ul className="apollo-levels__attempts" aria-label="Already attempted">
+                        {attempts.map(({ stage, label, band, view }) => {
+                          const grade = band ? bandColorKey(band) : undefined;
+                          const reading = feedbackOpen === `${code}:${stage}`;
+                          return (
+                            <li key={stage}>
+                              {view?.kind === "feedback" ? (
+                                <button
+                                  type="button"
+                                  className="chip apollo-levels__chip"
+                                  data-grade={grade}
+                                  aria-expanded={reading}
+                                  aria-controls={panelId}
+                                  aria-describedby={textId}
+                                  onClick={() => setFeedbackOpen(reading ? null : `${code}:${stage}`)}
+                                >
+                                  {label}
+                                  <span className="sr-only">. {view.label}</span>
+                                  <ChevronDown size={12} aria-hidden="true" />
+                                </button>
+                              ) : view ? (
+                                <Link
+                                  className="chip apollo-levels__chip"
+                                  data-grade={grade}
+                                  href={`/apollo?session=${view.sessionId}&class=${classId}`}
+                                  aria-describedby={textId}
+                                >
+                                  {label}
+                                  <span className="sr-only">. {view.label}</span>
+                                  <ArrowUpRight size={12} aria-hidden="true" />
+                                </Link>
+                              ) : (
+                                <span className="chip" data-grade={grade}>{label}</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  )}
+                </div>
+                {note && <p className="t-small apollo-levels__note">{note}</p>}
               </div>
               <div className="apollo-levels__actions">
                 <button
@@ -123,9 +184,10 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
                   {shown ? "Hide levels" : "All levels"}
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
+                {/* Only the open problem's button is solid: it is the one thing already under way. */}
                 <button
                   type="button"
-                  className="btn btn--sm"
+                  className={primary.resumes ? "btn btn--sm" : "btn btn--sm apollo-levels__do"}
                   disabled={busy}
                   aria-busy={starting(code, "head") || undefined}
                   aria-describedby={textId}
@@ -138,62 +200,40 @@ export default function ApolloProblemLevels({ rows, classId, resumeId, busy, onS
               </div>
             </div>
             {confirmAt(code, "head")}
-            <ul id={linesId} className="apollo-levels__lines" hidden={!shown}>
-              {levels.map(({ stage, state, action, view }) => {
-                const name = STAGE_NAMES[stage];
-                const panelId = `${linesId}-${stage}`;
-                const reading = feedbackOpen === panelId;
-                return (
-                  <li key={stage} className="apollo-levels__line">
-                    <span className="apollo-levels__name">{name}</span>
-                    <span className="t-small apollo-levels__about">{STAGE_DESCRIPTIONS[stage]}</span>
-                    <span className="apollo-levels__controls">
-                      {state && <span className="t-small apollo-levels__state">{state}</span>}
-                      {view?.kind === "link" && (
-                        <Link
-                          className="link link--ui"
-                          href={`/apollo?session=${view.sessionId}&class=${classId}`}
-                          aria-describedby={textId}
-                        >
-                          {view.label}
-                          <span className="sr-only"> at {name}</span>
-                        </Link>
-                      )}
-                      {view?.kind === "feedback" && (
+            {read?.view?.kind === "feedback" && (
+              <FeedbackPanel id={panelId} band={read.view.band} feedback={read.view.feedback} />
+            )}
+            <div id={linesId} hidden={!shown}>
+              <ul className="apollo-levels__lines" aria-label="Levels">
+                {levels.map(({ stage, state, action }) => {
+                  const name = STAGE_NAMES[stage];
+                  return (
+                    <li key={stage} className="apollo-levels__line">
+                      <span className="apollo-levels__name">{name}</span>
+                      <span className="t-small apollo-levels__about">{STAGE_DESCRIPTIONS[stage]}</span>
+                      <span className="apollo-levels__controls">
+                        {state && <span className="t-small apollo-levels__state">{state}</span>}
                         <button
                           type="button"
-                          className="link link--ui"
-                          aria-expanded={reading}
-                          aria-controls={panelId}
+                          className="btn btn--sm apollo-levels__do"
+                          disabled={busy}
+                          aria-busy={starting(code, stage) || undefined}
                           aria-describedby={textId}
-                          onClick={() => setFeedbackOpen(reading ? null : panelId)}
+                          onClick={() =>
+                            action === "Continue" ? onContinue(resumeId!) : ask({ problemId: code, stage, at: stage })
+                          }
                         >
-                          {view.label}
-                          <span className="sr-only"> at {name}</span>
+                          {starting(code, stage) ? "Starting…" : action}
+                          <span className="sr-only"> {name}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn--sm apollo-levels__do"
-                        disabled={busy}
-                        aria-busy={starting(code, stage) || undefined}
-                        aria-describedby={textId}
-                        onClick={() =>
-                          action === "Continue" ? onContinue(resumeId!) : ask({ problemId: code, stage, at: stage })
-                        }
-                      >
-                        {starting(code, stage) ? "Starting…" : action}
-                        <span className="sr-only"> {name}</span>
-                      </button>
-                    </span>
-                    {confirmAt(code, stage)}
-                    {view?.kind === "feedback" && reading && (
-                      <FeedbackPanel id={panelId} band={view.band} feedback={view.feedback} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                      </span>
+                      {confirmAt(code, stage)}
+                    </li>
+                  );
+                })}
+              </ul>
+              {missing && <p className="t-small apollo-levels__missing">{missing}</p>}
+            </div>
           </li>
         );
       })}

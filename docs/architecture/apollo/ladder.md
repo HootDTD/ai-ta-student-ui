@@ -1,13 +1,15 @@
 ---
 doc: apollo/ladder
-description: Apollo stages, their wire types, stage error copy, starting a stage session and picking the view by stage
+description: Apollo stages, their wire types, stage error copy, the level slider, starting a stage session and picking the view by stage
 owns:
   - lib/apollo/stages.ts
   - lib/apollo/stageErrors.ts
   - lib/apollo/stageStart.ts
+  - components/apollo/ApolloLadderPicker.tsx
   - components/apollo/ApolloLadderView.tsx
+  - app/styles/apollo-ladder.css
 related: [apollo/api-client, apollo/browse, apollo/problem-levels, apollo/error-surface, apollo/session-page, apollo/tutor-chat, apollo/exam-view]
-last_verified: 2026-12-28
+last_verified: 2026-12-29
 stub: false
 ---
 
@@ -42,6 +44,20 @@ place that picks a view by stage. Stages 1 to 3 render `ApolloTutorChat`, stage
 5 `ApolloExamView`, each keyed by `sessionId`. Stage 4 renders `children`, the
 Teach Apollo chat and report. [session-page.md](session-page.md) supplies the
 props.
+
+**`ApolloLadderPicker({picker, stage, onChange, disabled?})`**: the stage as
+a slider the student sets, not a category of problems or a record of progress.
+A native `input[type=range]` over the indexes of `picker.available`
+(`aria-valuetext` the stage's name, `aria-describedby` the description),
+labelled "Choose your level": a thick groove, a notch per stage, a large knob
+(a thin line with dots read as a progress tracker). The input's own thumb is
+invisible; the knob is a span at `--pos` that follows the pointer through a
+drag and glides to the chosen stage. It is the only sign of the choice: no
+finished or recommended marks (`finished`, `recommended.reason`, `harder` are
+unused); it just starts on the recommendation.
+It sits over the staged problem list and sets what each row's button starts; it
+never filters the list ([problem-levels.md](problem-levels.md)). Under the notches: `aria-hidden`
+name buttons, then the stage's description. One stage: no slider. See [browse.md](browse.md).
 
 **`stageErrors.ts`** (no imports): `STAGE_ERROR_CODES` (the backend's stage
 `error_code` strings), `StageErrorCode` (those plus the client-only
