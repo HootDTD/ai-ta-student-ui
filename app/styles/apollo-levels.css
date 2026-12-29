@@ -21,7 +21,8 @@
 button.apollo-levels__chip { padding-bottom: 0; border-bottom: 0; }
 /* The 44px target reaches past the chip's text. It lies under every chip's text (the status line is its own
    stacking context), so where chips wrap onto two lines a chip's words are never covered by its neighbour's reach. */
-.apollo-levels__chip::after { content: ""; position: absolute; inset: -16px 0; z-index: -1; }
+/* Two classes: the shared `button.chip::after` rule (primitives.css) must not set the reach back to 12px. */
+.apollo-levels__status .apollo-levels__chip::after { content: ""; position: absolute; inset: -16px 0; z-index: -1; }
 .apollo-levels__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 
 .apollo-levels__lines { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
