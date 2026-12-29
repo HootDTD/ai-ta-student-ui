@@ -15,7 +15,7 @@ owns:
   - components/ui/Tally.tsx
   - app/styles/primitives.css
 related: [shell/layout-and-design-system, shell/app-chrome, apollo/chat-dock, apollo/report-panel]
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -33,7 +33,7 @@ they animate. Styling lives in `app/styles/primitives.css` (components layer).
 | `Disclosure` | `summary`, `children`, `defaultOpen?`, `open?`, `onOpenChange?`, `landmark?` | Button summary (`aria-expanded`, `+` mark) and a `role="region"` panel that is `inert` while closed; `landmark={false}` makes it a group, for one that repeats down a page. |
 | `Fold` | `open`, `children` | Opens and closes its content by height (`DUR.fold`), or by opacity with reduced motion. Its content stays mounted until it is closed. |
 | `SegmentedControl<T>` | `label`, `options`, `value`, `onChange`, `children` | `tablist` of `tab`s; arrows activate, Home/End jump; one `tabpanel` holds `children`. |
-| `ConfirmInline` | `question`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, `returnFocusRef?` | Inline `role="alertdialog"`; the safe (cancel) button gets focus. |
+| `ConfirmInline` | `question`, `confirmLabel`, `cancelLabel`, `onConfirm`, `onCancel`, `returnFocusRef?` | Inline `role="alertdialog"`; the safe (cancel) button gets focus. On close, focus goes back to `returnFocusRef` or the opener, unless something else already holds it. |
 | `Notice` | `children`, `tone?` (`neutral`/`danger`/`warning`/`success`), `label?`, `title?`, `role?` | `.notice.fold[data-tone]` that folds in/out; wrap in `AnimatePresence` for exits; pass `role` explicitly to announce. |
 | | | `fold={false}` skips its own fold so a caller can fold a wrapper (ConfirmInline does; the Hoot rail folds row and confirm across each other). |
 | `CardGrid`, `Card` | `Card`: `title`, `meta?`, `footer?`, `current?`, `onOpen` | `ul.cards` of tonal `li.card`s. The title is a `<button>` stretched over the whole card (`onOpen`); `footer` sits above that target (text or its own link); `current` adds `aria-current` and the 8px ink square at the foot. Used by the Hoot Courses view and Apollo's course / concept pages. |

@@ -31,7 +31,7 @@ import {
 import { buildEdges, nodeFromStep, showcaseNodes, teachingSteps, topicsFor } from "../fixtures/kg.mjs";
 import { DONE_PROFILES, buildDone } from "../fixtures/done-reports.mjs";
 import { XP_FOR_LEVEL, progressResponse } from "../fixtures/progress.mjs";
-import { isOffered, practisedProblems, stagePicker, stageSnapshot, unfinished } from "../fixtures/apollo-stages.mjs";
+import { isOffered, stagePicker, stageSnapshot, unfinished } from "../fixtures/apollo-stages.mjs";
 import { examDone } from "./apollo-exam.mjs";
 
 /** 403 for archived / not-enrolled classes, else null. */
@@ -224,16 +224,14 @@ async function startSession(ctx) {
         apolloError("problem_not_found", { problemId: body.problem_id, conceptId: concept.concept_id }),
       );
     }
-    if (on && !isOffered(ctx.who.persona, stage, concept.slug, problem.id)) {
-      return sendErr(ctx.res, apolloError(stage <= 3 ? "step_script_unavailable" : "problem_already_practiced"));
+    if (on && !isOffered(stage, concept.slug, problem.id)) {
+      return sendErr(ctx.res, apolloError("step_script_unavailable"));
     }
   } else {
     // "Surprise me": an untried problem at this difficulty, else pool_exhausted.
     const grades = student(ctx.who.persona).grades;
-    const practised = practisedProblems(ctx.who.persona);
     problem = pool.find(
-      (p, i) =>
-        p.difficulty === difficulty && !practised.has(p.id) && !grades.has(p.id) && !(student(ctx.who.persona).history && seededGrade(concept.slug, i)),
+      (p, i) => p.difficulty === difficulty && !grades.has(p.id) && !(student(ctx.who.persona).history && seededGrade(concept.slug, i)),
     );
     if (!problem) {
       return sendErr(ctx.res, apolloError("pool_exhausted", { conceptSlug: concept.slug, difficulty }));

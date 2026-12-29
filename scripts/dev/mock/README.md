@@ -51,8 +51,9 @@ Three ways, none needing a code edit (see `lib/config.mjs` for the full list and
    sketch read into its text box).
    Apollo stages (off by default; `MOCK_STAGES` at start): `…/set?stages=4` or `stages=1,2,3,4,5` serves the
    stage picker; `…/set?withdrawn=<problem id>` pulls a problem; `…/set?finished=1` makes stage sessions
-   started from then on already finished (recap or graded report). The last problem of each concept has no
-   practice steps, so a difficulty holding only that one is empty at stages 1 to 3.
+   started from then on already finished (recap or graded report). Attempted problems stay offered at
+   every level, and `stages.sessions` names the finished session to reopen (not stage 4). The last problem of each
+   concept has no practice steps, so a difficulty holding only that one is empty at stages 1 to 3.
 3. Magic words typed into a composer, as `/word` or `/word arg` (stripped from the message before it is used):
    - Hoot chat: `/slow`, `/drop` (stream dies mid-answer), `/err`, `/http <status>`.
    - Hoot turn with a sketch or speech, also: `/unreadable` (nothing is stored), `/noreading` (answered without

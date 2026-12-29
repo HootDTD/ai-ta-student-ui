@@ -1,17 +1,9 @@
-/* Apollo stages in the browse view: the open-session button, the stage radio group, an empty stage. Components layer. */
+/* The level slider over the staged problem list (ApolloLadderPicker). Components layer. */
 
-/* The open session: the page's one solid button. */
-.apollo-ladder__resume { justify-self: start; display: inline-flex; align-items: center; gap: 10px; }
-.apollo-ladder__resume:disabled { cursor: default; }
-
-/* The stage is a slider under the problems: a setting the student changes (how much help the next problem comes
-   with), not a row of categories above them and not a record of progress. So it is drawn as a control: a question
-   over it, a groove with a notch per stage, and a knob that is plainly there to be dragged. A thin line with dots
-   and ticks read as a progress tracker. The knob is the only sign of the chosen stage. When the list is longer
-   than the window the block stays at the window's foot, so the stage a click will start is always in view. */
-.apollo-ladder { --thumb: 26px; --groove: 8px; position: sticky; bottom: 0; z-index: 2; display: grid; min-width: 0; padding-block: var(--sp-3) var(--sp-4); background: var(--bg); }
-/* The block covers the whole column when it is stuck over the list; the slider itself stays a hand's width. */
-.apollo-ladder > * { max-width: 640px; }
+/* The level is a setting the student changes (how much help the next problem comes with), not a record of
+   progress. So it is drawn as a control: a question over it, a groove with a notch per level, and a knob that
+   is plainly there to be dragged. It sits over the list, because it decides what each row's button starts. */
+.apollo-ladder { --thumb: 26px; --groove: 8px; display: grid; min-width: 0; max-width: 640px; padding-block: 0 var(--sp-4); }
 .apollo-ladder__ask { margin: 0 0 2px; font: 500 15px/1.5 var(--sans); color: var(--text); }
 /* container-type: the knob's travel is measured in the groove's own width (cqw). */
 .apollo-ladder__track { position: relative; height: var(--hit); container-type: inline-size; }
@@ -51,19 +43,9 @@
 .apollo-ladder__stop:only-child > .apollo-ladder__name { left: calc(var(--thumb) / -2); right: auto; }
 .apollo-ladder__about { margin: var(--sp-3) 0 0; font: 400 15px/1.5 var(--sans); color: var(--muted); }
 
-.apollo-ladder__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
-.apollo-ladder__empty > p { flex-basis: 100%; }
-
 @media (max-width: 679.98px) {
   /* Five names do not fit centred under five dots on a phone: they spread evenly instead. */
   .apollo-ladder__names { padding-inline: 0; column-gap: 6px; }
   .apollo-ladder__stop { width: auto; min-width: 0; }
   .apollo-ladder__stop > .apollo-ladder__name, .apollo-ladder__stop:first-child > .apollo-ladder__name, .apollo-ladder__stop:last-child > .apollo-ladder__name { position: static; transform: none; font-size: 13px; }
 }
-
-/* The "ends your open session" confirm sits inside its problem row. */
-.apollo-browse__entry > .confirm { margin-bottom: 12px; }
-
-/* Text links are shorter than a touch target; widen the hit area without moving the underline. */
-.apollo-ladder__empty > .link, .apollo-browse__entry > .confirm .link { position: relative; }
-.apollo-ladder__empty > .link::after, .apollo-browse__entry > .confirm .link::after { content: ""; position: absolute; inset: -12px 0; }

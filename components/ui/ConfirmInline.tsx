@@ -19,7 +19,9 @@ export function ConfirmInline({ question, confirmLabel, cancelLabel, onConfirm, 
     cancel?.focus();
     return () => queueMicrotask(() => {
       const target = restore();
-      if (!cancel?.isConnected && target instanceof HTMLElement && target.isConnected) target.focus();
+      // Only when the dialog took focus with it: a second question opening elsewhere keeps it.
+      const lost = document.activeElement === document.body || !document.activeElement;
+      if (lost && !cancel?.isConnected && target instanceof HTMLElement && target.isConnected) target.focus();
     });
   }, [returnFocusRef]);
   return <div className="confirm" role="alertdialog" aria-labelledby={id} onKeyDown={e => {

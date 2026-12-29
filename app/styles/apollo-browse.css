@@ -16,7 +16,7 @@
 /* Card pages (Courses; a course's concepts): heading block, then ui/Cards */
 .apollo-browse__cards { display: grid; align-content: start; gap: var(--sp-7); min-width: 0; }
 .apollo-browse__cards > .t-display { margin: 0; padding-top: var(--sp-7); }
-/* A concept's page. Calm on purpose: one title line, one row of stage names, a list of tonal rows. No rules or
+/* A concept's page. Calm on purpose: one title line, a list of tonal rows. No rules or
    boxes; depth comes from the band tint. Nothing below 13px. */
 .apollo-browse__back { justify-self: start; margin-bottom: var(--sp-4); border-bottom-color: transparent; color: var(--muted); }
 .apollo-browse__back:hover { color: var(--text); border-bottom-color: var(--text); }
@@ -27,13 +27,13 @@
 .apollo-browse__concept .t-small { font-size: 13px; line-height: 1.45; }
 .apollo-browse__concept .t-lead { font-size: 15px; line-height: 1.5; }
 
-/* Title | "Surprise me" | difficulty on one line; the tab panel (stages, then the list) spans below. */
+/* Title | "Surprise me" | difficulty on one line; the tab panel (the list) spans below. */
 .apollo-browse__picker { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-5); }
 .apollo-browse__picker > .apollo-browse__title { grid-row: 1; grid-column: 1; }
 .apollo-browse__surprise { grid-row: 1; grid-column: 2; min-height: 44px; }
 .apollo-browse__surprise:disabled { opacity: .45; cursor: default; }
-/* The difficulty is a filter, so it is quiet: no frame and no block. The chosen one is shown the same single way as
-   the chosen stage (apollo-ladder.css): ink and bold, the rest muted. The mono face keeps every weight one width. */
+/* The difficulty is a filter, so it is quiet: no frame and no block. The chosen one is ink and bold, the rest muted.
+   The mono face keeps every weight one width. */
 .apollo-browse__picker > .seg { grid-row: 1; grid-column: 3; border: 0; gap: var(--sp-5); }
 .apollo-browse__picker > .seg .seg__item { position: relative; min-width: 0; min-height: 32px; padding: 8px 0; border: 0; background: none; text-transform: uppercase; color: var(--muted); transition: color var(--dur-swap) var(--ease); }
 .apollo-browse__picker > .seg .seg__item::after { content: ""; position: absolute; inset: -6px -10px; }   /* a 44px target around the word */
@@ -42,7 +42,7 @@
 .apollo-browse__picker > .seg__panel { grid-row: 2; grid-column: 1 / -1; margin-top: var(--sp-6); outline-offset: 4px; display: grid; align-content: start; gap: var(--sp-6); min-width: 0; }
 
 /* Problem rows: tonal blocks, like the course and concept cards. The whole row starts the session; the result
-   and the "+" for a long statement sit at its right end. */
+   and the chevron for a long statement sit at its right end. */
 .apollo-browse__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .apollo-browse__entry { padding-inline: var(--sp-4); background: var(--bg-soft); transition: background-color var(--dur-swap) var(--ease); }
 .apollo-browse__entry:has(.apollo-browse__open:enabled:hover) { background: var(--bg-panel); }
@@ -62,10 +62,10 @@
 .apollo-browse__chip, .apollo-browse__more { position: relative; z-index: 1; }   /* above the row target: these open something instead */
 button.apollo-browse__chip { border-bottom-color: transparent; }   /* its chevron already says it opens */
 .apollo-browse__chev { color: var(--muted); }
-/* The "+" belongs to the statement it opens, so it follows the text. */
+/* The chevron belongs to the statement it opens, so it follows the text. */
 .apollo-browse__more { flex: none; margin-left: -8px; }
 .apollo-browse__more:hover { background: none; }
-.apollo-browse__more[aria-expanded=true] .disclosure__mark { transform: rotate(45deg); }
+.apollo-browse__more[aria-expanded=true] .disclosure__mark { transform: rotate(180deg); }
 /* The arrow says "this starts": only under a pointer or the keyboard, so the list at rest is just the problems. */
 .apollo-browse__arrow { flex: none; font: 400 15px/1 var(--mono); color: var(--text); opacity: 0; transition: opacity var(--dur-swap) var(--ease); }
 .apollo-browse__entry:has(.apollo-browse__open:enabled:hover) .apollo-browse__arrow, .apollo-browse__entry:has(.apollo-browse__open:focus-visible) .apollo-browse__arrow { opacity: 1; }

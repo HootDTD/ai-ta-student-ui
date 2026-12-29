@@ -1,5 +1,5 @@
 // The Apollo stages: names, the wire shapes the backend sends for them, and the
-// rule for what the problem list shows. Type imports only, so node tests can load it.
+// recap's one-level-up pick. Type imports only, so node tests can load it.
 
 import type {
   ApolloApiError,
@@ -46,6 +46,8 @@ export interface StagePicker {
   done: Record<string, ApolloStage[]>;
   started: Record<string, ApolloStage[]>;
   grades: Partial<Record<ApolloStage, Record<string, ApolloProblemGrade>>>;
+  /** The latest finished session per problem code and stage; absent from an older backend. */
+  sessions?: Record<string, Partial<Record<ApolloStage, number>>>;
   /** Only for stages whose `offered` list is empty. */
   empty?: Partial<
     Record<
@@ -111,15 +113,6 @@ export function sessionStage(state: { stage?: ApolloStage }): ApolloStage {
   return state.stage ?? 4;
 }
 
-export function visibleProblems<T extends { id: string }>(
-  problems: T[],
-  picker: StagePicker,
-  stage: ApolloStage,
-): T[] {
-  const offered = picker.offered[stage] ?? [];
-  return problems.filter((p) => offered.includes(p.id));
-}
-
 /** The start the recap offers one level up, as the problem list would, or null for none. */
 export function nextLevel(picker: StagePicker, stage: ApolloStage): { stage: ApolloStage; problemId: string } | null {
   const up = (stage + 1) as ApolloStage;
@@ -130,25 +123,6 @@ export function nextLevel(picker: StagePicker, stage: ApolloStage): { stage: Apo
     // Finishing the same problem at the same level again is left to the student to choose in the list.
     offered.find((code) => !picker.done[code]?.includes(up));
   return problemId ? { stage: up, problemId } : null;
-}
-
-type StageMark =
-  | { kind: "grade"; grade: ApolloProblemGrade }
-  | { kind: "finished" }
-  | { kind: "tried" };
-
-export function stageMark(picker: StagePicker, stage: ApolloStage, code: string): StageMark | null {
-  // Practice stages never show a grade, whatever the payload holds.
-  const grade = stage >= 4 ? picker.grades[stage]?.[code] : undefined;
-  if (grade) return { kind: "grade", grade };
-  if (picker.done[code]?.includes(stage)) return { kind: "finished" };
-  if (picker.started[code]?.includes(stage)) return { kind: "tried" };
-  return null;
-}
-
-/** The recommendation preselects only while nothing the course still serves is selected. */
-export function initialStage(picker: StagePicker, selected?: ApolloStage): ApolloStage {
-  return selected && picker.available.includes(selected) ? selected : picker.recommended.stage;
 }
 
 /** What a stage view (stages other than 4) is given by the session page. */

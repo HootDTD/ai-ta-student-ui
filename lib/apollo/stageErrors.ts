@@ -29,20 +29,20 @@ type Extra = Record<string, unknown>;
 
 const COPY: Record<StageErrorCode, { title: string; detail: string | ((extra: Extra) => string) }> = {
   stages_not_enabled: {
-    title: "Stages are off for this course",
+    title: "Levels are off for this course",
     detail: "Only Teach Apollo is open here. Go back to the problems and start again.",
   },
   stage_not_available: {
-    title: "That stage isn't available yet",
-    detail: "Pick another stage for this problem.",
+    title: "That level isn't available yet",
+    detail: "Pick another level for this problem.",
   },
   wrong_stage_route: {
-    title: "That doesn't work in this stage",
-    detail: "This session is running a different stage. Reload the page to continue it.",
+    title: "That doesn't work at this level",
+    detail: "This session is running a different level. Reload the page to continue it.",
   },
   problem_already_practiced: {
-    title: "You've already practiced this problem",
-    detail: "Hoot walked you through it, so it can't be graded. Pick a different problem.",
+    title: "That didn't start",
+    detail: "Hoot couldn't start the problem just now. Try again.",
   },
   problem_required: {
     title: "No problem picked",
@@ -50,7 +50,7 @@ const COPY: Record<StageErrorCode, { title: string; detail: string | ((extra: Ex
   },
   step_script_unavailable: {
     title: "No practice for this problem yet",
-    detail: "Hoot doesn't have the steps for it. Pick another problem or another stage.",
+    detail: "Hoot doesn't have the steps for it. Pick another problem or another level.",
   },
   step_script_changed: {
     title: "This problem was updated",
@@ -101,8 +101,8 @@ const COPY: Record<StageErrorCode, { title: string; detail: string | ((extra: Ex
     detail: "It's no longer in use. Pick a different problem.",
   },
   stage_echo_mismatch: {
-    title: "Couldn't start that stage",
-    detail: "A different stage from the one you picked was started. Go back to the problems and try again.",
+    title: "Couldn't start that level",
+    detail: "A different level from the one you picked was started. Go back to the problems and try again.",
   },
 };
 

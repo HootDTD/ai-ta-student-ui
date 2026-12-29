@@ -68,8 +68,23 @@ export async function verifyStages({ mock, api, token, ok, json }) {
   ok(report.exam?.state === "graded" && Boolean(report.report?.rubric), "graded Exam snapshot has a report");
   const recap = await snapshot((await startStage(2)).body.session_id);
   ok(recap.practice?.finished === true && Boolean(recap.recap), "finished practice snapshot has a recap");
-  ok((await startStage(5)).body.error_code === "problem_already_practiced", "a practised problem is not graded");
-  ok(!(await problems()).body.stages.offered["4"].includes("ibp_x_e_x"), "a practised problem leaves the graded lists");
+  const again = (await problems()).body.stages;
+  ok(again.offered["4"].includes("ibp_x_e_x") && again.offered["5"].includes("ibp_x_e_x"), "a practised problem stays on the graded lists");
+  for (const stage of [4, 5]) ok((await startStage(stage)).body.stage === stage, `a practised problem starts at stage ${stage}`);
+
+  await fetch(`${mock}/__mock/reset`, { method: "POST" });
+
+  await set("stages=1,2,3,4,5&speed=0&finished=1");
+  const older = (await startStage(1)).body.session_id;
+  const latest = {};
+  for (const stage of [1, 2, 3, 4, 5]) latest[stage] = (await startStage(stage)).body.session_id;
+  const stored = (await problems()).body.stages.sessions;
+  const reopens = Object.fromEntries(Object.entries(latest).filter(([stage]) => stage !== "4"));
+  ok(JSON.stringify(stored) === JSON.stringify({ ibp_x_e_x: reopens }), "picker sessions: latest finished per level, not Teach Apollo", JSON.stringify(stored));
+  ok(older !== latest[1] && Boolean((await snapshot(latest[1])).recap), "a finished practice session reopens as its recap");
+  await set("finished=0");
+  await startStage(2);
+  ok(Boolean((await snapshot(latest[5])).report) && Boolean((await snapshot(latest[3])).recap), "finished sessions stay readable after another start");
 
   await fetch(`${mock}/__mock/reset`, { method: "POST" });
 }

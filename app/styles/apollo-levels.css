@@ -1,0 +1,66 @@
+/* The problem list of a course with stages (ApolloProblemLevels). Components layer. */
+
+.apollo-levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.apollo-levels__row { min-width: 0; padding: var(--sp-3) var(--sp-4); background: var(--bg-soft); border: 1px solid transparent; }
+.apollo-levels__row[data-open] { border-color: var(--line-strong); }   /* the one that is open */
+/* The buttons keep to the first lines of the statement, however long it runs. */
+.apollo-levels__head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-3) var(--sp-5); }
+.apollo-levels__main { flex: 999 1 300px; min-width: 0; display: grid; gap: 4px; }
+.apollo-levels__main > * { min-width: 0; }
+.apollo-levels__status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-3); margin: 0; color: var(--text); isolation: isolate; }
+.apollo-levels__fresh { color: var(--muted); }
+.apollo-levels__progress { font-weight: 600; }
+.apollo-levels__attempts { display: contents; list-style: none; margin: 0; padding: 0; }
+.apollo-levels__attempts > li { display: inline-flex; }
+/* A level worked before. One that opens its feedback or its session carries a small mark, never an underline. */
+.apollo-levels__chip { position: relative; gap: 6px; padding: 0; border: 0; background: none; color: var(--text); text-decoration: none; cursor: pointer; }
+.apollo-levels__chip[data-grade] { gap: 8px; }
+.apollo-levels__chip > svg { flex: none; margin-left: -2px; color: var(--muted); transition: transform var(--dur-fold) var(--ease); }
+.apollo-levels__chip:hover > svg { color: var(--text); }
+.apollo-levels__chip[aria-expanded="true"] > svg { transform: rotate(180deg); }
+button.apollo-levels__chip { padding-bottom: 0; border-bottom: 0; }
+/* The 44px target reaches past the chip's text. It lies under every chip's text (the status line is its own
+   stacking context), so where chips wrap onto two lines a chip's words are never covered by its neighbour's reach. */
+/* Two classes: the shared `button.chip::after` rule (primitives.css) must not set the reach back to 12px. */
+.apollo-levels__status .apollo-levels__chip::after { content: ""; position: absolute; inset: -16px 0; z-index: -1; }
+.apollo-levels__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+
+.apollo-levels__lines { list-style: none; margin: var(--sp-3) 0 0; padding: 0; }
+.apollo-levels__missing { margin: 0; padding-block: var(--sp-2); border-top: 1px solid var(--border); color: var(--muted); }
+.apollo-levels__row > .confirm { margin-top: var(--sp-3); }
+.apollo-levels__row > .apollo-browse__feedback { margin-top: var(--sp-3); padding-bottom: var(--sp-2); }
+.apollo-levels__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-block: var(--sp-2); border-top: 1px solid var(--border); }
+.apollo-levels__name { flex: 0 0 104px; font: 600 14px/1.45 var(--sans); color: var(--text); }
+.apollo-levels__about { flex: 1 1 240px; min-width: 0; }
+.apollo-levels__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-3) var(--sp-5); margin-left: auto; }
+.apollo-levels__state { color: var(--text); }
+.apollo-levels__line > .confirm { flex-basis: 100%; }
+/* A start is framed, on a row and on a level line alike: the one solid button is Continue on the open problem. */
+.apollo-levels__do { min-height: var(--hit); min-width: 112px; background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+.apollo-levels__do:hover, .apollo-levels__do:active { background: var(--bg-panel); }
+
+.apollo-levels__note { margin: 0; color: var(--muted); }
+/* Opens the row: the whole statement and every level. Quiet text and a chevron, never an underline. */
+.apollo-levels__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--hit); padding: 0 var(--sp-2); background: none; border: 0; color: var(--muted); font: 500 13px/1 var(--sans); cursor: pointer; }
+.apollo-levels__toggle:hover, .apollo-levels__toggle[aria-expanded="true"] { color: var(--text); }
+.apollo-levels__toggle > svg { flex: none; transition: transform var(--dur-fold) var(--ease); }
+.apollo-levels__toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
+/* Under a statement cut to two lines. The text is short; the 44px target is its ::after. */
+.apollo-levels__more { position: relative; justify-self: start; min-height: 0; padding: 0; }
+.apollo-levels__more::after { content: ""; position: absolute; inset: -14px 0; }
+/* A displayed equation inside a row keeps to the row's rhythm. */
+.apollo-levels__row .apollo-browse__text .katex-display { margin: 6px 0; }
+.apollo-levels__empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.apollo-levels__empty > p { flex-basis: 100%; }
+
+
+@media (max-width: 679.98px) {
+  .apollo-levels__row { padding-inline: var(--sp-3); }
+  /* The statement and its status take the row; the buttons drop to a line of their own. */
+  .apollo-levels__main { flex-basis: 100%; }
+  .apollo-levels__actions { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .apollo-levels__actions > .btn { min-height: var(--hit); }
+  /* The slider's line already says what the chosen level is; a phone has no room to say it five times. */
+  .apollo-levels__about { display: none; }
+  .apollo-levels__name { flex: 1 1 auto; }
+}

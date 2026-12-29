@@ -3,7 +3,7 @@ doc: apollo/_index
 description: Apollo student session UI router
 owns: []
 related: []
-last_verified: 2026-12-27
+last_verified: 2026-12-28
 stub: false
 ---
 
@@ -30,7 +30,8 @@ owl and wait line live in `shell/` and `shared-ui/`.
 | [report-panel.md](report-panel.md) | ApolloReportPanel band-only scorecard |
 | [coverage-celebrations.md](coverage-celebrations.md) | Running-head roll + covered-topics list |
 | [error-surface.md](error-surface.md) | ApolloErrorSurface error-code copy |
-| [ladder.md](ladder.md) | Apollo stages: wire types, picker, error copy, stage start, view by stage |
+| [ladder.md](ladder.md) | Apollo stages: wire types, error copy, level slider, stage start, view by stage |
+| [problem-levels.md](problem-levels.md) | Staged problem list under the level slider: any problem at any level, and its rules |
 | [tutor-chat.md](tutor-chat.md) | ApolloTutorChat: stages 1 to 3 |
 | [exam-view.md](exam-view.md) | ApolloExamView: stage 5 |
 | [composer-inputs.md](composer-inputs.md) | ApolloComposer: Sketch and Talk in the three composers, both ending as typed text |

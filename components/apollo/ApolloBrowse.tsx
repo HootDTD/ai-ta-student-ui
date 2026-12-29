@@ -19,24 +19,18 @@ import {
   listProblems,
   startSession,
 } from "@/lib/apollo/api";
-import {
-  ApolloStage,
-  STAGE_NAMES,
-  StagePicker,
-  initialStage,
-  stageMark,
-  visibleProblems,
-} from "@/lib/apollo/stages";
+import type { ApolloStage, StagePicker } from "@/lib/apollo/stages";
+import { emptyNotice, openElsewhere, pickLevel, problemRows } from "@/lib/apollo/problemLevels";
 import type { PickerTarget } from "@/lib/apollo/pickerLink";
 import { bandColorKey, bandLabel, resolveBand } from "@/lib/apollo/bands";
 import { focusHeading } from "@/lib/focusHeading";
 import ApolloErrorSurface from "./ApolloErrorSurface";
 import ApolloLadderPicker from "./ApolloLadderPicker";
+import ApolloProblemLevels, { FeedbackPanel, MoreButton, PREVIEW_CHARS } from "./ApolloProblemLevels";
 import ApolloSidebar from "./ApolloSidebar";
 import MathMarkdown from "@/components/MathMarkdown";
 import { Owl } from "@/components/owl/Owl";
 import { Card, CardGrid } from "@/components/ui/Cards";
-import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { sheetIsModal } from "@/components/ui/Sheet";
 import { APOLLO_ONLY } from "@/lib/flags";
@@ -44,9 +38,6 @@ import { WaitLine } from "@/components/wait/WaitLine";
 import ApolloTopBar from "./ApolloTopBar";
 
 const DIFFICULTIES: ApolloDifficulty[] = ["intro", "standard", "hard"];
-// Decides whether the "Show full problem" toggle exists. The clamp itself is
-// CSS (2 lines), never a string slice.
-const PREVIEW_CHARS = 180;
 const DIFFICULTY_OPTIONS = DIFFICULTIES.map((d) => ({ value: d, label: d }));
 // A start refused with one of these means the list on screen is out of date.
 const STALE_LIST_CODES: readonly string[] = [
@@ -72,6 +63,14 @@ interface Props {
   target?: PickerTarget | null;
 }
 
+/** sessionStorage can be refused (private modes, blocked storage): the slider then just starts from the suggestion. */
+function readSession(key: string) {
+  try { return window.sessionStorage.getItem(key); } catch { return null; }
+}
+function writeSession(key: string, value: string) {
+  try { window.sessionStorage.setItem(key, value); } catch { /* not kept */ }
+}
+
 export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const router = useRouter();
   // Cleared by the first problem list, so the link applies once.
@@ -93,11 +92,21 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   const [conceptId, setConceptId] = useState<number | null>(null);
   const [difficulty, setDifficulty] = useState<ApolloDifficulty>("intro");
   const [problems, setProblems] = useState<ApolloProblemSummary[] | null>(null);
-  // Null for a course with stages off. Held here because the difficulty panel remounts on every change.
-  const [ladder, setLadder] = useState<{ picker: StagePicker; stage: ApolloStage } | null>(null);
+  // Null for a course with stages off. `linked` is the level a link asked for, kept while its concept is selected.
+  const [ladder, setLadder] = useState<{ picker: StagePicker; linked?: ApolloStage } | null>(null);
+  // The level the student set the slider to. It outlives the concept and the difficulty: their choice, not the list's.
+  const [chosen, setChosen] = useState<ApolloStage | null>(null);
+  // Kept for the tab, per course, so coming back from a session finds the slider where it was left.
+  useEffect(() => {
+    if (classId === null) return;
+    const kept = Number(readSession(`apollo-level-${classId}`));
+    setChosen(kept >= 1 && kept <= 5 ? (kept as ApolloStage) : null);
+  }, [classId]);
+  const chooseLevel = useCallback((stage: ApolloStage) => {
+    setChosen(stage);
+    if (classId !== null) writeSession(`apollo-level-${classId}`, String(stage));
+  }, [classId]);
   const [reloads, setReloads] = useState(0);
-  // The problem waiting on "this ends your open session".
-  const [confirmId, setConfirmId] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<ApolloApiError | Error | null>(null);
@@ -149,7 +158,6 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
     return () => { cancelled = true; };
   }, [classId]);
 
-  // The stage choice lasts as long as the concept does, across difficulties and reloads.
   useEffect(() => { setLadder(null); }, [classId, conceptId]);
 
   useEffect(() => {
@@ -157,7 +165,6 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
     setProblems(null);
     setExpandedProblemIds(new Set());
     setOpenFeedbackIds(new Set());
-    setConfirmId(null);
     let cancelled = false;
     listProblems(classId, conceptId, difficulty)
       .then(({ problems, stages }) => {
@@ -167,19 +174,11 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         targetRef.current = null;
         setProblems(problems);
         setLatestList({ course: classId, staged: !!stages });
-        setLadder((current) =>
-          stages ? { picker: stages, stage: initialStage(stages, current?.stage ?? linked) } : null,
-        );
+        setLadder((current) => (stages ? { picker: stages, linked: current?.linked ?? linked } : null));
       })
       .catch((e) => { if (!cancelled) setError(e as Error); });
     return () => { cancelled = true; };
   }, [classId, conceptId, difficulty, reloads]);
-
-  const selectStage = useCallback((stage: ApolloStage) => {
-    setLadder((current) => current && { ...current, stage });
-    setOpenFeedbackIds(new Set());
-    setConfirmId(null);
-  }, []);
 
   const toggleProblem = useCallback((problemId: string) => {
     setExpandedProblemIds((current) => {
@@ -206,13 +205,13 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
   }, []);
 
   const start = useCallback(
-    async (problemId?: string) => {
+    async (problemId?: string, stage?: ApolloStage) => {
       if (classId === null || conceptId === null) return;
       setBusy(true);
       setStartingId(problemId ?? null);
       setError(null);
       try {
-        const res = await startSession(classId, conceptId, difficulty, problemId, ladder?.stage);
+        const res = await startSession(classId, conceptId, difficulty, problemId, stage);
         onStarted(res.session_id);
       } catch (e) {
         setBusy(false);
@@ -224,12 +223,19 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
         scrollerRef.current?.scrollTo({ top: 0 });
       }
     },
-    [classId, conceptId, difficulty, ladder, onStarted],
+    [classId, conceptId, difficulty, onStarted],
   );
   const listedHere = latestList?.course === classId ? latestList : null;
-  const resume = ladder?.picker.resume;
-  const empty = ladder?.picker.empty?.[ladder.stage];
-  const rows = problems && ladder ? visibleProblems(problems, ladder.picker, ladder.stage) : problems;
+  const picker = ladder?.picker;
+  const level = picker ? pickLevel(picker, chosen, ladder.linked) : null;
+  const levelRows =
+    problems && picker && level && conceptId !== null ? problemRows(problems, picker, { conceptId, level }) : null;
+  const away =
+    levelRows && picker && conceptId !== null
+      ? openElsewhere(levelRows, picker, { concepts: concepts ?? [], conceptId, difficulty })
+      : null;
+  const notice = levelRows?.length === 0 && picker ? emptyNotice(picker, difficulty) : null;
+  const count = (levelRows ?? problems)?.length ?? 0;
 
   // The link that asked for another difficulty goes away with its panel, so focus moves to that tab.
   const seeDifficulty = (d: ApolloDifficulty) => {
@@ -282,45 +288,58 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
     <AnimatePresence mode="wait" initial={false}>
     <motion.div key={listKey} className="apollo-browse__view" {...VIEW_SWAP}>
       {problems === null && <WaitLine text="Loading problems…" />}
-      {problems !== null && empty && (
-        <div className="apollo-ladder__empty">
-          <p className="t-lead apollo-browse__empty">{empty.reason}</p>
-          {empty.other_difficulties.map((d) => (
+      {away && (
+        <p className="t-small apollo-levels__note">
+          You have a problem open in <MathMarkdown kind="authored">{away.where}</MathMarkdown>:{" "}
+          <button type="button" className="link link--ui" disabled={busy} onClick={() => onStarted(away.sessionId)}>
+            {away.label}
+          </button>
+        </p>
+      )}
+      {notice && (
+        <div className="apollo-levels__empty">
+          <p className="t-lead apollo-browse__empty">{notice.reason}</p>
+          {notice.difficulties.map((d) => (
             <button key={d} type="button" className="link link--ui" onClick={() => seeDifficulty(d)}>
               See {d} problems
             </button>
           ))}
         </div>
       )}
-      {rows !== null && !empty && rows.length === 0 && (
+      {!ladder && problems?.length === 0 && (
         <p className="t-lead apollo-browse__empty">
           No {difficulty} problems for this concept yet — try another difficulty.
         </p>
       )}
-      {rows !== null && !empty && rows.length > 0 && (
+      {count > 0 && (
         // Nothing to read on screen: the rows speak for themselves. Kept for screen readers and as the place a
         // linked open moves focus to.
         <h2 ref={promptRef} tabIndex={-1} className="sr-only">
-          Pick a problem to {ladder ? `start ${STAGE_NAMES[ladder.stage]}` : "teach"}
+          {ladder ? "Pick a problem" : "Pick a problem to teach"}
         </h2>
       )}
-      {rows !== null && !empty && rows.length > 0 && (
+      {levelRows && classId !== null && count > 0 && (
+        <ApolloProblemLevels
+          rows={levelRows}
+          classId={classId}
+          resumeId={picker?.resume?.session_id}
+          busy={busy}
+          onStart={(problemId, stage) => void start(problemId, stage)}
+          onContinue={onStarted}
+        />
+      )}
+      {!ladder && problems !== null && count > 0 && (
         <ol className="apollo-browse__list">
-          {rows.map((p) => {
+          {problems.map((p) => {
             const isLong = p.problem_text.length > PREVIEW_CHARS;
             const isExpanded = expandedProblemIds.has(p.id);
             // Best served result across this student's graded attempts.
             // No band and no score ⇒ the neutral "Tried" state; the letter is
             // never a fallback (spec §A.3).
-            const mark = ladder ? stageMark(ladder.picker, ladder.stage, p.id) : null;
-            const grade = ladder ? (mark?.kind === "grade" ? mark.grade : null) : p.grade;
-            const note = ladder
-              ? mark && (mark.kind === "tried" ? "Tried" : "Finished")
-              : p.attempted ? "Tried" : null;
-            const band = grade ? resolveBand(grade) : null;
+            const band = p.grade ? resolveBand(p.grade) : null;
             // One token family per band — the map lives in `lib/apollo/bands.ts`.
             const colorKey = band ? bandColorKey(band) : null;
-            const feedback = grade?.feedback?.trim() ? grade.feedback : null;
+            const feedback = p.grade?.feedback?.trim() ? p.grade.feedback : null;
             const feedbackOpen = openFeedbackIds.has(p.id);
             const feedbackPanelId = `apollo-feedback-${p.id}`;
             const textId = `apollo-problem-${p.id}`;
@@ -329,7 +348,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
             return (
               <li key={p.id} className="apollo-browse__entry">
                 {/* One line: the problem is the button (stretched over the whole line, so the row starts the
-                    session); the result and the "+" that opens a long statement sit at the right end, above
+                    session); the result and the chevron that opens a long statement sit at the right end, above
                     that target. */}
                 <div className="apollo-browse__line">
                   <button
@@ -337,11 +356,9 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     className="apollo-browse__open"
                     disabled={busy}
                     aria-busy={starting || undefined}
-                    onClick={() => (resume ? setConfirmId(p.id) : start(p.id))}
+                    onClick={() => start(p.id)}
                   >
-                    <span className="sr-only">
-                      {ladder ? `Start ${STAGE_NAMES[ladder.stage]}: ` : "Start teaching: "}
-                    </span>
+                    <span className="sr-only">Start teaching: </span>
                     <div
                       id={textId}
                       className="apollo-browse__text"
@@ -351,17 +368,7 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     </div>
                   </button>
                   {isLong && (
-                    <button
-                      type="button"
-                      className="icon-btn icon-btn--sm apollo-browse__more"
-                      aria-expanded={isExpanded}
-                      aria-controls={textId}
-                      aria-label={isExpanded ? "Show less" : "Show full problem"}
-                      title={isExpanded ? "Show less" : "Show full problem"}
-                      onClick={() => toggleProblem(p.id)}
-                    >
-                      <span className="disclosure__mark" aria-hidden="true">+</span>
-                    </button>
+                    <MoreButton open={isExpanded} controls={textId} onToggle={() => toggleProblem(p.id)} />
                   )}
                   {band && colorKey ? (
                     feedback ? (
@@ -396,8 +403,8 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                         {bandLabel(band)}
                       </span>
                     )
-                  ) : note ? (
-                    <span className="t-label">{note}</span>
+                  ) : p.attempted ? (
+                    <span className="t-label">Tried</span>
                   ) : null}
                   {starting ? (
                     <span className="t-label apollo-browse__starting">Starting…</span>
@@ -405,26 +412,8 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     <span className="apollo-browse__arrow" aria-hidden="true">→</span>
                   )}
                 </div>
-                {confirmId === p.id && (
-                  <ConfirmInline
-                    question="Starting a new problem ends the one you have open."
-                    confirmLabel="Start new"
-                    cancelLabel="Keep it"
-                    onConfirm={() => { setConfirmId(null); void start(p.id); }}
-                    onCancel={() => setConfirmId(null)}
-                  />
-                )}
-                {colorKey && feedback && feedbackOpen && (
-                  <div
-                    id={feedbackPanelId}
-                    className="apollo-browse__feedback"
-                    data-grade={colorKey}
-                  >
-                    <span className="t-label">Your feedback</span>
-                    <div className="apollo-browse__feedback-body">
-                      <MathMarkdown kind="model">{feedback}</MathMarkdown>
-                    </div>
-                  </div>
+                {band && feedback && feedbackOpen && (
+                  <FeedbackPanel id={feedbackPanelId} band={band} feedback={feedback} />
                 )}
               </li>
             );
@@ -536,28 +525,11 @@ export default function ApolloBrowse({ classId, onStarted, target }: Props) {
                     value={difficulty}
                     onChange={setDifficulty}
                   >
-                    {resume && (
-                      <button
-                        type="button"
-                        className="btn btn--sm apollo-ladder__resume"
-                        disabled={busy}
-                        onClick={() => onStarted(resume.session_id)}
-                      >
-                        Continue {STAGE_NAMES[resume.stage]}
-                        <span aria-hidden="true">→</span>
-                      </button>
+                    {/* The slider sets the level each row's button starts. It never hides a problem. */}
+                    {picker && level && (levelRows?.length ?? 0) > 0 && (
+                      <ApolloLadderPicker picker={picker} stage={level} onChange={chooseLevel} disabled={busy} />
                     )}
                     {list}
-                    {/* Under the problems, not over them: the stage is how a problem is worked, not which
-                        problems there are. */}
-                    {ladder && (
-                      <ApolloLadderPicker
-                        picker={ladder.picker}
-                        stage={ladder.stage}
-                        onChange={selectStage}
-                        disabled={busy}
-                      />
-                    )}
                   </SegmentedControl>
                   {/* A course with stages on starts only from a picked problem, also while its list loads. */}
                   {!listedHere?.staged && (

@@ -160,10 +160,17 @@ export function citationLabels(text: string): string[] {
 function MathMarkdown({ children, kind = "model", streaming = false, notes = true, cite = true }: { children: string; kind?: Kind; streaming?: boolean; notes?: boolean; cite?: boolean }) {
   if (kind === "plain" || kind === "authored") {
     const source = kind === "authored" ? upgradeAuthored(children) : children;
-    return <span className="plain">{tokenize(source, false, streaming).map((p,i) =>
+    // A displayed equation is a block with its own margins: the blank lines an author leaves around it would add
+    // an empty line on each side.
+    const pieces = tokenize(source, false, streaming);
+    const beside = (i: number, text: string) => {
+      const after = pieces[i - 1]?.type === "display" ? text.replace(/^\s*\n/, "") : text;
+      return pieces[i + 1]?.type === "display" ? after.replace(/\n\s*$/, "") : after;
+    };
+    return <span className="plain">{pieces.map((p,i) =>
       p.type === "inline" || p.type === "display"
         ? <ReactMarkdown key={i} components={{...components, p: ({children}) => <>{children}</>}} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins}>{mathMarkdown(p)}</ReactMarkdown>
-        : p.type === "pending" ? null : kind === "authored" && p.value === "\\$" ? "$" : p.value)}</span>;
+        : p.type === "pending" ? null : kind === "authored" && p.value === "\\$" ? "$" : beside(i, p.value))}</span>;
   }
   let prefix = cite ? "#hoot-source-" : "";
   while (prefix && children.includes(prefix)) prefix += "-";
